@@ -1,15 +1,32 @@
-const pool = require('../../config/database');
+const bukuModel = require('../buku/buku.model');
 
-const getKatalogBuku = async (req, res, next) => {
+const getKategoriList = async (req, res, next) => {
   try {
-    const { rows } = await pool.query('SELECT * FROM buku ORDER BY id_buku DESC');
-    res.json({
-      message: 'Berhasil masuk ke halaman katalog pengguna.',
-      data: rows,
-    });
+    const data = await bukuModel.getAllKategori();
+    res.json({ data });
   } catch (err) {
     next(err);
   }
 };
 
-module.exports = { getKatalogBuku };
+const getKatalogBuku = async (req, res, next) => {
+  try {
+    const { search, id_kategori } = req.query;
+    const data = await bukuModel.getAllBuku({ search, id_kategori });
+    res.json({ data });
+  } catch (err) {
+    next(err);
+  }
+};
+
+const getDetailBuku = async (req, res, next) => {
+  try {
+    const data = await bukuModel.getBukuById(req.params.id);
+    if (!data) return res.status(404).json({ message: 'Buku tidak ditemukan.' });
+    res.json({ data });
+  } catch (err) {
+    next(err);
+  }
+};
+
+module.exports = { getKategoriList, getKatalogBuku, getDetailBuku };
