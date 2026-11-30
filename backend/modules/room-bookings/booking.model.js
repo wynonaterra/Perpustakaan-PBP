@@ -1,67 +1,125 @@
-
 const db = require('../../config/database');
 
-// Mengambil semua data peminjaman
+ 
+// GET SEMUA BOOKING
+ 
 const getAllBookings = async () => {
-  const query = `
+  const result = await db.query(`
     SELECT
-      p.*,
-      r.nama_ruang,
-      a.nomor_anggota,
-      u.nama AS nama_anggota
-    FROM peminjaman_ruang p
-    JOIN ruang r ON p.id_ruang = r.id_ruang
-    JOIN anggota a ON p.id_anggota = a.id_anggota
-    JOIN pengguna u ON a.id_pengguna = u.id_pengguna
-    ORDER BY p.id_peminjaman_ruang DESC
-  `;
-
-  const result = await db.query(query);
-  return result.rows;
-};
-
-// Mengambil peminjaman berdasarkan anggota
-const getBookingsByMember = async (id_anggota) => {
-  const query = `
-    SELECT
-      p.*,
-      r.nama_ruang,
-      r.lokasi
-    FROM peminjaman_ruang p
-    JOIN ruang r ON p.id_ruang = r.id_ruang
-    WHERE p.id_anggota = $1
-    ORDER BY p.id_peminjaman_ruang DESC
-  `;
-
-  const result = await db.query(query, [id_anggota]);
-  return result.rows;
-};
-
-// Mengambil detail peminjaman
-const getBookingById = async (id) => {
-  const query = `
-    SELECT
-      p.*,
+      p.id_peminjaman_ruang,
+      p.id_ruang,
       r.nama_ruang,
       r.lokasi,
-      a.nomor_anggota,
-      u.nama AS nama_anggota
+      r.kapasitas,
+      r.fasilitas,
+      p.id_pengguna,
+      p.nama_pengguna,
+      u.nomor_anggota,
+      p.tanggal_peminjaman,
+      p.jam_mulai,
+      p.jam_selesai,
+      p.jumlah_orang,
+      p.status,
+      p.catatan
     FROM peminjaman_ruang p
-    JOIN ruang r ON p.id_ruang = r.id_ruang
-    JOIN anggota a ON p.id_anggota = a.id_anggota
-    JOIN pengguna u ON a.id_pengguna = u.id_pengguna
-    WHERE p.id_peminjaman_ruang = $1
-  `;
+    JOIN ruang r
+      ON p.id_ruang = r.id_ruang
+    LEFT JOIN pengguna u
+      ON p.id_pengguna = u.id_pengguna
+    ORDER BY
+      p.tanggal_peminjaman ASC,
+      p.jam_mulai ASC,
+      p.id_peminjaman_ruang DESC
+  `);
 
-  const result = await db.query(query, [id]);
-  return result.rows[0];
+  return result.rows;
 };
 
-// Membuat pengajuan peminjaman
+
+ 
+// GET BOOKING MILIK ANGGOTA
+ 
+const getBookingsByMember = async (id_pengguna) => {
+  const result = await db.query(
+    `
+    SELECT
+      p.id_peminjaman_ruang,
+      p.id_ruang,
+      r.nama_ruang,
+      r.lokasi,
+      r.kapasitas,
+      r.fasilitas,
+      p.id_pengguna,
+      p.nama_pengguna,
+      u.nomor_anggota,
+      p.tanggal_peminjaman,
+      p.jam_mulai,
+      p.jam_selesai,
+      p.jumlah_orang,
+      p.status,
+      p.catatan
+    FROM peminjaman_ruang p
+    JOIN ruang r
+      ON p.id_ruang = r.id_ruang
+    LEFT JOIN pengguna u
+      ON p.id_pengguna = u.id_pengguna
+    WHERE p.id_pengguna = $1
+    ORDER BY
+      p.tanggal_peminjaman ASC,
+      p.jam_mulai ASC,
+      p.id_peminjaman_ruang DESC
+    `,
+    [id_pengguna]
+  );
+
+  return result.rows;
+};
+
+
+ 
+// GET DETAIL BOOKING
+ 
+const getBookingById = async (id) => {
+  const result = await db.query(
+    `
+    SELECT
+      p.id_peminjaman_ruang,
+      p.id_ruang,
+      r.nama_ruang,
+      r.lokasi,
+      r.kapasitas,
+      r.fasilitas,
+      p.id_pengguna,
+      p.nama_pengguna,
+      u.nomor_anggota,
+      p.tanggal_peminjaman,
+      p.jam_mulai,
+      p.jam_selesai,
+      p.jumlah_orang,
+      p.status,
+      p.catatan
+    FROM peminjaman_ruang p
+    JOIN ruang r
+      ON p.id_ruang = r.id_ruang
+    LEFT JOIN pengguna u
+      ON p.id_pengguna = u.id_pengguna
+    WHERE p.id_peminjaman_ruang = $1
+    `,
+    [id]
+  );
+
+  return result.rows[0] || null;
+};
+
+
+ 
+// CREATE BOOKING
+ 
 const createBooking = async (data) => {
   const {
     id_ruang,
-    id_anggota,
+    id_pengguna,
+    nama_pengguna,
     tanggal_peminjaman,
     jam_mulai,
     jam_selesai,
@@ -69,69 +127,133 @@ const createBooking = async (data) => {
     catatan
   } = data;
 
+  const today = new Date().toISOString().slice(0, 10);
+
+  if (tanggal_peminjaman < today) {
+    const error = new Error(
+      'Tanggal peminjaman tidak boleh kurang dari hari ini.'
+    );
+
+    error.statusCode = 400;
+    throw error;
+  }
+
   const client = await db.connect();
 
   try {
     await client.query('BEGIN');
 
-    // Memastikan ruangan tersedia dan kapasitas mencukupi
+    // =======================================================
+    // 1. Pastikan ruangan aktif
+    // =======================================================
     const roomResult = await client.query(
-      `SELECT * FROM ruang
-       WHERE id_ruang = $1 AND status = 'aktif'
-       FOR UPDATE`,
+      `
+      SELECT *
+      FROM ruang
+      WHERE id_ruang = $1
+        AND status = 'aktif'
+      FOR UPDATE
+      `,
       [id_ruang]
     );
 
     const room = roomResult.rows[0];
 
     if (!room) {
-      const error = new Error('Ruangan tidak ditemukan atau tidak aktif.');
+      const error = new Error(
+        'Ruangan tidak ditemukan atau tidak aktif.'
+      );
+
       error.statusCode = 404;
       throw error;
     }
 
-    if (jumlah_orang > room.kapasitas) {
-      const error = new Error('Jumlah orang melebihi kapasitas ruangan.');
+    // =======================================================
+    // 2. Cek kapasitas ruangan
+    // =======================================================
+    if (Number(jumlah_orang) > Number(room.kapasitas)) {
+      const error = new Error(
+        'Jumlah orang melebihi kapasitas ruangan.'
+      );
+
       error.statusCode = 400;
       throw error;
     }
 
-    // Memastikan anggota masih aktif
-    const memberResult = await client.query(
-      `SELECT id_anggota FROM anggota
-       WHERE id_anggota = $1 AND status = 'aktif'`,
-      [id_anggota]
+    // =======================================================
+    // 3. Pastikan pengguna aktif
+    // =======================================================
+    const userResult = await client.query(
+      `
+      SELECT
+        id_pengguna,
+        nama,
+        nomor_anggota,
+        peran,
+        status
+      FROM pengguna
+      WHERE id_pengguna = $1
+        AND status = 'aktif'
+      `,
+      [id_pengguna]
     );
 
-    if (!memberResult.rows[0]) {
-      const error = new Error('Anggota tidak ditemukan atau tidak aktif.');
+    const user = userResult.rows[0];
+
+    if (!user) {
+      const error = new Error(
+        'Pengguna tidak ditemukan atau tidak aktif.'
+      );
+
       error.statusCode = 403;
       throw error;
     }
 
-    // Memeriksa jadwal yang bertabrakan
+    // =======================================================
+    // 4. Tentukan nama pengguna
+    // =======================================================
+    const namaPenggunaFinal =
+      nama_pengguna?.trim() || user.nama;
+
+    // =======================================================
+    // 5. Cek bentrok jadwal
+    // =======================================================
     const conflictResult = await client.query(
-      `SELECT id_peminjaman_ruang
-       FROM peminjaman_ruang
-       WHERE id_ruang = $1
-       AND tanggal_peminjaman = $2
-       AND status IN ('menunggu', 'disetujui')
-       AND jam_mulai < $4
-       AND jam_selesai > $3`,
-      [id_ruang, tanggal_peminjaman, jam_mulai, jam_selesai]
+      `
+      SELECT id_peminjaman_ruang
+      FROM peminjaman_ruang
+      WHERE id_ruang = $1
+        AND tanggal_peminjaman = $2
+        AND status IN ('menunggu', 'disetujui')
+        AND jam_mulai < $4
+        AND jam_selesai > $3
+      `,
+      [
+        id_ruang,
+        tanggal_peminjaman,
+        jam_mulai,
+        jam_selesai
+      ]
     );
 
     if (conflictResult.rows.length > 0) {
-      const error = new Error('Ruangan sudah memiliki pengajuan pada jam tersebut.');
+      const error = new Error(
+        'Ruangan sudah memiliki pengajuan pada jam tersebut.'
+      );
+
       error.statusCode = 409;
       throw error;
     }
 
-    // Menyimpan pengajuan dengan status menunggu
+    // =======================================================
+    // 6. Simpan booking
+    // =======================================================
     const insertResult = await client.query(
-      `INSERT INTO peminjaman_ruang (
+      `
+      INSERT INTO peminjaman_ruang (
         id_ruang,
-        id_anggota,
+        id_pengguna,
+        nama_pengguna,
         tanggal_peminjaman,
         jam_mulai,
         jam_selesai,
@@ -139,11 +261,23 @@ const createBooking = async (data) => {
         status,
         catatan
       )
-      VALUES ($1, $2, $3, $4, $5, $6, 'menunggu', $7)
-      RETURNING *`,
+      VALUES (
+        $1,
+        $2,
+        $3,
+        $4,
+        $5,
+        $6,
+        $7,
+        'menunggu',
+        $8
+      )
+      RETURNING *
+      `,
       [
         id_ruang,
-        id_anggota,
+        id_pengguna,
+        namaPenggunaFinal,
         tanggal_peminjaman,
         jam_mulai,
         jam_selesai,
@@ -164,40 +298,74 @@ const createBooking = async (data) => {
   }
 };
 
-// Mengubah status peminjaman oleh admin
-const updateBookingStatus = async (id, status) => {
-  const query = `
-    UPDATE peminjaman_ruang
-    SET status = $1
-    WHERE id_peminjaman_ruang = $2
-    AND status = 'menunggu'
-    RETURNING *
-  `;
 
-  const result = await db.query(query, [status, id]);
-  return result.rows[0];
+ 
+// UPDATE STATUS OLEH ADMIN
+ 
+const updateBookingStatus = async (id, status) => {
+  const result = await db.query(
+    `
+    UPDATE peminjaman_ruang
+    SET status = $2
+    WHERE id_peminjaman_ruang = $1
+      AND status = 'menunggu'
+    RETURNING *
+    `,
+    [id, status]
+  );
+
+  return result.rows[0] || null;
 };
 
-// Membatalkan pengajuan oleh anggota
-const cancelBooking = async (id, id_anggota) => {
-  const query = `
+
+ 
+// CANCEL BOOKING OLEH ANGGOTA
+ 
+const cancelBooking = async (id, id_pengguna) => {
+  const result = await db.query(
+    `
     UPDATE peminjaman_ruang
     SET status = 'dibatalkan'
     WHERE id_peminjaman_ruang = $1
-    AND id_anggota = $2
-    AND status = 'menunggu'
+      AND id_pengguna = $2
+      AND status = 'menunggu'
     RETURNING *
-  `;
+    `,
+    [id, id_pengguna]
+  );
 
-  const result = await db.query(query, [id, id_anggota]);
-  return result.rows[0];
+  return result.rows[0] || null;
 };
 
+
+ 
+// COMPLETE BOOKING OLEH ADMIN
+ 
+const completeBooking = async (id) => {
+  const result = await db.query(
+    `
+    UPDATE peminjaman_ruang
+    SET status = 'selesai'
+    WHERE id_peminjaman_ruang = $1
+      AND status = 'disetujui'
+    RETURNING *
+    `,
+    [id]
+  );
+
+  return result.rows[0] || null;
+};
+
+
+ 
+// EXPORT
+ 
 module.exports = {
   getAllBookings,
   getBookingsByMember,
   getBookingById,
   createBooking,
   updateBookingStatus,
-  cancelBooking
+  cancelBooking,
+  completeBooking
 };

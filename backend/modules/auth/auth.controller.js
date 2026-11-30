@@ -2,9 +2,9 @@ const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 const authModel = require('./auth.model');
 
-// =========================================================
+ 
 // CREATE JWT TOKEN
-// =========================================================
+ 
 const createToken = (user) => {
   return jwt.sign(
     {
@@ -19,9 +19,9 @@ const createToken = (user) => {
   );
 };
 
-// =========================================================
+ 
 // REGISTER ANGGOTA
-// =========================================================
+ 
 const register = async (req, res, next) => {
   try {
     const {
@@ -65,10 +65,10 @@ const register = async (req, res, next) => {
   }
 };
 
-// =========================================================
+ 
 // LOGIN UNIVERSAL
 // Admin dan anggota login melalui endpoint yang sama
-// =========================================================
+ 
 const login = async (req, res, next) => {
   try {
     const {
@@ -126,10 +126,10 @@ const login = async (req, res, next) => {
   }
 };
 
-// =========================================================
+ 
 // TAMBAH ADMIN
 // Hanya admin yang sudah login
-// =========================================================
+ 
 const createAdmin = async (req, res, next) => {
   try {
     const {
@@ -181,9 +181,9 @@ const createAdmin = async (req, res, next) => {
   }
 };
 
-// =========================================================
+ 
 // GET PROFILE USER YANG SEDANG LOGIN
-// =========================================================
+ 
 const getProfile = async (req, res, next) => {
   try {
     const user = await authModel.getUserById(
@@ -205,10 +205,10 @@ const getProfile = async (req, res, next) => {
   }
 };
 
-// =========================================================
+ 
 // GET SEMUA ADMIN
 // Hanya admin
-// =========================================================
+ 
 const listAdmins = async (req, res, next) => {
   try {
     const admins = await authModel.getAllAdmins();

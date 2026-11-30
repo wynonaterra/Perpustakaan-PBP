@@ -8,9 +8,9 @@ const seedBuku = async () => {
 
     console.log('=== SEED BUKU DIMULAI ===');
 
-    // =========================================================
+     
     // 1. DATA BUKU
-    // =========================================================
+     
     const bukuList = [
       {
         id_kategori: 1,
@@ -75,9 +75,9 @@ const seedBuku = async () => {
       },
     ];
 
-    // =========================================================
+     
     // 2. INSERT BUKU + EKSEMPLAR
-    // =========================================================
+     
     for (const buku of bukuList) {
       const bukuResult = await client.query(
         `
