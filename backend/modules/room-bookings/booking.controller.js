@@ -1,16 +1,12 @@
-
 const bookingModel = require('./booking.model');
 
-// Menampilkan daftar peminjaman
 const getAllBookings = async (req, res, next) => {
   try {
     let bookings;
 
     if (req.user.peran === 'admin') {
-      // Admin dapat melihat seluruh peminjaman
       bookings = await bookingModel.getAllBookings();
     } else {
-      // Anggota hanya dapat melihat peminjamannya sendiri
       if (!req.user.id_pengguna) {
         return res.status(403).json({
           message: 'ID pengguna tidak ditemukan pada token.'
@@ -26,17 +22,20 @@ const getAllBookings = async (req, res, next) => {
       message: 'Data peminjaman berhasil diambil.',
       data: bookings
     });
+
   } catch (error) {
     next(error);
   }
 };
 
-// Menampilkan detail peminjaman
 const getBookingById = async (req, res, next) => {
   try {
     const { id } = req.params;
 
-    if (!Number.isInteger(Number(id)) || Number(id) <= 0) {
+    if (
+      !Number.isInteger(Number(id)) ||
+      Number(id) <= 0
+    ) {
       return res.status(400).json({
         message: 'ID peminjaman tidak valid.'
       });
@@ -50,10 +49,10 @@ const getBookingById = async (req, res, next) => {
       });
     }
 
-    // Anggota hanya boleh melihat peminjamannya sendiri
     if (
       req.user.peran === 'anggota' &&
-      Number(booking.id_pengguna) !== Number(req.user.id_pengguna)
+      Number(booking.id_pengguna) !==
+        Number(req.user.id_pengguna)
     ) {
       return res.status(403).json({
         message: 'Kamu tidak memiliki akses ke peminjaman ini.'
@@ -64,12 +63,12 @@ const getBookingById = async (req, res, next) => {
       message: 'Detail peminjaman berhasil diambil.',
       data: booking
     });
+
   } catch (error) {
     next(error);
   }
 };
 
-// Admin dan anggota dapat membuat peminjaman
 const createBooking = async (req, res, next) => {
   try {
     if (!['admin', 'anggota'].includes(req.user.peran)) {
@@ -84,23 +83,26 @@ const createBooking = async (req, res, next) => {
       });
     }
 
-    // Admin menggunakan nama yang diketik manual.
-    // Anggota menggunakan nama dari akun yang login.
     const bookingData = {
       ...req.body,
       id_pengguna: req.user.id_pengguna,
-      nama_pemesan:
+
+      // Admin boleh mengisi nama secara manual.
+      // Anggota akan menggunakan nama dari akun.
+      nama_pengguna:
         req.user.peran === 'admin'
-          ? req.body.nama_pemesan.trim()
+          ? req.body.nama_pengguna
           : undefined
     };
 
-    const booking = await bookingModel.createBooking(bookingData);
+    const booking =
+      await bookingModel.createBooking(bookingData);
 
     return res.status(201).json({
       message: 'Reservasi berhasil dibuat.',
       data: booking
     });
+
   } catch (error) {
     if (error.statusCode) {
       return res.status(error.statusCode).json({
@@ -112,19 +114,26 @@ const createBooking = async (req, res, next) => {
   }
 };
 
-// Admin menyetujui atau menolak peminjaman
+
+ 
+// UPDATE STATUS OLEH ADMIN
+ 
 const updateBookingStatus = async (req, res, next) => {
   try {
     const { id } = req.params;
     const { status } = req.body;
 
-    if (!Number.isInteger(Number(id)) || Number(id) <= 0) {
+    if (
+      !Number.isInteger(Number(id)) ||
+      Number(id) <= 0
+    ) {
       return res.status(400).json({
         message: 'ID peminjaman tidak valid.'
       });
     }
 
-    const existingBooking = await bookingModel.getBookingById(id);
+    const existingBooking =
+      await bookingModel.getBookingById(id);
 
     if (!existingBooking) {
       return res.status(404).json({
@@ -138,7 +147,11 @@ const updateBookingStatus = async (req, res, next) => {
       });
     }
 
-    const booking = await bookingModel.updateBookingStatus(id, status);
+    const booking =
+      await bookingModel.updateBookingStatus(
+        id,
+        status
+      );
 
     if (!booking) {
       return res.status(409).json({
@@ -147,20 +160,30 @@ const updateBookingStatus = async (req, res, next) => {
     }
 
     return res.status(200).json({
-      message: `Peminjaman berhasil ${status}.`,
+      message:
+        status === 'disetujui'
+          ? 'Peminjaman berhasil disetujui.'
+          : 'Peminjaman berhasil ditolak.',
       data: booking
     });
+
   } catch (error) {
     next(error);
   }
 };
 
-// Anggota membatalkan pengajuan
+
+ 
+// CANCEL BOOKING
+ 
 const cancelBooking = async (req, res, next) => {
   try {
     const { id } = req.params;
 
-    if (!Number.isInteger(Number(id)) || Number(id) <= 0) {
+    if (
+      !Number.isInteger(Number(id)) ||
+      Number(id) <= 0
+    ) {
       return res.status(400).json({
         message: 'ID peminjaman tidak valid.'
       });
@@ -172,30 +195,88 @@ const cancelBooking = async (req, res, next) => {
       });
     }
 
-    const booking = await bookingModel.cancelBooking(
-      id,
-      req.user.id_pengguna
-    );
+    const booking =
+      await bookingModel.cancelBooking(
+        id,
+        req.user.id_pengguna
+      );
 
     if (!booking) {
       return res.status(404).json({
-        message: 'Peminjaman tidak ditemukan atau tidak dapat dibatalkan.'
+        message:
+          'Peminjaman tidak ditemukan atau tidak dapat dibatalkan.'
       });
     }
 
     return res.status(200).json({
-      message: 'Pengajuan peminjaman berhasil dibatalkan.',
+      message:
+        'Pengajuan peminjaman berhasil dibatalkan.',
       data: booking
     });
+
   } catch (error) {
     next(error);
   }
 };
+
+
+ 
+// MENYELESAIKAN BOOKING OLEH ADMIN
+ 
+const completeBooking = async (req, res, next) => {
+  try {
+    const { id } = req.params;
+
+    if (
+      !Number.isInteger(Number(id)) ||
+      Number(id) <= 0
+    ) {
+      return res.status(400).json({
+        message: 'ID peminjaman tidak valid.'
+      });
+    }
+
+    const existingBooking =
+      await bookingModel.getBookingById(id);
+
+    if (!existingBooking) {
+      return res.status(404).json({
+        message: 'Data peminjaman tidak ditemukan.'
+      });
+    }
+
+    if (existingBooking.status !== 'disetujui') {
+      return res.status(409).json({
+        message:
+          'Peminjaman hanya dapat diselesaikan jika sudah disetujui.'
+      });
+    }
+
+    const booking =
+      await bookingModel.completeBooking(id);
+
+    if (!booking) {
+      return res.status(409).json({
+        message: 'Peminjaman gagal diselesaikan.'
+      });
+    }
+
+    return res.status(200).json({
+      message: 'Peminjaman berhasil diselesaikan.',
+      data: booking
+    });
+
+  } catch (error) {
+    next(error);
+  }
+};
+
 
 module.exports = {
   getAllBookings,
   getBookingById,
   createBooking,
   updateBookingStatus,
-  cancelBooking
+  cancelBooking,
+  completeBooking
 };

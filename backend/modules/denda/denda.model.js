@@ -1,10 +1,10 @@
 const pool = require('../../config/database');
 
-// =========================================================
+ 
 // GET SEMUA DENDA
 // Admin  : melihat semua denda
 // Anggota: hanya melihat dendanya sendiri
-// =========================================================
+ 
 const getAllDenda = async (idPengguna = null) => {
     let query = `
         SELECT
@@ -79,9 +79,9 @@ const getAllDenda = async (idPengguna = null) => {
 };
 
 
-// =========================================================
+ 
 // GET DETAIL DENDA BERDASARKAN ID
-// =========================================================
+ 
 const getDendaById = async (idDenda) => {
     const query = `
         SELECT
@@ -144,10 +144,10 @@ const getDendaById = async (idDenda) => {
 };
 
 
-// =========================================================
+ 
 // UPDATE STATUS PEMBAYARAN DENDA
 // Hanya Admin
-// =========================================================
+ 
 const updateStatusDenda = async (idDenda, statusPembayaran) => {
     const query = `
         UPDATE denda

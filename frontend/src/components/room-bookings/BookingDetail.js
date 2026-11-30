@@ -1,10 +1,10 @@
-
 import React from "react";
 
 function BookingDetail({
   booking,
   onClose,
   onUpdateStatus,
+  onCancel,
   isAdmin,
 }) {
   return (
@@ -14,7 +14,9 @@ function BookingDetail({
         <div className="rb-modal-header">
           <div>
             <h2>Detail Reservasi</h2>
-            <p>Informasi lengkap pemesanan ruangan.</p>
+            <p>
+              Informasi lengkap pemesanan ruangan.
+            </p>
           </div>
 
           <button
@@ -27,13 +29,14 @@ function BookingDetail({
         </div>
 
         <div className="rb-detail-list">
+
           <div>
             <span>Kode Reservasi</span>
             <strong>{booking.kode}</strong>
           </div>
 
           <div>
-            <span>Nama Pemesan</span>
+            <span>Nama Pengguna</span>
             <strong>{booking.nama}</strong>
           </div>
 
@@ -43,8 +46,10 @@ function BookingDetail({
           </div>
 
           <div>
-            <span>Kapasitas</span>
-            <strong>{booking.kapasitas} orang</strong>
+            <span>Jumlah Orang</span>
+            <strong>
+              {booking.jumlah_orang} orang
+            </strong>
           </div>
 
           <div>
@@ -66,32 +71,57 @@ function BookingDetail({
             <span>Status</span>
             <strong>{booking.status}</strong>
           </div>
+
         </div>
 
         <div className="rb-detail-actions">
-          {isAdmin && booking.status === "Menunggu" && (
-            <>
+
+          {/* ADMIN */}
+          {isAdmin &&
+            booking.status === "Menunggu" && (
+              <>
+                <button
+                  type="button"
+                  className="btn btn-secondary"
+                  onClick={() =>
+                    onUpdateStatus(
+                      booking.id,
+                      "ditolak"
+                    )
+                  }
+                >
+                  Tolak
+                </button>
+
+                <button
+                  type="button"
+                  className="btn btn-primary"
+                  onClick={() =>
+                    onUpdateStatus(
+                      booking.id,
+                      "disetujui"
+                    )
+                  }
+                >
+                  Setujui
+                </button>
+              </>
+            )}
+
+          {/* ANGGOTA */}
+          {!isAdmin &&
+            booking.status === "Menunggu" &&
+            onCancel && (
               <button
                 type="button"
                 className="btn btn-secondary"
                 onClick={() =>
-                  onUpdateStatus(booking.id, "ditolak")
+                  onCancel(booking.id)
                 }
               >
-                Tolak
+                Batalkan
               </button>
-
-              <button
-                type="button"
-                className="btn btn-primary"
-                onClick={() =>
-                  onUpdateStatus(booking.id, "disetujui")
-                }
-              >
-                Setujui
-              </button>
-            </>
-          )}
+            )}
 
           <button
             type="button"
@@ -100,6 +130,7 @@ function BookingDetail({
           >
             Tutup
           </button>
+
         </div>
       </div>
     </div>

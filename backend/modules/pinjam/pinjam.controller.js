@@ -1,15 +1,15 @@
 const pinjamModel = require("./pinjam.model");
 
-// =========================================================
+ 
 // AMBIL ID USER DARI TOKEN
-// =========================================================
+ 
 const getUserId = (req) => {
     return req.user?.id_pengguna || req.user?.id;
 };
 
-// =========================================================
+ 
 // GET SEMUA PEMINJAMAN
-// =========================================================
+ 
 const getAll = async (req, res, next) => {
     try {
         const userId = getUserId(req);
@@ -39,9 +39,9 @@ const getAll = async (req, res, next) => {
     }
 };
 
-// =========================================================
+ 
 // GET PEMINJAMAN BERDASARKAN ID
-// =========================================================
+ 
 const getById = async (req, res, next) => {
     try {
         const idPeminjaman = Number(req.params.id);
@@ -92,9 +92,9 @@ const getById = async (req, res, next) => {
     }
 };
 
-// =========================================================
+ 
 // CREATE PEMINJAMAN
-// =========================================================
+ 
 const create = async (req, res, next) => {
     try {
         if (req.user.peran !== "anggota") {
@@ -136,9 +136,9 @@ const create = async (req, res, next) => {
     }
 };
 
-// =========================================================
+ 
 // UPDATE STATUS PEMINJAMAN
-// =========================================================
+ 
 const update = async (req, res, next) => {
     try {
         const idPeminjaman = Number(req.params.id);

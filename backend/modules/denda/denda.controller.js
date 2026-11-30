@@ -1,9 +1,9 @@
 const dendaModel = require('./denda.model');
 
 
-// =========================================================
+ 
 // GET SEMUA DENDA
-// =========================================================
+ 
 const getDenda = async (req, res, next) => {
     try {
         /*
@@ -35,9 +35,9 @@ const getDenda = async (req, res, next) => {
 };
 
 
-// =========================================================
+ 
 // GET DETAIL DENDA
-// =========================================================
+ 
 const getDetailDenda = async (req, res, next) => {
     try {
         const data = await dendaModel.getDendaById(
@@ -76,10 +76,10 @@ const getDetailDenda = async (req, res, next) => {
 };
 
 
-// =========================================================
+ 
 // UPDATE STATUS PEMBAYARAN DENDA
 // KHUSUS ADMIN
-// =========================================================
+ 
 const updateDenda = async (req, res, next) => {
     try {
         const { status_pembayaran } = req.body;

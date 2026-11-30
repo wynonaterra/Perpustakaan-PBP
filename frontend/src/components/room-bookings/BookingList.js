@@ -1,10 +1,27 @@
-
 import React from "react";
 
-function BookingList({ bookings, onDetail, loading }) {
+function BookingList({
+  bookings,
+  onDetail,
+  loading,
+}) {
   const getBadgeClass = (status) => {
-    if (status === "Disetujui") return "badge-success";
-    if (status === "Menunggu") return "badge-warning";
+    if (status === "Disetujui") {
+      return "badge-success";
+    }
+
+    if (status === "Menunggu") {
+      return "badge-warning";
+    }
+
+    if (status === "Selesai") {
+      return "badge-success";
+    }
+
+    if (status === "Dibatalkan") {
+      return "badge-danger";
+    }
+
     return "badge-danger";
   };
 
@@ -13,7 +30,10 @@ function BookingList({ bookings, onDetail, loading }) {
       <div className="rb-table-heading">
         <div>
           <h3>Daftar Reservasi Ruangan</h3>
-          <p>Daftar pemesanan dan peminjaman ruang perpustakaan.</p>
+          <p>
+            Daftar pemesanan dan peminjaman ruang
+            perpustakaan.
+          </p>
         </div>
       </div>
 
@@ -22,9 +42,9 @@ function BookingList({ bookings, onDetail, loading }) {
           <thead>
             <tr>
               <th>Kode Reservasi</th>
-              <th>Nama Pemesan</th>
+              <th>Nama Pengguna</th>
               <th>Ruangan</th>
-              <th>Kapasitas</th>
+              <th>Jumlah Orang</th>
               <th>Jadwal</th>
               <th>Status</th>
               <th>Aksi</th>
@@ -42,23 +62,40 @@ function BookingList({ bookings, onDetail, loading }) {
               bookings.map((booking) => (
                 <tr key={booking.id}>
                   <td>{booking.kode}</td>
+
                   <td>{booking.nama}</td>
+
                   <td>{booking.ruangan}</td>
-                  <td>{booking.kapasitas} orang</td>
+
+                  <td>
+                    {booking.jumlah_orang} orang
+                  </td>
+
                   <td>
                     {booking.tanggal}
                     <br />
-                    <small>{booking.sesi}</small>
+                    <small>
+                      {booking.sesi}
+                    </small>
                   </td>
+
                   <td>
-                    <span className={`badge ${getBadgeClass(booking.status)}`}>
+                    <span
+                      className={`badge ${getBadgeClass(
+                        booking.status
+                      )}`}
+                    >
                       {booking.status}
                     </span>
                   </td>
+
                   <td>
                     <button
+                      type="button"
                       className="btn btn-outline"
-                      onClick={() => onDetail(booking)}
+                      onClick={() =>
+                        onDetail(booking)
+                      }
                     >
                       Kelola
                     </button>

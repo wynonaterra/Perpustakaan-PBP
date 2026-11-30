@@ -13,9 +13,9 @@ const STATUS_TRANSISI = {
     selesai: [],
 };
 
-// =========================================================
+ 
 // GET SEMUA PEMINJAMAN
-// =========================================================
+ 
 const getAllPeminjaman = async () => {
     const result = await pool.query(`
         SELECT
@@ -78,9 +78,9 @@ const getAllPeminjaman = async () => {
     return result.rows;
 };
 
-// =========================================================
+ 
 // GET PEMINJAMAN BERDASARKAN ID
-// =========================================================
+ 
 const getPeminjamanById = async (idPeminjaman) => {
     const result = await pool.query(
         `
@@ -148,9 +148,9 @@ const getPeminjamanById = async (idPeminjaman) => {
     return result.rows[0] || null;
 };
 
-// =========================================================
+ 
 // GET PEMINJAMAN MILIK USER
-// =========================================================
+ 
 const getPeminjamanByUser = async (idPengguna) => {
     const result = await pool.query(
         `
@@ -218,9 +218,9 @@ const getPeminjamanByUser = async (idPengguna) => {
     return result.rows;
 };
 
-// =========================================================
+ 
 // CREATE PEMINJAMAN
-// =========================================================
+ 
 const createPeminjaman = async ({
     idPengguna,
     daftarBuku,
@@ -493,9 +493,9 @@ const createPeminjaman = async ({
     }
 };
 
-// =========================================================
+ 
 // RELEASE EKSEMPLAR
-// =========================================================
+ 
 const releaseExemplars = async (
     client,
     idPeminjaman
@@ -562,9 +562,9 @@ const releaseExemplars = async (
     }
 };
 
-// =========================================================
+ 
 // UPDATE PEMINJAMAN / PERUBAHAN STATUS
-// =========================================================
+ 
 const updatePeminjaman = async (
     idPeminjaman,
     {
