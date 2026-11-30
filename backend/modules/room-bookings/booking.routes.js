@@ -25,10 +25,10 @@ router.get(
   bookingController.getBookingById
 );
 
-// Hanya anggota yang dapat mengajukan peminjaman
+// Admin dan anggota dapat membuat reservasi
 router.post(
   '/',
-  authorizeRoles('anggota'),
+  authorizeRoles('admin', 'anggota'),
   validateBooking,
   bookingController.createBooking
 );

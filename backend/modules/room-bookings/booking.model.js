@@ -7,12 +7,12 @@ const getAllBookings = async () => {
     SELECT
       p.*,
       r.nama_ruang,
-      a.nomor_anggota,
+      r.lokasi,
+      u.nomor_anggota,
       u.nama AS nama_anggota
     FROM peminjaman_ruang p
     JOIN ruang r ON p.id_ruang = r.id_ruang
-    JOIN anggota a ON p.id_anggota = a.id_anggota
-    JOIN pengguna u ON a.id_pengguna = u.id_pengguna
+    LEFT JOIN pengguna u ON p.id_pengguna = u.id_pengguna
     ORDER BY p.id_peminjaman_ruang DESC
   `;
 
@@ -20,8 +20,8 @@ const getAllBookings = async () => {
   return result.rows;
 };
 
-// Mengambil peminjaman berdasarkan anggota
-const getBookingsByMember = async (id_anggota) => {
+// Mengambil peminjaman berdasarkan pengguna
+const getBookingsByMember = async (id_pengguna) => {
   const query = `
     SELECT
       p.*,
@@ -29,11 +29,11 @@ const getBookingsByMember = async (id_anggota) => {
       r.lokasi
     FROM peminjaman_ruang p
     JOIN ruang r ON p.id_ruang = r.id_ruang
-    WHERE p.id_anggota = $1
+    WHERE p.id_pengguna = $1
     ORDER BY p.id_peminjaman_ruang DESC
   `;
 
-  const result = await db.query(query, [id_anggota]);
+  const result = await db.query(query, [id_pengguna]);
   return result.rows;
 };
 
@@ -44,12 +44,11 @@ const getBookingById = async (id) => {
       p.*,
       r.nama_ruang,
       r.lokasi,
-      a.nomor_anggota,
+      u.nomor_anggota,
       u.nama AS nama_anggota
     FROM peminjaman_ruang p
     JOIN ruang r ON p.id_ruang = r.id_ruang
-    JOIN anggota a ON p.id_anggota = a.id_anggota
-    JOIN pengguna u ON a.id_pengguna = u.id_pengguna
+    LEFT JOIN pengguna u ON p.id_pengguna = u.id_pengguna
     WHERE p.id_peminjaman_ruang = $1
   `;
 
@@ -57,11 +56,12 @@ const getBookingById = async (id) => {
   return result.rows[0];
 };
 
-// Membuat pengajuan peminjaman
+// Membuat pengajuan peminjaman oleh admin maupun anggota
 const createBooking = async (data) => {
   const {
     id_ruang,
-    id_anggota,
+    id_pengguna,
+    nama_pemesan,
     tanggal_peminjaman,
     jam_mulai,
     jam_selesai,
@@ -96,15 +96,19 @@ const createBooking = async (data) => {
       throw error;
     }
 
-    // Memastikan anggota masih aktif
-    const memberResult = await client.query(
-      `SELECT id_anggota FROM anggota
-       WHERE id_anggota = $1 AND status = 'aktif'`,
-      [id_anggota]
+    // Memastikan pengguna masih aktif
+    const userResult = await client.query(
+      `SELECT id_pengguna, nama, peran
+       FROM pengguna
+       WHERE id_pengguna = $1
+       AND status = 'aktif'`,
+      [id_pengguna]
     );
 
-    if (!memberResult.rows[0]) {
-      const error = new Error('Anggota tidak ditemukan atau tidak aktif.');
+    const user = userResult.rows[0];
+
+    if (!user) {
+      const error = new Error('Pengguna tidak ditemukan atau tidak aktif.');
       error.statusCode = 403;
       throw error;
     }
@@ -127,11 +131,16 @@ const createBooking = async (data) => {
       throw error;
     }
 
+    // Menentukan nama pemesan
+    const namaPemesanFinal =
+      nama_pemesan || user.nama;
+
     // Menyimpan pengajuan dengan status menunggu
     const insertResult = await client.query(
       `INSERT INTO peminjaman_ruang (
         id_ruang,
-        id_anggota,
+        id_pengguna,
+        nama_pemesan,
         tanggal_peminjaman,
         jam_mulai,
         jam_selesai,
@@ -139,11 +148,12 @@ const createBooking = async (data) => {
         status,
         catatan
       )
-      VALUES ($1, $2, $3, $4, $5, $6, 'menunggu', $7)
+      VALUES ($1, $2, $3, $4, $5, $6, $7, 'menunggu', $8)
       RETURNING *`,
       [
         id_ruang,
-        id_anggota,
+        id_pengguna,
+        namaPemesanFinal,
         tanggal_peminjaman,
         jam_mulai,
         jam_selesai,
@@ -179,17 +189,17 @@ const updateBookingStatus = async (id, status) => {
 };
 
 // Membatalkan pengajuan oleh anggota
-const cancelBooking = async (id, id_anggota) => {
+const cancelBooking = async (id, id_pengguna) => {
   const query = `
     UPDATE peminjaman_ruang
     SET status = 'dibatalkan'
     WHERE id_peminjaman_ruang = $1
-    AND id_anggota = $2
+    AND id_pengguna = $2
     AND status = 'menunggu'
     RETURNING *
   `;
 
-  const result = await db.query(query, [id, id_anggota]);
+  const result = await db.query(query, [id, id_pengguna]);
   return result.rows[0];
 };
 

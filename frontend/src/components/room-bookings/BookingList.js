@@ -1,7 +1,7 @@
 
 import React from "react";
 
-function BookingList({ bookings, onDetail }) {
+function BookingList({ bookings, onDetail, loading }) {
   const getBadgeClass = (status) => {
     if (status === "Disetujui") return "badge-success";
     if (status === "Menunggu") return "badge-warning";
@@ -32,7 +32,13 @@ function BookingList({ bookings, onDetail }) {
           </thead>
 
           <tbody>
-            {bookings.length > 0 ? (
+            {loading ? (
+              <tr>
+                <td colSpan="7" className="rb-empty">
+                  Memuat data reservasi...
+                </td>
+              </tr>
+            ) : bookings.length > 0 ? (
               bookings.map((booking) => (
                 <tr key={booking.id}>
                   <td>{booking.kode}</td>

@@ -1,10 +1,16 @@
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
+import roomBookingApi from "../../services/roomBookingApi";
 
 function BookingForm({ onClose, onSubmit }) {
+  const [rooms, setRooms] = useState([]);
+  const [loadingRooms, setLoadingRooms] = useState(true);
+  const [errorRooms, setErrorRooms] = useState("");
+  const [submitting, setSubmitting] = useState(false);
+
   const [formData, setFormData] = useState({
     nama: "",
-    ruangan: "",
+    id_ruang: "",
     kapasitas: "",
     tanggal: "",
     jamMulai: "",
@@ -13,6 +19,33 @@ function BookingForm({ onClose, onSubmit }) {
   });
 
   const [jamError, setJamError] = useState("");
+
+  // Mengambil daftar ruangan dari backend
+  useEffect(() => {
+    const fetchRooms = async () => {
+      try {
+        setLoadingRooms(true);
+        setErrorRooms("");
+
+        const response = await roomBookingApi.get("/rooms");
+
+        const activeRooms = (response.data.data || []).filter(
+          (room) => room.status === "aktif"
+        );
+
+        setRooms(activeRooms);
+      } catch (error) {
+        setErrorRooms(
+          error.response?.data?.message ||
+          "Gagal mengambil daftar ruangan."
+        );
+      } finally {
+        setLoadingRooms(false);
+      }
+    };
+
+    fetchRooms();
+  }, []);
 
   const handleChange = (e) => {
     const { name, value } = e.target;
@@ -54,21 +87,29 @@ function BookingForm({ onClose, onSubmit }) {
     return true;
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
 
     if (!validasiJam()) return;
 
     const dataReservasi = {
-      nama: formData.nama,
-      ruangan: formData.ruangan,
-      kapasitas: Number(formData.kapasitas),
-      tanggal: formData.tanggal,
-      sesi: `${formData.jamMulai} - ${formData.jamSelesai}`,
-      keperluan: formData.keperluan,
+      nama_pemesan: formData.nama,
+      id_ruang: Number(formData.id_ruang),
+      tanggal_peminjaman: formData.tanggal,
+      jam_mulai: formData.jamMulai,
+      jam_selesai: formData.jamSelesai,
+      jumlah_orang: Number(formData.kapasitas),
+      catatan: formData.keperluan,
     };
 
-    onSubmit(dataReservasi);
+    try {
+      setSubmitting(true);
+      await onSubmit(dataReservasi);
+    } catch (error) {
+      // Pesan error ditangani oleh komponen induk
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   return (
@@ -106,18 +147,38 @@ function BookingForm({ onClose, onSubmit }) {
           <div className="form-group">
             <label className="form-label">Ruangan</label>
             <select
-              name="ruangan"
+              name="id_ruang"
               className="form-control"
-              value={formData.ruangan}
+              value={formData.id_ruang}
               onChange={handleChange}
               required
+              disabled={loadingRooms || rooms.length === 0}
             >
-              <option value="">Pilih ruangan</option>
-              <option value="Ruang Diskusi A">Ruang Diskusi A</option>
-              <option value="Ruang Diskusi B">Ruang Diskusi B</option>
-              <option value="Ruang Seminar">Ruang Seminar</option>
-              <option value="Ruang Multimedia">Ruang Multimedia</option>
+              <option value="">
+                {loadingRooms
+                  ? "Memuat daftar ruangan..."
+                  : "Pilih ruangan"}
+              </option>
+
+              {rooms.map((room) => (
+                <option
+                  key={room.id_ruang}
+                  value={room.id_ruang}
+                >
+                  {room.nama_ruang} - Kapasitas {room.kapasitas}
+                </option>
+              ))}
             </select>
+
+            {errorRooms && (
+              <p className="rb-time-error">{errorRooms}</p>
+            )}
+
+            {!loadingRooms && !errorRooms && rooms.length === 0 && (
+              <p className="rb-time-error">
+                Belum ada ruangan aktif yang tersedia.
+              </p>
+            )}
           </div>
 
           <div className="form-group">
@@ -142,11 +203,11 @@ function BookingForm({ onClose, onSubmit }) {
               className="form-control"
               value={formData.tanggal}
               onChange={handleChange}
+              min={new Date().toLocaleDateString("en-CA")}
               required
             />
           </div>
 
-          {/* Input Jam Manual */}
           <div className="form-group">
             <label className="form-label">Sesi Waktu Reservasi</label>
 
@@ -185,9 +246,7 @@ function BookingForm({ onClose, onSubmit }) {
             </p>
 
             {jamError && (
-              <p className="rb-time-error">
-                {jamError}
-              </p>
+              <p className="rb-time-error">{jamError}</p>
             )}
           </div>
 
@@ -213,8 +272,12 @@ function BookingForm({ onClose, onSubmit }) {
               Batal
             </button>
 
-            <button type="submit" className="btn btn-primary">
-              Simpan Reservasi
+            <button
+              type="submit"
+              className="btn btn-primary"
+              disabled={submitting || loadingRooms || rooms.length === 0}
+            >
+              {submitting ? "Menyimpan..." : "Simpan Reservasi"}
             </button>
           </div>
         </form>

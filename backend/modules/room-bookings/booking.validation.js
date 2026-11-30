@@ -1,7 +1,7 @@
-
 const validateBooking = (req, res, next) => {
   const {
     id_ruang,
+    nama_pemesan,
     tanggal_peminjaman,
     jam_mulai,
     jam_selesai,
@@ -19,9 +19,27 @@ const validateBooking = (req, res, next) => {
     });
   }
 
+  // Validasi nama pemesan khusus admin
+  if (req.user?.peran === 'admin') {
+    if (
+      typeof nama_pemesan !== 'string' ||
+      !nama_pemesan.trim()
+    ) {
+      return res.status(400).json({
+        message: 'Nama pemesan wajib diisi.'
+      });
+    }
+
+    if (nama_pemesan.trim().length > 150) {
+      return res.status(400).json({
+        message: 'Nama pemesan maksimal 150 karakter.'
+      });
+    }
+  }
+
   // Validasi tanggal
   if (
-    !tanggal_peminjaman ||
+    typeof tanggal_peminjaman !== 'string' ||
     !/^\d{4}-\d{2}-\d{2}$/.test(tanggal_peminjaman)
   ) {
     return res.status(400).json({
@@ -43,14 +61,24 @@ const validateBooking = (req, res, next) => {
   // Validasi format jam
   const timeRegex = /^([01]\d|2[0-3]):[0-5]\d(:[0-5]\d)?$/;
 
-  if (!timeRegex.test(jam_mulai) || !timeRegex.test(jam_selesai)) {
+  if (
+    typeof jam_mulai !== 'string' ||
+    typeof jam_selesai !== 'string' ||
+    !timeRegex.test(jam_mulai) ||
+    !timeRegex.test(jam_selesai)
+  ) {
     return res.status(400).json({
       message: 'Jam harus menggunakan format HH:MM atau HH:MM:SS.'
     });
   }
 
-  // Validasi jam selesai harus lebih besar
-  if (jam_selesai <= jam_mulai) {
+  // Membandingkan jam dalam format detik
+  const toSeconds = (time) => {
+    const parts = time.split(':').map(Number);
+    return parts[0] * 3600 + parts[1] * 60 + (parts[2] || 0);
+  };
+
+  if (toSeconds(jam_selesai) <= toSeconds(jam_mulai)) {
     return res.status(400).json({
       message: 'Jam selesai harus lebih besar dari jam mulai.'
     });

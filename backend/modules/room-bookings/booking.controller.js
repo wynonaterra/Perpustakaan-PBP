@@ -11,14 +11,14 @@ const getAllBookings = async (req, res, next) => {
       bookings = await bookingModel.getAllBookings();
     } else {
       // Anggota hanya dapat melihat peminjamannya sendiri
-      if (!req.user.id_anggota) {
+      if (!req.user.id_pengguna) {
         return res.status(403).json({
-          message: 'Akun ini tidak terhubung dengan data anggota.'
+          message: 'ID pengguna tidak ditemukan pada token.'
         });
       }
 
       bookings = await bookingModel.getBookingsByMember(
-        req.user.id_anggota
+        req.user.id_pengguna
       );
     }
 
@@ -53,7 +53,7 @@ const getBookingById = async (req, res, next) => {
     // Anggota hanya boleh melihat peminjamannya sendiri
     if (
       req.user.peran === 'anggota' &&
-      Number(booking.id_anggota) !== Number(req.user.id_anggota)
+      Number(booking.id_pengguna) !== Number(req.user.id_pengguna)
     ) {
       return res.status(403).json({
         message: 'Kamu tidak memiliki akses ke peminjaman ini.'
@@ -69,28 +69,36 @@ const getBookingById = async (req, res, next) => {
   }
 };
 
-// Mengajukan peminjaman ruangan
+// Admin dan anggota dapat membuat peminjaman
 const createBooking = async (req, res, next) => {
   try {
-    if (req.user.peran !== 'anggota') {
+    if (!['admin', 'anggota'].includes(req.user.peran)) {
       return res.status(403).json({
-        message: 'Hanya anggota yang dapat mengajukan peminjaman.'
+        message: 'Kamu tidak memiliki izin membuat reservasi.'
       });
     }
 
-    if (!req.user.id_anggota) {
+    if (!req.user.id_pengguna) {
       return res.status(403).json({
-        message: 'Akun ini tidak terhubung dengan data anggota.'
+        message: 'ID pengguna tidak ditemukan pada token.'
       });
     }
 
-    const booking = await bookingModel.createBooking({
+    // Admin menggunakan nama yang diketik manual.
+    // Anggota menggunakan nama dari akun yang login.
+    const bookingData = {
       ...req.body,
-      id_anggota: req.user.id_anggota
-    });
+      id_pengguna: req.user.id_pengguna,
+      nama_pemesan:
+        req.user.peran === 'admin'
+          ? req.body.nama_pemesan.trim()
+          : undefined
+    };
+
+    const booking = await bookingModel.createBooking(bookingData);
 
     return res.status(201).json({
-      message: 'Pengajuan peminjaman berhasil dibuat.',
+      message: 'Reservasi berhasil dibuat.',
       data: booking
     });
   } catch (error) {
@@ -158,15 +166,15 @@ const cancelBooking = async (req, res, next) => {
       });
     }
 
-    if (!req.user.id_anggota) {
+    if (!req.user.id_pengguna) {
       return res.status(403).json({
-        message: 'Akun ini tidak terhubung dengan data anggota.'
+        message: 'ID pengguna tidak ditemukan pada token.'
       });
     }
 
     const booking = await bookingModel.cancelBooking(
       id,
-      req.user.id_anggota
+      req.user.id_pengguna
     );
 
     if (!booking) {

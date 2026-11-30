@@ -1,12 +1,16 @@
 
 import React from "react";
 
-function BookingDetail({ booking, onClose, onUpdateStatus }) {
+function BookingDetail({
+  booking,
+  onClose,
+  onUpdateStatus,
+  isAdmin,
+}) {
   return (
     <div className="rb-modal-overlay">
       <div className="rb-modal">
 
-        {/* Header */}
         <div className="rb-modal-header">
           <div>
             <h2>Detail Reservasi</h2>
@@ -22,7 +26,6 @@ function BookingDetail({ booking, onClose, onUpdateStatus }) {
           </button>
         </div>
 
-        {/* Informasi Reservasi */}
         <div className="rb-detail-list">
           <div>
             <span>Kode Reservasi</span>
@@ -65,16 +68,14 @@ function BookingDetail({ booking, onClose, onUpdateStatus }) {
           </div>
         </div>
 
-        {/* Tombol Aksi */}
         <div className="rb-detail-actions">
-
-          {booking.status === "Menunggu" && (
+          {isAdmin && booking.status === "Menunggu" && (
             <>
               <button
                 type="button"
                 className="btn btn-secondary"
                 onClick={() =>
-                  onUpdateStatus(booking.id, "Ditolak")
+                  onUpdateStatus(booking.id, "ditolak")
                 }
               >
                 Tolak
@@ -84,7 +85,7 @@ function BookingDetail({ booking, onClose, onUpdateStatus }) {
                 type="button"
                 className="btn btn-primary"
                 onClick={() =>
-                  onUpdateStatus(booking.id, "Disetujui")
+                  onUpdateStatus(booking.id, "disetujui")
                 }
               >
                 Setujui
@@ -99,7 +100,6 @@ function BookingDetail({ booking, onClose, onUpdateStatus }) {
           >
             Tutup
           </button>
-
         </div>
       </div>
     </div>
