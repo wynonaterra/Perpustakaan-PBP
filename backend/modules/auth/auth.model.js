@@ -1,8 +1,8 @@
 const pool = require('../../config/database');
 
-// =========================================================
+ 
 // CARI USER BERDASARKAN EMAIL
-// =========================================================
+ 
 const findUserByEmail = async (email) => {
   const result = await pool.query(
     `SELECT
@@ -24,10 +24,10 @@ const findUserByEmail = async (email) => {
   return result.rows[0] || null;
 };
 
-// =========================================================
+ 
 // REGISTER ANGGOTA
 // Semua akun anggota disimpan di tabel pengguna
-// =========================================================
+ 
 const registerAnggota = async ({
   nama,
   email,
@@ -72,10 +72,10 @@ const registerAnggota = async ({
   return updateRes.rows[0];
 };
 
-// =========================================================
+ 
 // REGISTER ADMIN
 // Semua akun admin juga disimpan di tabel pengguna
-// =========================================================
+ 
 const registerAdmin = async ({
   nama,
   email,
@@ -120,9 +120,9 @@ const registerAdmin = async ({
   return updateRes.rows[0];
 };
 
-// =========================================================
+ 
 // GET PROFILE
-// =========================================================
+ 
 const getUserById = async (idPengguna) => {
   const result = await pool.query(
     `SELECT
@@ -143,9 +143,9 @@ const getUserById = async (idPengguna) => {
   return result.rows[0] || null;
 };
 
-// =========================================================
+ 
 // GET SEMUA ADMIN
-// =========================================================
+ 
 const getAllAdmins = async () => {
   const result = await pool.query(
     `SELECT

@@ -1,10 +1,10 @@
 const pool = require('../../config/database');
 
-// =========================================================
+ 
 // GET SEMUA RIWAYAT PENGEMBALIAN
 // Admin  : melihat semua
 // Anggota: hanya melihat miliknya sendiri
-// =========================================================
+ 
 const getAllPengembalian = async (idPengguna = null) => {
     let query = `
         SELECT
@@ -78,10 +78,10 @@ const getAllPengembalian = async (idPengguna = null) => {
 };
 
 
-// =========================================================
+ 
 // GET BUKU YANG MASIH DIPINJAM
 // Khusus Admin untuk proses pengembalian
-// =========================================================
+ 
 const getActiveBorrowedDetails = async () => {
     const query = `
         SELECT
@@ -135,14 +135,14 @@ const getActiveBorrowedDetails = async () => {
 };
 
 
-// =========================================================
+ 
 // CREATE PENGEMBALIAN
 // Sekaligus:
 // - update status eksemplar
 // - update stok buku
 // - update status peminjaman
 // - generate denda otomatis
-// =========================================================
+ 
 const createPengembalian = async ({
     id_detail_peminjaman,
     kondisi_buku,

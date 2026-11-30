@@ -1,4 +1,3 @@
-
 const express = require('express');
 const router = express.Router();
 
@@ -11,29 +10,44 @@ const {
 
 const authorizeRoles = require('../../middleware/roleMiddleware');
 
-// Admin dan anggota dapat melihat daftar peminjaman
+
+ 
+// GET SEMUA BOOKING
+// Admin    : melihat semua booking
+// Anggota  : melihat booking sendiri
+ 
 router.get(
   '/',
   authorizeRoles('admin', 'anggota'),
   bookingController.getAllBookings
 );
 
-// Admin dan anggota dapat melihat detail peminjaman
+
+ 
+// GET DETAIL BOOKING
+ 
 router.get(
   '/:id',
   authorizeRoles('admin', 'anggota'),
   bookingController.getBookingById
 );
 
-// Hanya anggota yang dapat mengajukan peminjaman
+
+ 
+// CREATE BOOKING
+// Admin dan anggota dapat membuat booking
+ 
 router.post(
   '/',
-  authorizeRoles('anggota'),
+  authorizeRoles('admin', 'anggota'),
   validateBooking,
   bookingController.createBooking
 );
 
-// Hanya admin yang dapat menyetujui atau menolak
+
+ 
+// ADMIN MENYETUJUI / MENOLAK
+ 
 router.patch(
   '/:id/status',
   authorizeRoles('admin'),
@@ -41,11 +55,25 @@ router.patch(
   bookingController.updateBookingStatus
 );
 
-// Hanya anggota yang dapat membatalkan pengajuannya sendiri
+
+ 
+// ANGGOTA MEMBATALKAN BOOKING
+ 
 router.patch(
   '/:id/cancel',
   authorizeRoles('anggota'),
   bookingController.cancelBooking
 );
+
+
+ 
+// ADMIN MENYELESAIKAN BOOKING
+ 
+router.patch(
+  '/:id/complete',
+  authorizeRoles('admin'),
+  bookingController.completeBooking
+);
+
 
 module.exports = router;

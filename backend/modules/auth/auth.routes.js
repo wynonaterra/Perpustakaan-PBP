@@ -7,9 +7,9 @@ const authController = require('./auth.controller');
 const verifyToken = require('../../middleware/authMiddleware');
 const authorizeRoles = require('../../middleware/roleMiddleware');
 
-// =========================================================
+ 
 // PUBLIC AUTH
-// =========================================================
+ 
 
 router.post(
   '/register',
@@ -21,9 +21,9 @@ router.post(
   authController.login
 );
 
-// =========================================================
+ 
 // USER PROFILE
-// =========================================================
+ 
 
 router.get(
   '/profile',
@@ -31,9 +31,9 @@ router.get(
   authController.getProfile
 );
 
-// =========================================================
+ 
 // ADMIN
-// =========================================================
+ 
 
 // Tambah admin
 router.post(

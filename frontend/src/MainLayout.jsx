@@ -36,8 +36,8 @@ export default function MainLayout() {
 
   // Ambil data user dari localStorage
   const storedUser = JSON.parse(localStorage.getItem('user') || '{}');
-  const role = storedUser.role || 'anggota'; // 'admin' atau 'anggota'
-  const namaLengkap = storedUser.nama_lengkap || (role === 'admin' ? 'Administrator' : 'Anggota Perpus');
+  const role = storedUser.peran || storedUser.role || 'anggota'; // 'admin' atau 'anggota'
+  const namaLengkap = storedUser.nama || storedUser.nama_lengkap || (role === 'admin' ? 'Administrator' : 'Anggota Perpus');
   const nomorAnggota = storedUser.nomor_anggota;
 
   const menuGroups = role === 'admin' ? ADMIN_MENUS : ANGGOTA_MENUS;
