@@ -2,9 +2,7 @@ const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 const authModel = require('./auth.model');
 
- 
 // CREATE JWT TOKEN
- 
 const createToken = (user) => {
   return jwt.sign(
     {
@@ -19,9 +17,7 @@ const createToken = (user) => {
   );
 };
 
- 
 // REGISTER ANGGOTA
- 
 const register = async (req, res, next) => {
   try {
     const {
@@ -65,10 +61,8 @@ const register = async (req, res, next) => {
   }
 };
 
- 
 // LOGIN UNIVERSAL
 // Admin dan anggota login melalui endpoint yang sama
- 
 const login = async (req, res, next) => {
   try {
     const {
@@ -119,6 +113,7 @@ const login = async (req, res, next) => {
         email: user.email,
         peran: user.peran,
         status: user.status,
+        foto_profil: user.foto_profil || null,
       },
     });
   } catch (err) {
@@ -126,10 +121,8 @@ const login = async (req, res, next) => {
   }
 };
 
- 
 // TAMBAH ADMIN
 // Hanya admin yang sudah login
- 
 const createAdmin = async (req, res, next) => {
   try {
     const {
@@ -181,9 +174,7 @@ const createAdmin = async (req, res, next) => {
   }
 };
 
- 
 // GET PROFILE USER YANG SEDANG LOGIN
- 
 const getProfile = async (req, res, next) => {
   try {
     const user = await authModel.getUserById(
@@ -205,10 +196,67 @@ const getProfile = async (req, res, next) => {
   }
 };
 
- 
+// UPDATE PROFILE & FOTO PROFIL USER YANG SEDANG LOGIN
+const updateProfile = async (req, res, next) => {
+  try {
+    const userId = req.user.id_pengguna;
+    const {
+      nama,
+      no_telepon,
+      alamat,
+      kata_sandi,
+      hapus_foto,
+    } = req.body;
+
+    if (!nama || !nama.trim()) {
+      return res.status(400).json({
+        message: 'Nama lengkap wajib diisi.',
+      });
+    }
+
+    let hashedPassword = null;
+    if (kata_sandi && kata_sandi.trim().length > 0) {
+      if (kata_sandi.trim().length < 6) {
+        return res.status(400).json({
+          message: 'Kata sandi minimal 6 karakter.',
+        });
+      }
+      hashedPassword = await bcrypt.hash(kata_sandi.trim(), 10);
+    }
+
+    // Jika upload file baru via multer
+    let fotoProfil = undefined;
+    if (req.file) {
+      fotoProfil = `/uploads/profil/${req.file.filename}`;
+    } else if (hapus_foto === 'true' || hapus_foto === true) {
+      fotoProfil = null;
+    }
+
+    const updatedUser = await authModel.updateUserProfile(userId, {
+      nama: nama.trim(),
+      no_telepon: no_telepon !== undefined ? no_telepon.trim() || null : undefined,
+      alamat: alamat !== undefined ? alamat.trim() || null : undefined,
+      hashedPassword,
+      fotoProfil,
+    });
+
+    if (!updatedUser) {
+      return res.status(404).json({
+        message: 'Data pengguna tidak ditemukan.',
+      });
+    }
+
+    res.json({
+      message: 'Profil berhasil diperbarui.',
+      data: updatedUser,
+    });
+  } catch (err) {
+    next(err);
+  }
+};
+
 // GET SEMUA ADMIN
 // Hanya admin
- 
 const listAdmins = async (req, res, next) => {
   try {
     const admins = await authModel.getAllAdmins();
@@ -227,5 +275,6 @@ module.exports = {
   login,
   createAdmin,
   getProfile,
+  updateProfile,
   listAdmins,
 };
