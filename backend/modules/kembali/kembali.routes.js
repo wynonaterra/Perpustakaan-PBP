@@ -1,13 +1,16 @@
 const express = require('express');
 const router = express.Router();
+
 const kembaliController = require('./kembali.controller');
-const authorizeRoles = require('../../middleware/roleMiddleware');
 
-// Admin & Anggota bisa melihat riwayat pengembalian
-router.get('/', kembaliController.getPengembalian);
+// Preview perhitungan denda real-time untuk halaman Konfirmasi Pengembalian Buku
+router.get(
+    '/preview/:id_detail_peminjaman',
+    kembaliController.previewTagihan
+);
 
-// Khusus Admin: melihat daftar buku yang sedang dipinjam & memproses pengembalian
-router.get('/aktif', authorizeRoles('admin'), kembaliController.getPendingReturns);
-router.post('/', authorizeRoles('admin'), kembaliController.storePengembalian);
+router.get('/', kembaliController.getAll);
+router.get('/:id', kembaliController.getById);
+router.post('/', kembaliController.create);
 
 module.exports = router;

@@ -1,134 +1,106 @@
-const dendaModel = require('./denda.model');
+const dendaModel = require("./denda.model");
 
+const ALLOWED_METODE = ["tunai_kasir", "qris"];
 
- 
-// GET SEMUA DENDA
- 
-const getDenda = async (req, res, next) => {
+// GET SEMUA DENDA (ADMIN)
+const getAll = async (req, res, next) => {
     try {
-        /*
-         * Admin:
-         *   idPengguna = null
-         *   → melihat semua denda
-         *
-         * Anggota:
-         *   idPengguna = req.user.id_pengguna
-         *   → hanya melihat dendanya sendiri
-         */
+        const { metode_pembayaran } = req.query;
 
-        const idPengguna =
-            req.user.peran === 'anggota'
-                ? req.user.id_pengguna
-                : null;
+        if (
+            metode_pembayaran &&
+            !ALLOWED_METODE.includes(metode_pembayaran)
+        ) {
+            return res.status(400).json({
+                message:
+                    'Filter metode_pembayaran hanya boleh "tunai_kasir" atau "qris".',
+            });
+        }
 
-        const data = await dendaModel.getAllDenda(idPengguna);
+        const data = await dendaModel.getAllDenda({ metode_pembayaran });
 
-        res.json({
-            success: true,
-            message: 'Data denda berhasil diambil.',
+        res.status(200).json({
+            message: "Data denda berhasil diambil.",
             data,
         });
-
-    } catch (err) {
-        next(err);
+    } catch (error) {
+        next(error);
     }
 };
 
-
- 
-// GET DETAIL DENDA
- 
-const getDetailDenda = async (req, res, next) => {
+// GET DENDA BERDASARKAN ID (ADMIN)
+const getById = async (req, res, next) => {
     try {
-        const data = await dendaModel.getDendaById(
-            req.params.id
-        );
+        const idDenda = Number(req.params.id);
+
+        if (!Number.isInteger(idDenda)) {
+            return res.status(400).json({
+                message: "ID denda tidak valid.",
+            });
+        }
+
+        const data = await dendaModel.getDendaById(idDenda);
 
         if (!data) {
             return res.status(404).json({
-                success: false,
-                message: 'Data denda tidak ditemukan.',
+                message: "Data denda tidak ditemukan.",
             });
         }
 
-        /*
-         * Anggota hanya boleh melihat denda miliknya sendiri.
-         */
-        if (
-            req.user.peran === 'anggota' &&
-            data.id_pengguna !== req.user.id_pengguna
-        ) {
-            return res.status(403).json({
-                success: false,
-                message: 'Anda tidak memiliki akses ke data denda ini.',
-            });
-        }
-
-        res.json({
-            success: true,
-            message: 'Detail denda berhasil diambil.',
+        res.status(200).json({
+            message: "Data denda berhasil diambil.",
             data,
         });
-
-    } catch (err) {
-        next(err);
+    } catch (error) {
+        next(error);
     }
 };
 
-
- 
-// UPDATE STATUS PEMBAYARAN DENDA
-// KHUSUS ADMIN
- 
-const updateDenda = async (req, res, next) => {
+// UPDATE METODE PEMBAYARAN / ALASAN DENDA (ADMIN)
+const update = async (req, res, next) => {
     try {
-        const { status_pembayaran } = req.body;
+        const idDenda = Number(req.params.id);
 
-        const allowedStatus = [
-            'belum_bayar',
-            'menunggu_verifikasi',
-            'lunas',
-        ];
+        if (!Number.isInteger(idDenda)) {
+            return res.status(400).json({
+                message: "ID denda tidak valid.",
+            });
+        }
+
+        const { metode_pembayaran, alasan } = req.body;
 
         if (
-            !status_pembayaran ||
-            !allowedStatus.includes(status_pembayaran)
+            metode_pembayaran &&
+            !ALLOWED_METODE.includes(metode_pembayaran)
         ) {
             return res.status(400).json({
-                success: false,
                 message:
-                    'Status pembayaran tidak valid (belum_bayar | menunggu_verifikasi | lunas).',
+                    'metode_pembayaran hanya boleh "tunai_kasir" atau "qris".',
             });
         }
 
-        const updated =
-            await dendaModel.updateStatusDenda(
-                req.params.id,
-                status_pembayaran
-            );
-
-        if (!updated) {
-            return res.status(404).json({
-                success: false,
-                message: 'Data denda tidak ditemukan.',
-            });
-        }
-
-        res.json({
-            success: true,
-            message:
-                `Status denda berhasil diubah menjadi ${status_pembayaran}.`,
-            data: updated,
+        const data = await dendaModel.updateDenda(idDenda, {
+            metodePembayaran: metode_pembayaran,
+            alasan,
         });
 
-    } catch (err) {
-        next(err);
+        if (!data) {
+            return res.status(404).json({
+                message: "Data denda tidak ditemukan.",
+            });
+        }
+
+        res.status(200).json({
+            message: "Data denda berhasil diperbarui.",
+            data,
+        });
+    } catch (error) {
+        next(error);
     }
 };
 
-
 module.exports = {
-    getDenda,
-    getDetailDenda,
-    updateDenda,
+    getAll,
+    getById,
+    update,
 };
