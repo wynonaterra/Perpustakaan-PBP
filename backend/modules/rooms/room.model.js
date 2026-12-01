@@ -1,12 +1,9 @@
 
-const db = require('../../config/database');
+const db = require("../../config/database");
 
 // Mengambil semua data ruangan
 const getAllRooms = async (activeOnly = false) => {
-  let query = `
-    SELECT *
-    FROM ruang
-  `;
+  let query = `SELECT * FROM ruang`;
 
   if (activeOnly) {
     query += ` WHERE status = 'aktif'`;
@@ -15,10 +12,11 @@ const getAllRooms = async (activeOnly = false) => {
   query += ` ORDER BY id_ruang ASC`;
 
   const result = await db.query(query);
+
   return result.rows;
 };
 
-// Mengambil detail ruangan berdasarkan ID
+// Mengambil detail ruangan
 const getRoomById = async (id, activeOnly = false) => {
   let query = `
     SELECT *
@@ -31,17 +29,25 @@ const getRoomById = async (id, activeOnly = false) => {
   }
 
   const result = await db.query(query, [id]);
+
   return result.rows[0];
 };
 
-// Menambahkan ruangan baru
+// Menambahkan ruangan
 const createRoom = async (data) => {
-  const { nama_ruang, lokasi, kapasitas, fasilitas } = data;
+  const {
+    nama_ruang,
+    lokasi,
+    kapasitas,
+    fasilitas,
+    status,
+    foto,
+  } = data;
 
   const query = `
     INSERT INTO ruang
-      (nama_ruang, lokasi, kapasitas, fasilitas)
-    VALUES ($1, $2, $3, $4)
+      (nama_ruang, lokasi, kapasitas, fasilitas, status, foto)
+    VALUES ($1, $2, $3, $4, $5, $6)
     RETURNING *
   `;
 
@@ -49,7 +55,9 @@ const createRoom = async (data) => {
     nama_ruang,
     lokasi,
     kapasitas,
-    fasilitas
+    fasilitas,
+    status || "aktif",
+    foto || null,
   ]);
 
   return result.rows[0];
@@ -57,7 +65,14 @@ const createRoom = async (data) => {
 
 // Mengubah data ruangan
 const updateRoom = async (id, data) => {
-  const { nama_ruang, lokasi, kapasitas, fasilitas, status } = data;
+  const {
+    nama_ruang,
+    lokasi,
+    kapasitas,
+    fasilitas,
+    status,
+    foto,
+  } = data;
 
   const query = `
     UPDATE ruang
@@ -66,8 +81,9 @@ const updateRoom = async (id, data) => {
       lokasi = $2,
       kapasitas = $3,
       fasilitas = $4,
-      status = $5
-    WHERE id_ruang = $6
+      status = $5,
+      foto = COALESCE($6, foto)
+    WHERE id_ruang = $7
     RETURNING *
   `;
 
@@ -77,7 +93,8 @@ const updateRoom = async (id, data) => {
     kapasitas,
     fasilitas,
     status,
-    id
+    foto || null,
+    id,
   ]);
 
   return result.rows[0];
@@ -93,6 +110,7 @@ const deactivateRoom = async (id) => {
   `;
 
   const result = await db.query(query, [id]);
+
   return result.rows[0];
 };
 
@@ -101,5 +119,5 @@ module.exports = {
   getRoomById,
   createRoom,
   updateRoom,
-  deactivateRoom
+  deactivateRoom,
 };
