@@ -66,7 +66,20 @@ router.get('/admin/list', verifyToken, isAdmin, authController.listAdmins);
 
 // Manajemen Akun Pengguna (Khusus Admin)
 router.get('/users', verifyToken, isAdmin, authController.getAllUsers);
-router.get('/users/:id/detail', verifyToken, isAdmin, authController.getUserDetail);
+// Boleh diakses Admin maupun pemilik akun sendiri
+router.get(
+  '/users/:id/detail',
+  verifyToken,
+  (req, res, next) => {
+    const requesterId = Number(req.user.id_pengguna || req.user.id);
+    const targetId = Number(req.params.id);
+    if (req.user.peran === 'admin' || requesterId === targetId) {
+      return next();
+    }
+    return res.status(403).json({ message: 'Akses ditolak.' });
+  },
+  authController.getUserDetail
+);
 router.post('/users', verifyToken, isAdmin, authController.createUserByAdmin);
 router.put('/users/:id', verifyToken, isAdmin, authController.updateUserByAdmin);
 

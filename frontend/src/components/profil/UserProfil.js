@@ -9,6 +9,8 @@ const ITEMS_PER_PAGE = 10;
 
 export default function UserProfil() {
   const token = localStorage.getItem('token');
+  const currentUser = JSON.parse(localStorage.getItem('user') || '{}');
+  const userId = currentUser.id_pengguna || currentUser.id;
 
   const [profile, setProfile] = useState(null);
   const [riwayatBuku, setRiwayatBuku] = useState([]);
@@ -31,39 +33,23 @@ export default function UserProfil() {
     setLoading(true);
     setErrorMsg('');
     try {
-      const resProfile = await fetch(`${API_URL}/auth/profile`, {
+      if (!userId) {
+        throw new Error('ID pengguna tidak ditemukan. Silakan login ulang.');
+      }
+
+      const res = await fetch(`${API_URL}/auth/users/${userId}/detail`, {
         headers: { Authorization: `Bearer ${token}` },
       });
-      const jsonProfile = await resProfile.json();
-      if (!resProfile.ok) {
-        throw new Error(jsonProfile.message || 'Gagal memuat profil pengguna.');
-      }
-      setProfile(jsonProfile.data);
-
-      const [resBuku, resRuang, resDenda] = await Promise.all([
-        fetch(`${API_URL}/loans/my`, { headers: { Authorization: `Bearer ${token}` } }).catch(() => null),
-        fetch(`${API_URL}/room-bookings/my`, { headers: { Authorization: `Bearer ${token}` } }).catch(() => null),
-        fetch(`${API_URL}/fines/my`, { headers: { Authorization: `Bearer ${token}` } }).catch(() => null),
-      ]);
-
-      if (resBuku && resBuku.ok) {
-        const jsonBuku = await resBuku.json();
-        setRiwayatBuku(jsonBuku.data || []);
+      const json = await res.json();
+      if (!res.ok) {
+        throw new Error(json.message || 'Gagal memuat profil pengguna.');
       }
 
-      if (resRuang && resRuang.ok) {
-        const jsonRuang = await resRuang.json();
-        setRiwayatRuang(jsonRuang.data || []);
-      }
-
-      if (resDenda && resDenda.ok) {
-        const jsonDenda = await resDenda.json();
-        const daftarDenda = jsonDenda.data || [];
-        const belumLunas = daftarDenda
-          .filter((d) => (d.status_pembayaran || '').toLowerCase() !== 'lunas')
-          .reduce((acc, item) => acc + Number(item.jumlah_denda || 0), 0);
-        setTotalDendaAktif(belumLunas);
-      }
+      const detail = json.data || {};
+      setProfile(detail.user || null);
+      setRiwayatBuku(detail.riwayat_buku || []);
+      setRiwayatRuang(detail.riwayat_ruang || []);
+      setTotalDendaAktif(Number(detail.total_denda_aktif || 0));
     } catch (err) {
       setErrorMsg(err.message);
     } finally {
@@ -74,7 +60,7 @@ export default function UserProfil() {
   useEffect(() => {
     fetchUserData();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [userId]);
 
   const handleProfileUpdated = (updatedData) => {
     const oldUser = JSON.parse(localStorage.getItem('user') || '{}');
@@ -118,7 +104,7 @@ export default function UserProfil() {
       : `${SERVER_URL}${profile.foto_profil.startsWith('/') ? '' : '/'}${profile.foto_profil}`
     : null;
 
-  // Hitung statistik riil dari data database
+  // Hitung statistik riil dari data database (sama seperti DetailAkun.js)
   const statusAktifList = ['menunggu', 'disetujui', 'siap_diambil', 'dipinjam'];
   const jumlahBukuAktif = riwayatBuku.filter((item) =>
     statusAktifList.includes((item.status || '').toLowerCase())
@@ -128,7 +114,10 @@ export default function UserProfil() {
   const selesaiList = riwayatBuku.filter(
     (item) => (item.status || '').toLowerCase() === 'selesai'
   );
-  const tepatWaktuCount = selesaiList.filter((item) => !item.terlambat).length;
+  const tepatWaktuCount = selesaiList.filter((item) => {
+    if (!item.tanggal_pengembalian || !item.tanggal_jatuh_tempo) return true;
+    return new Date(item.tanggal_pengembalian) <= new Date(item.tanggal_jatuh_tempo);
+  }).length;
   const persentaseKetepatan =
     selesaiList.length > 0
       ? Math.round((tepatWaktuCount / selesaiList.length) * 100)
@@ -195,7 +184,7 @@ export default function UserProfil() {
         badgeClass: 'user-pill-danger',
         badgeText: `Terlambat ${telatHari} Hari`,
         ketClass: 'text-danger-bold',
-        ketText: item.keterangan || `Denda ${formatRupiah(telatHari * 1000)}`,
+        ketText: `Denda ${formatRupiah(telatHari * 1000)}`,
       };
     }
 
@@ -206,10 +195,7 @@ export default function UserProfil() {
         badgeClass: 'user-pill-olive',
         badgeText: statusRaw === 'siap_diambil' ? 'Siap Diambil' : 'Sedang Dipinjam',
         ketClass: 'text-olive-bold',
-        ketText:
-          diffDays !== null && diffDays >= 0
-            ? `Sisa ${diffDays} Hari`
-            : item.keterangan || 'Aktif',
+        ketText: diffDays !== null && diffDays >= 0 ? `Sisa ${diffDays} Hari` : 'Aktif',
       };
     }
 
@@ -220,7 +206,7 @@ export default function UserProfil() {
         badgeClass: 'user-pill-info',
         badgeText: statusRaw === 'menunggu' ? 'Menunggu Konfirmasi' : 'Disetujui',
         ketClass: 'text-muted-normal',
-        ketText: item.keterangan || 'Menunggu pengambilan',
+        ketText: 'Menunggu pengambilan',
       };
     }
 
@@ -231,7 +217,7 @@ export default function UserProfil() {
         badgeClass: 'user-pill-danger',
         badgeText: item.status,
         ketClass: 'text-muted-normal',
-        ketText: item.keterangan || '-',
+        ketText: '-',
       };
     }
 
@@ -241,7 +227,7 @@ export default function UserProfil() {
       badgeClass: 'user-pill-sand',
       badgeText: 'Selesai',
       ketClass: 'text-muted-normal',
-      ketText: item.keterangan || 'Tepat Waktu',
+      ketText: 'Tepat Waktu',
     };
   };
 
@@ -425,10 +411,10 @@ export default function UserProfil() {
                     >
                       <td>
                         <div className="cell-title-main">
-                          {item.judul || item.daftar_buku || `Transaksi #${item.id_peminjaman}`}
+                          {item.judul || `Transaksi #${item.id_peminjaman}`}
                         </div>
                         <div className="cell-title-sub">
-                          {item.penulis || item.penerbit || `ID Peminjaman #${item.id_peminjaman}`}
+                          {item.penulis || `ID Peminjaman #${item.id_peminjaman}`}
                         </div>
                       </td>
                       <td>{formatTanggal(item.tanggal_peminjaman)}</td>
@@ -617,7 +603,7 @@ export default function UserProfil() {
               </div>
               <div className="detail-modal-row">
                 <span>Judul Koleksi</span>
-                <strong>{selectedLoan.judul || selectedLoan.daftar_buku || '-'}</strong>
+                <strong>{selectedLoan.judul || '-'}</strong>
               </div>
               {selectedLoan.penulis && (
                 <div className="detail-modal-row">
