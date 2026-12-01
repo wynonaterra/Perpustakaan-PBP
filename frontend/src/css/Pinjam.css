@@ -1,0 +1,645 @@
+/* =================================
+   BANNER DASHBOARD & TOOLBAR GABUNGAN
+================================= */
+
+html {
+  scrollbar-gutter: stable;
+}
+
+.pinjam-page {
+  width: 100%;
+  font-family: var(--font-sans);
+}
+
+.pinjam-toolbar {
+  margin-top: 20px;
+  background: linear-gradient(135deg, var(--color-olive) 0%, var(--color-olive-dark) 100%);
+  border: 1px solid var(--border-light, #EFEAE0);
+  border-radius: 16px;
+  padding: 28px 32px;
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+  margin-bottom: 24px;
+  box-shadow: var(--shadow-sm);
+}
+
+.pinjam-banner-top {
+  width: 100%;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+}
+
+.pinjam-banner-text {
+  flex: 1 1 320px;
+}
+
+.pinjam-banner-text h1 {
+  font-family: var(--font-sans);
+  font-size: 25px;
+  font-weight: 700;
+  color: #FFFFFF;
+  margin: 0 0 8px 0;
+  line-height: 1.25;
+}
+
+.pinjam-banner-text p {
+  font-family: var(--font-sans);
+  font-size: 13.5px;
+  color: rgba(255, 255, 255, 0.85);
+  margin: 0;
+  line-height: 1.5;
+}
+
+.pinjam-banner-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-left: auto;
+  flex-shrink: 0;
+}
+
+.pinjam-banner-bottom {
+  width: 100%;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 14px;
+}
+
+/* Tombol Krem di dalam Banner */
+.btn-banner-cream {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 11px 20px;
+  border-radius: 12px;
+  border: none;
+  background-color: #F5EFE4;
+  color: #3D2E27;
+  font-family: var(--font-sans);
+  font-size: 13.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.18s ease;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+}
+
+.btn-banner-cream:hover {
+  background-color: #FFFFFF;
+  transform: translateY(-1px);
+}
+
+.btn-banner-cream .material-symbols-outlined {
+  font-size: 19px;
+  color: #5B4034;
+}
+
+.search-box-wrap {
+  position: relative;
+  flex: 1 1 280px;
+  min-width: 240px;
+}
+
+.search-box-wrap input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 10px 16px 10px 38px;
+  border-radius: 10px;
+  border: 1px solid var(--border-light, #EFEAE0);
+  background: #FAF8F5;
+  font-family: var(--font-sans);
+  font-size: 13px;
+  color: var(--color-walnut, #3D2E27);
+}
+
+.search-box-wrap input:focus {
+  outline: none;
+  background: #FFFFFF;
+  border-color: #697A55;
+}
+
+.search-box-wrap .search-icon {
+  position: absolute;
+  left: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  font-size: 18px;
+  color: var(--color-walnut-muted, #8C7A6B);
+}
+
+.filter-pill-group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  background: #F6F3ED;
+  padding: 5px;
+  border-radius: 10px;
+}
+
+.filter-pill-btn {
+  padding: 6px 13px;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  font-family: var(--font-sans);
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--color-walnut-muted, #8C7A6B);
+  cursor: pointer;
+  transition: 0.15s;
+}
+
+.filter-pill-btn.active {
+  background: #FFFFFF;
+  color: var(--color-walnut, #3D2E27);
+  font-weight: 700;
+  box-shadow: 0 2px 6px rgba(91, 64, 52, 0.08);
+}
+
+/* =================================
+   CARD & TABEL SIRKULASI (7 KOLOM RAPI)
+================================= */
+
+.pinjam-page .card {
+  padding: 24px 28px;
+  border-radius: 16px;
+}
+
+.pinjam-table-wrapper {
+  width: 100%;
+  overflow-x: hidden;
+  margin-top: 8px;
+}
+
+.pinjam-table {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+  font-family: var(--font-sans);
+}
+
+.pinjam-table thead th {
+  text-align: left;
+  padding: 15px 16px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--color-walnut-muted);
+  border-bottom: 1px solid var(--border-light);
+  white-space: nowrap;
+}
+
+.pinjam-table tbody tr {
+  border-bottom: 1px solid var(--border-light);
+  transition: background-color 0.15s ease;
+}
+
+.pinjam-table tbody tr:hover {
+  background-color: #FAF7F2;
+}
+
+.pinjam-table tbody td {
+  padding: 18px 16px;
+  vertical-align: middle;
+  font-size: 13px;
+  color: var(--color-walnut);
+}
+
+/* Proporsi 7 Kolom Seimbang (Total = 100%) */
+.col-trx    { width: 15%; }
+.col-user   { width: 19%; }
+.col-book   { width: 18%; }
+.col-date   { width: 12%; }
+.col-due    { width: 12%; }
+.col-status { width: 13%; text-align: center !important; }
+.col-aksi   { width: 11%; text-align: center !important; }
+
+.trx-id {
+  font-weight: 700;
+  color: var(--color-walnut);
+  font-size: 13px;
+}
+
+.trx-sub {
+  font-size: 11.5px;
+  color: var(--color-walnut-muted);
+  margin-top: 3px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.user-cell {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.avatar-circle {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: #EFE4D2;
+  color: var(--color-walnut);
+  font-weight: 700;
+  font-size: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.book-cell {
+  display: block;
+  min-width: 0;
+}
+
+.eks-code {
+  font-size: 11px;
+  font-weight: 700;
+  color: #6E8FA8;
+  margin-top: 3px;
+}
+
+/* Badge Status Pill */
+.status-pill-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 6px 14px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+/* Tombol Detail Outline */
+.btn-detail-mini {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 6px 15px;
+  border-radius: 8px;
+  border: 1px solid #DFD5C5;
+  background-color: #FAF8F5;
+  color: var(--color-walnut);
+  font-family: var(--font-sans);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.btn-detail-mini:hover {
+  background-color: #EFE4D2;
+  border-color: #CBBBA4;
+}
+
+/* =================================
+   PAGINATION
+================================= */
+
+.pagination-bar {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding-top: 20px;
+  margin-top: 16px;
+  font-size: 12.5px;
+  color: var(--color-walnut-muted);
+}
+
+.pagination-bar select {
+  padding: 5px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--border-light);
+  background-color: #FAF8F5;
+  font-family: var(--font-sans);
+  font-size: 12.5px;
+  color: var(--color-walnut);
+  cursor: pointer;
+}
+
+.page-btn {
+  min-width: 32px;
+  height: 32px;
+  padding: 0 10px;
+  border-radius: 8px;
+  border: 1px solid var(--border-light);
+  background: var(--bg-surface);
+  color: var(--color-walnut);
+  font-family: var(--font-sans);
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: 0.15s;
+}
+
+.page-btn:hover:not(:disabled) {
+  background: #F6F3ED;
+}
+
+.page-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.page-btn.active {
+  background: var(--color-olive-dark, #7D8D6A);
+  color: #FFFFFF;
+  border-color: var(--color-olive-dark, #7D8D6A);
+}
+
+/* =================================
+   MODAL POPUP & ALERT ERROR
+================================= */
+
+.pinjam-modal-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  background: rgba(40, 35, 30, 0.45);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 20px;
+  font-family: var(--font-sans);
+}
+
+.pinjam-modal {
+  background: var(--bg-surface);
+  width: 100%;
+  max-width: 520px;
+  max-height: 90vh;
+  overflow-y: auto;
+  border-radius: var(--radius-lg);
+  padding: 24px;
+  box-shadow: var(--shadow-sm);
+}
+
+.pinjam-modal-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  margin-bottom: 20px;
+}
+
+.pinjam-modal-header h2 {
+  color: var(--color-walnut);
+  font-size: 21px;
+  margin: 0 0 5px 0;
+}
+
+.pinjam-modal-header p {
+  color: var(--color-walnut-muted);
+  font-size: 13px;
+  margin: 0;
+}
+
+.pinjam-modal-close {
+  border: none;
+  background: transparent;
+  font-size: 25px;
+  line-height: 1;
+  cursor: pointer;
+  color: var(--color-walnut-muted);
+}
+
+.pinjam-modal-error {
+  background-color: #FDECEC;
+  border: 1px solid #F5C2C0;
+  color: #B42318;
+  padding: 12px 14px;
+  border-radius: 10px;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.45;
+  margin-bottom: 16px;
+}
+
+.pinjam-modal-info-pill {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  background-color: #FBF6EE;
+  border: 1px solid var(--border-light);
+  border-radius: 10px;
+  padding: 10px 14px;
+  font-size: 12.5px;
+  color: var(--color-walnut);
+  margin-bottom: 18px;
+}
+
+.pinjam-field-label {
+  display: block;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--color-walnut);
+  margin-bottom: 7px;
+}
+
+.pinjam-cart-box {
+  background-color: var(--bg-main, #F6F3ED);
+  border: 1px solid var(--border-light);
+  border-radius: 12px;
+  padding: 14px;
+  margin: 16px 0;
+}
+
+.pinjam-cart-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--color-walnut-muted);
+  margin-bottom: 8px;
+}
+
+.pinjam-cart-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-light);
+  border-radius: 8px;
+  padding: 10px 12px;
+  margin-top: 8px;
+  font-size: 13px;
+}
+
+.pinjam-modal-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 20px;
+  flex-wrap: wrap;
+}
+
+.pinjam-modal-input,
+.pinjam-modal-textarea {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 10px 14px;
+  border-radius: 10px;
+  border: 1px solid var(--border-light);
+  background-color: #FAF8F5;
+  font-family: var(--font-sans);
+  font-size: 13.5px;
+  color: var(--color-walnut);
+}
+
+.pinjam-modal-input:focus,
+.pinjam-modal-textarea:focus {
+  outline: none;
+  background-color: var(--bg-surface);
+  border-color: var(--color-olive-dark, #7D8D6A);
+}
+
+.pinjam-modal-textarea {
+  resize: vertical;
+  min-height: 84px;
+  line-height: 1.5;
+}
+
+.pinjam-rule-note {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: #6E8FA8;
+  margin-top: 6px;
+}
+
+/* =================================
+   DETAIL TRANSAKSI
+================================= */
+
+.detail-breadcrumb {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  color: var(--color-walnut-muted);
+  cursor: pointer;
+  margin-bottom: 8px;
+}
+
+.detail-header-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 18px;
+}
+
+.detail-banner-alert {
+  background: #FBF6EE;
+  border: 1px solid var(--border-light);
+  border-radius: 12px;
+  padding: 12px 18px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 20px;
+  font-size: 13px;
+}
+
+.detail-banner-alert.danger {
+  background: #FDF3F2;
+  border-color: #EAC4BF;
+  color: #BA1A1A;
+}
+
+.detail-grid-2 {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: 18px;
+  margin-bottom: 18px;
+}
+
+.detail-grid-3 {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 18px;
+  margin-bottom: 20px;
+}
+
+.info-card-label {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--color-walnut-muted);
+  margin-bottom: 12px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.detail-action-bar {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius-lg);
+  padding: 14px 20px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  box-shadow: var(--shadow-sm);
+}
+
+/* =================================
+   RESPONSIVE
+================================= */
+
+@media (max-width: 1024px) {
+  .pinjam-table {
+    table-layout: auto;
+  }
+
+  .col-date,
+  .avatar-circle {
+    display: none;
+  }
+}
+
+@media (max-width: 900px) {
+  .pinjam-table-wrapper {
+    overflow-x: auto;
+  }
+}
+
+@media (max-width: 768px) {
+  .pinjam-toolbar {
+    padding: 18px;
+  }
+
+  .pinjam-banner-actions {
+    width: 100%;
+    flex-wrap: wrap;
+  }
+}
+
+@media (max-width: 450px) {
+  .pinjam-modal {
+    padding: 18px;
+  }
+}

@@ -562,6 +562,16 @@ const releaseExemplars = async (
     }
 };
 
+const getAnggotaByEmail = async (email) => {
+    const result = await pool.query(
+        `SELECT id_pengguna, nama, email, peran
+         FROM pengguna
+         WHERE LOWER(email) = LOWER($1) AND peran = 'anggota'`,
+        [email]
+    );
+    return result.rows[0];
+};
+
  
 // UPDATE PEMINJAMAN / PERUBAHAN STATUS
  
@@ -816,6 +826,7 @@ module.exports = {
     getAllPeminjaman,
     getPeminjamanById,
     getPeminjamanByUser,
+    getAnggotaByEmail,
     createPeminjaman,
     updatePeminjaman,
 };

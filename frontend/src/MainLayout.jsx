@@ -11,7 +11,7 @@ const ADMIN_MENUS = [
     { label: 'Kelola Ruangan', path: '/admin/ruangan', icon: 'meeting_room' },
   ]},
   { section: 'Sirkulasi & Layanan', items: [
-    { label: 'Peminjaman Buku', path: '/admin/peminjaman', icon: 'swap_horiz' },
+    { label: 'Peminjaman Buku', path: '/admin/pinjam', icon: 'swap_horiz' },
     { label: 'Pengembalian', path: '/admin/pengembalian', icon: 'assignment_return' },
     { label: 'Booking Ruangan', path: '/admin/booking-ruang', icon: 'event_available' },
     { label: 'Data Denda', path: '/admin/denda', icon: 'payments' },
@@ -24,9 +24,9 @@ const ANGGOTA_MENUS = [
     { label: 'Booking Ruangan', path: '/ruangan', icon: 'meeting_room' },
   ]},
   { section: 'Aktivitas Saya', items: [
-    { label: 'Pinjaman Saya', path: '/pinjaman-saya', icon: 'bookmark_added' },
-    { label: 'Riwayat Booking', path: '/booking-saya', icon: 'calendar_month' },
-    { label: 'Tagihan Denda', path: '/denda-saya', icon: 'receipt_long' },
+    { label: 'Pinjaman Saya', path: '/pinjaman', icon: 'bookmark_added' },
+    { label: 'Riwayat Booking', path: '/booking', icon: 'calendar_month' },
+    { label: 'Tagihan Denda', path: '/denda', icon: 'receipt_long' },
   ]},
 ];
 

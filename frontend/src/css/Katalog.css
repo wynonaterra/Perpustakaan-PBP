@@ -1,7 +1,7 @@
-/* ==========================================================================
+/*  =
    KATALOG BUKU & MODAL DETAIL/RESERVASI STYLING
    Menggunakan design tokens dari global.css
-   ========================================================================== */
+    = */
 
 .katalog-container {
   display: flex;
@@ -380,9 +380,9 @@
   align-self: flex-start;
 }
 
-/* ==========================================================================
+/*  =
    POP-UP MODAL OVERLAY (Detail Buku & Konfirmasi Reservasi)
-   ========================================================================== */
+    = */
 .modal-backdrop {
   position: fixed;
   inset: 0;
