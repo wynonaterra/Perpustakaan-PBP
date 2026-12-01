@@ -1,154 +1,156 @@
-const kembaliModel = require('./kembali.model');
+const kembaliModel = require("./kembali.model");
 
+const ALLOWED_KONDISI = ["baik", "rusak_ringan", "rusak_berat", "hilang"];
+const ALLOWED_METODE = ["tunai_kasir", "qris"];
 
- 
-// GET RIWAYAT PENGEMBALIAN
- 
-const getPengembalian = async (req, res, next) => {
+// GET PREVIEW RINCIAN TAGIHAN (UNTUK TAMPILAN FORM PENGEMBALIAN ADMIN)
+const previewTagihan = async (req, res, next) => {
     try {
+        const idDetail = Number(req.params.id_detail_peminjaman);
+        const kondisiBuku = req.query.kondisi_buku || "baik";
 
-        const role = req.user?.peran;
+        if (!Number.isInteger(idDetail)) {
+            return res.status(400).json({
+                message: "id_detail_peminjaman tidak valid.",
+            });
+        }
 
-        // Admin melihat semua.
-        // Anggota hanya melihat miliknya sendiri.
-        const idPengguna =
-            role === 'anggota'
-                ? req.user.id_pengguna
-                : null;
+        if (!ALLOWED_KONDISI.includes(kondisiBuku)) {
+            return res.status(400).json({
+                message:
+                    'kondisi_buku harus bernilai "baik", "rusak_ringan", "rusak_berat", atau "hilang".',
+            });
+        }
 
-        const data =
-            await kembaliModel.getAllPengembalian(
-                idPengguna
-            );
+        const data = await kembaliModel.getPreviewTagihan(
+            idDetail,
+            kondisiBuku
+        );
+
+        if (!data) {
+            return res.status(404).json({
+                message: "Detail peminjaman tidak ditemukan.",
+            });
+        }
 
         res.status(200).json({
-            success: true,
-            data
+            message: "Rincian tagihan pengembalian berhasil dihitung.",
+            data,
         });
-
-    } catch (err) {
-        next(err);
+    } catch (error) {
+        next(error);
     }
 };
 
-
- 
-// GET PEMINJAMAN YANG BELUM DIKEMBALIKAN
-// KHUSUS ADMIN
- 
-const getPendingReturns = async (req, res, next) => {
+// GET SEMUA PENGEMBALIAN (ADMIN)
+const getAll = async (req, res, next) => {
     try {
-
-        const data =
-            await kembaliModel.getActiveBorrowedDetails();
-
+        const data = await kembaliModel.getAllPengembalian();
         res.status(200).json({
-            success: true,
-            data
+            message: "Data pengembalian berhasil diambil.",
+            data,
         });
-
-    } catch (err) {
-        next(err);
+    } catch (error) {
+        next(error);
     }
 };
 
-
- 
-// PROSES PENGEMBALIAN
-// KHUSUS ADMIN
- 
-const storePengembalian = async (req, res, next) => {
+// GET PENGEMBALIAN BERDASARKAN ID (ADMIN)
+const getById = async (req, res, next) => {
     try {
+        const idPengembalian = Number(req.params.id);
 
+        if (!Number.isInteger(idPengembalian)) {
+            return res.status(400).json({
+                message: "ID pengembalian tidak valid.",
+            });
+        }
+
+        const data = await kembaliModel.getPengembalianById(idPengembalian);
+
+        if (!data) {
+            return res.status(404).json({
+                message: "Data pengembalian tidak ditemukan.",
+            });
+        }
+
+        res.status(200).json({
+            message: "Data pengembalian berhasil diambil.",
+            data,
+        });
+    } catch (error) {
+        next(error);
+    }
+};
+
+// CREATE / KONFIRMASI PENGEMBALIAN BUKU (ADMIN)
+const create = async (req, res, next) => {
+    try {
         const {
             id_detail_peminjaman,
             kondisi_buku,
-            catatan
+            catatan,
+            metode_pembayaran,
         } = req.body;
 
-
-        // -----------------------------------------------------
-        // VALIDASI ID DETAIL
-        // -----------------------------------------------------
-        if (
-            !id_detail_peminjaman ||
-            !Number.isInteger(
-                Number(id_detail_peminjaman)
-            )
-        ) {
+        if (!id_detail_peminjaman || !kondisi_buku) {
             return res.status(400).json({
-                success: false,
-                message:
-                    'ID detail peminjaman wajib diisi dan harus valid.'
+                message: "id_detail_peminjaman dan kondisi_buku wajib diisi.",
             });
         }
 
+        const idDetail = Number(id_detail_peminjaman);
+        if (!Number.isInteger(idDetail)) {
+            return res.status(400).json({
+                message: "id_detail_peminjaman harus berupa angka yang valid.",
+            });
+        }
 
-        // -----------------------------------------------------
-        // VALIDASI KONDISI
-        // -----------------------------------------------------
-        const allowedKondisi = [
-            'baik',
-            'rusak',
-            'hilang'
-        ];
+        if (!ALLOWED_KONDISI.includes(kondisi_buku)) {
+            return res.status(400).json({
+                message:
+                    'kondisi_buku harus bernilai "baik", "rusak_ringan", "rusak_berat", atau "hilang".',
+            });
+        }
 
         if (
-            !allowedKondisi.includes(kondisi_buku)
+            metode_pembayaran !== undefined &&
+            metode_pembayaran !== null &&
+            !ALLOWED_METODE.includes(metode_pembayaran)
         ) {
             return res.status(400).json({
-                success: false,
                 message:
-                    'Kondisi buku harus baik, rusak, atau hilang.'
+                    'metode_pembayaran hanya boleh "tunai_kasir" atau "qris".',
             });
         }
 
-
-        // -----------------------------------------------------
-        // PROSES
-        // -----------------------------------------------------
-        const result =
-            await kembaliModel.createPengembalian({
-                id_detail_peminjaman:
-                    Number(id_detail_peminjaman),
-
-                kondisi_buku,
-
-                catatan
-            });
-
-
-        // -----------------------------------------------------
-        // RESPONSE
-        // -----------------------------------------------------
-        let message =
-            'Pengembalian berhasil dicatat tanpa denda.';
-
-        if (result.denda) {
-
-            message =
-                `Pengembalian berhasil dicatat. ` +
-                `Terdeteksi denda sebesar Rp ` +
-                `${Number(
-                    result.denda.jumlah_denda
-                ).toLocaleString('id-ID')}.`;
-        }
-
-
-        res.status(201).json({
-            success: true,
-            message,
-            data: result
+        const data = await kembaliModel.createPengembalian({
+            idDetailPeminjaman: idDetail,
+            kondisiBuku: kondisi_buku,
+            catatan,
+            metodePembayaran: metode_pembayaran || null,
         });
 
-    } catch (err) {
-        next(err);
+        res.status(201).json({
+            message: "Pengembalian buku berhasil dikonfirmasi.",
+            data,
+        });
+    } catch (error) {
+        if (
+            error.message.includes("tidak ditemukan") ||
+            error.message.includes("sudah dikembalikan") ||
+            error.message.includes("hanya dapat diproses") ||
+            error.message.includes("Metode pembayaran wajib")
+        ) {
+            return res.status(400).json({ message: error.message });
+        }
+        next(error);
     }
 };
 
-
 module.exports = {
-    getPengembalian,
-    getPendingReturns,
-    storePengembalian
+    previewTagihan,
+    getAll,
+    getById,
+    create,
 };
