@@ -160,7 +160,14 @@ export default function TambahEksemplarModal({
             <button
               type="button"
               className="btn btn-primary"
-              onClick={() => onSubmit(count)}
+              onClick={() =>
+                onSubmit({
+                  jumlahTambah: count,
+                  lokasi_lantai: lantai,
+                  kode_rak: rak,
+                  kondisi_buku: kondisi,
+                })
+              }
               disabled={submitting}
             >
               <span className="material-symbols-outlined" style={{ fontSize: '18px' }}>

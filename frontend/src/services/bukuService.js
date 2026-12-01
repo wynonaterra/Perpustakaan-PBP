@@ -17,17 +17,21 @@ const bukuService = {
   getBukuById: (id) => api.get(`/admin/buku/${id}`),
 
   createBuku: (data) => {
-    const isFormData = data instanceof FormData;
-    return api.post('/admin/buku', data, {
-      headers: isFormData ? { 'Content-Type': 'multipart/form-data' } : undefined,
-    });
+    if (data instanceof FormData) {
+      return api.post('/admin/buku', data, {
+        headers: { 'Content-Type': undefined },
+      });
+    }
+    return api.post('/admin/buku', data);
   },
 
   updateBuku: (id, data) => {
-    const isFormData = data instanceof FormData;
-    return api.put(`/admin/buku/${id}`, data, {
-      headers: isFormData ? { 'Content-Type': 'multipart/form-data' } : undefined,
-    });
+    if (data instanceof FormData) {
+      return api.put(`/admin/buku/${id}`, data, {
+        headers: { 'Content-Type': undefined },
+      });
+    }
+    return api.put(`/admin/buku/${id}`, data);
   },
 
   deleteBuku: (id) => api.delete(`/admin/buku/${id}`),

@@ -135,13 +135,21 @@ export default function ManajemenBuku() {
   };
 
   // Simpan Tambah Eksemplar Baru (Gambar 3)
-  const handleSubmitEksemplar = async (jumlahTambah) => {
+  const handleSubmitEksemplar = async ({
+    jumlahTambah,
+    lokasi_lantai,
+    kode_rak,
+    kondisi_buku,
+  }) => {
     if (!detailBook || jumlahTambah < 1) return;
     setSubmittingEksemplar(true);
     try {
       const newTotal = Number(detailBook.stok_total || 0) + Number(jumlahTambah);
       const res = await bukuService.updateBuku(detailBook.id_buku, {
         stok_total: newTotal,
+        lokasi_lantai,
+        kode_rak,
+        kondisi_buku,
       });
       setNotif({
         type: 'success',
