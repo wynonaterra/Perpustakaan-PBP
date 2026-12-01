@@ -31,7 +31,7 @@ router.use('/katalog', verifyToken, authorizeRoles('anggota', 'admin'), katalogR
 router.use('/pinjam', pinjamRoutes);
 
 // PENGEMBALIAN (AUDEL)
-router.use('/kembali', verifyToken, authorizeRoles('admin'), kembaliRoutes);
+router.use('/kembali', kembaliRoutes);
 // DENDA
 router.use('/denda', verifyToken, authorizeRoles('admin'), dendaRoutes);
 
