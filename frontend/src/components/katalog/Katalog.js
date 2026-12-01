@@ -398,9 +398,7 @@ const res = await api.post(
         )}
       </section>
 
-      {/* ====================================================================
-          POP-UP 1: MODAL DETAIL BUKU
-          ==================================================================== */}
+      {/* POP-UP 1: MODAL DETAIL BUKU*/}
       {selectedBook && (
         <div className="modal-backdrop" onClick={() => setSelectedBook(null)}>
           <div className="modal-box" onClick={(e) => e.stopPropagation()}>
@@ -558,9 +556,7 @@ const res = await api.post(
         </div>
       )}
 
-      {/* ====================================================================
-          POP-UP 2: MODAL KONFIRMASI RESERVASI / PEMINJAMAN
-          ==================================================================== */}
+      {/* POP-UP 2: MODAL KONFIRMASI RESERVASI / PEMINJAMAN*/}
       {showConfirmModal && selectedBook && (
         <div className="modal-backdrop nested" onClick={() => setShowConfirmModal(false)}>
           <div className="modal-box confirm-box" onClick={(e) => e.stopPropagation()}>

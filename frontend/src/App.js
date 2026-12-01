@@ -4,11 +4,11 @@ import MainLayout from './MainLayout';
 import Login from './components/auth/Login';
 import Register from './components/auth/Register';
 import Dashboard from './components/dashboard/Dashboard';
-<<<<<<< HEAD
 import Katalog from './components/katalog/Katalog';
-=======
+import PinjamSelect from './components/pinjam/Select';
+import PinjamInsert from './components/pinjam/Insert';
+import PinjamDetail from './components/pinjam/Detail';
 import RoomBooking from './components/room-bookings/RoomBooking';
->>>>>>> 0684bf55346be9c822a86236b37db90e2765d305
 
 function App() {
   return (
@@ -22,14 +22,18 @@ function App() {
         <Route element={<MainLayout />}>
           {/* HALAMAN ADMIN */}
           <Route path="/admin/dashboard" element={<Dashboard />} />
-<<<<<<< HEAD
           <Route path="/katalog" element={<Katalog />} />
             {/* HALAMAN LAINNYA MASUKIN SINIIII */}
-=======
+
+          <Route path="/admin/pinjam" element={<PinjamSelect />} />
+          <Route path="/admin/pinjam/:id" element={<PinjamDetail />} />
+          <Route path="/pinjama" element={<PinjamSelect />} />
+          <Route path="/pinjaman/tambah" element={<PinjamInsert />} />
+          <Route path="/pinjaman/:id" element={<PinjamDetail />} />
+          
           <Route path="/admin/booking-ruang" element={<RoomBooking />} />
 
           {/* HALAMAN ADMIN LAINNYA MENYUSUL */}
->>>>>>> 0684bf55346be9c822a86236b37db90e2765d305
         </Route>
 
         {/* Redirect untuk path yang tidak dikenal */}

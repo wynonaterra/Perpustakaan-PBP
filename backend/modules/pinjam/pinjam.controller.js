@@ -95,44 +95,80 @@ const getById = async (req, res, next) => {
  
 // CREATE PEMINJAMAN
  
-const create = async (req, res, next) => {
+const create = async (req, res) => {
     try {
-        if (req.user.peran !== "anggota") {
+        const userId = req.user.id_pengguna;
+        const peran = req.user.peran;
+        const { daftar_buku, catatan, email_anggota } = req.body;
+
+        if (!['anggota', 'admin'].includes(peran)) {
             return res.status(403).json({
-                message:
-                    "Hanya anggota yang dapat membuat peminjaman.",
+                success: false,
+                message: 'Anda tidak memiliki akses untuk membuat peminjaman.'
             });
         }
 
-        const {
-            daftar_buku,
-            catatan,
-        } = req.body;
+        let targetUserId = userId;
 
-        if (
-            !Array.isArray(daftar_buku) ||
-            daftar_buku.length === 0
-        ) {
+        // Jika Admin yang input, cari id_pengguna berdasarkan email anggota
+        if (peran === 'admin') {
+            if (!email_anggota || !email_anggota.trim()) {
+                return res.status(400).json({
+                    success: false,
+                    message: 'Email anggota wajib diisi oleh admin.'
+                });
+            }
+
+            const anggota = await pinjamModel.getAnggotaByEmail(email_anggota.trim());
+            if (!anggota) {
+                return res.status(404).json({
+                    success: false,
+                    message: `Anggota dengan email "${email_anggota}" tidak ditemukan atau bukan akun anggota.`
+                });
+            }
+
+            targetUserId = anggota.id_pengguna;
+        }
+
+        if (!Array.isArray(daftar_buku) || daftar_buku.length === 0) {
             return res.status(400).json({
-                message:
-                    "daftar_buku wajib diisi dan minimal berisi satu buku.",
+                success: false,
+                message: 'Minimal satu buku harus dipilih untuk dipinjam.'
             });
         }
 
-        const data =
-            await pinjamModel.createPeminjaman({
-                idPengguna: getUserId(req),
-                daftarBuku: daftar_buku,
-                catatan,
+        // Validasi 1 buku (1 eksemplar) per transaksi
+        if (daftar_buku.length > 1 || Number(daftar_buku[0].jumlah) !== 1) {
+            return res.status(400).json({
+                success: false,
+                message: 'Setiap transaksi hanya diperbolehkan meminjam 1 buku (1 eksemplar).'
             });
+        }
 
-        res.status(201).json({
-            message:
-                "Peminjaman berhasil dibuat dan menunggu persetujuan admin.",
-            data,
+        const hasil = await pinjamModel.createPeminjaman(
+            targetUserId,
+            daftar_buku,
+            catatan || null
+        );
+
+        return res.status(201).json({
+            success: true,
+            message: 'Pengajuan peminjaman berhasil dibuat.',
+            data: hasil
         });
     } catch (error) {
-        next(error);
+        if (error.isCustom) {
+            return res.status(error.statusCode || 400).json({
+                success: false,
+                message: error.message
+            });
+        }
+
+        console.error('Error createPeminjaman:', error);
+        return res.status(500).json({
+            success: false,
+            message: 'Terjadi kesalahan pada server saat membuat peminjaman.'
+        });
     }
 };
 
@@ -162,9 +198,7 @@ const update = async (req, res, next) => {
             });
         }
 
-        // -------------------------------------------------
         // ANGGOTA
-        // -------------------------------------------------
         if (req.user.peran === "anggota") {
             if (status !== "dibatalkan") {
                 return res.status(403).json({
@@ -209,9 +243,7 @@ const update = async (req, res, next) => {
             }
         }
 
-        // -------------------------------------------------
         // ROLE TIDAK DIKENAL
-        // -------------------------------------------------
         if (
             req.user.peran !== "admin" &&
             req.user.peran !== "anggota"
@@ -221,9 +253,7 @@ const update = async (req, res, next) => {
             });
         }
 
-        // -------------------------------------------------
         // ADMIN
-        // -------------------------------------------------
         if (req.user.peran === "admin") {
             const allowedStatuses = [
                 "disetujui",
