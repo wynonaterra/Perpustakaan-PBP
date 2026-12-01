@@ -67,28 +67,28 @@ const Select = () => {
     return diff > 0 ? diff : 0;
   };
 
-const getStatusBadgeStyle = (status, overdueDays) => {
-  if (overdueDays > 0) {
-    return {
-      label: `Terlambat ${overdueDays} Hari`,
-      bg: '#FDECEC',
-      color: '#B42318',
+  const getStatusBadgeStyle = (status, overdueDays) => {
+    if (overdueDays > 0) {
+      return {
+        label: `Terlambat ${overdueDays} Hari`,
+        bg: '#FDECEC',
+        color: '#B42318',
+      };
+    }
+
+    const map = {
+      menunggu: { label: 'Menunggu', bg: '#FDF6EC', color: '#9A6726' },
+      disetujui: { label: 'Disetujui', bg: '#EDF4FA', color: '#3B6E9C' },
+      siap_diambil: { label: 'Siap Diambil', bg: '#EDF4FA', color: '#3B6E9C' },
+      dipinjam: { label: 'Dipinjam', bg: '#EBF5EE', color: '#2F6F44' },
+      selesai: { label: 'Selesai', bg: '#EBF5EE', color: '#2F6F44' },
+      ditolak: { label: 'Ditolak', bg: '#FDECEC', color: '#B42318' },
+      dibatalkan: { label: 'Dibatalkan', bg: '#F3EFEA', color: '#7D6B5D' },
+      kedaluwarsa: { label: 'Kedaluwarsa', bg: '#FDECEC', color: '#B42318' },
     };
-  }
 
-  const map = {
-    menunggu: { label: 'Menunggu', bg: '#FDF6EC', color: '#9A6726' },
-    disetujui: { label: 'Disetujui', bg: '#EDF4FA', color: '#3B6E9C' },
-    siap_diambil: { label: 'Siap Diambil', bg: '#EDF4FA', color: '#3B6E9C' },
-    dipinjam: { label: 'Dipinjam', bg: '#EBF5EE', color: '#2F6F44' },
-    selesai: { label: 'Selesai', bg: '#EBF5EE', color: '#2F6F44' },
-    ditolak: { label: 'Ditolak', bg: '#FDECEC', color: '#B42318' },
-    dibatalkan: { label: 'Dibatalkan', bg: '#F3EFEA', color: '#7D6B5D' },
-    kedaluwarsa: { label: 'Kedaluwarsa', bg: '#FDECEC', color: '#B42318' },
+    return map[status] || { label: status.replace('_', ' '), bg: '#F5EFE4', color: '#5B4034' };
   };
-
-  return map[status] || { label: status.replace('_', ' '), bg: '#F5EFE4', color: '#5B4034' };
-};
 
   const filteredData = peminjamanList.filter((item) => {
     const overdueDays = getOverdueDays(item);
@@ -137,6 +137,7 @@ const getStatusBadgeStyle = (status, overdueDays) => {
 
   return (
     <div className="pinjam-page">
+      {/* 1. BANNER & TOOLBAR GABUNGAN (2 Baris Terpisah) */}
       <div className="pinjam-toolbar">
         {/* BARIS ATAS: Judul di Kiri, Tombol di Pojok Kanan */}
         <div className="pinjam-banner-top">
@@ -157,6 +158,18 @@ const getStatusBadgeStyle = (status, overdueDays) => {
             >
               <span className="material-symbols-outlined">add_circle</span>
               <span>{isAdmin ? 'Catat Peminjaman' : 'Ajukan Peminjaman'}</span>
+            </button>
+
+            <button
+              type="button"
+              className="btn-banner-cream"
+              onClick={() => {
+                setActiveTab(activeTab === 'riwayat' ? 'semua' : 'riwayat');
+                setCurrentPage(1);
+              }}
+            >
+              <span className="material-symbols-outlined">history</span>
+              <span>{activeTab === 'riwayat' ? 'Semua Transaksi' : 'Riwayat Aktivitas'}</span>
             </button>
           </div>
         </div>
@@ -211,9 +224,15 @@ const getStatusBadgeStyle = (status, overdueDays) => {
         </div>
       </div>
 
-      {/* 3. CARD TABEL DAFTAR PEMINJAMAN */}
+      {message.text && (
+        <div className={`alert ${message.type === 'error' ? 'alert-error' : 'alert-success'}`}>
+          {message.text}
+        </div>
+      )}
+
+      {/* 2. CARD TABEL DAFTAR PEMINJAMAN */}
       <div className="card">
-        <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '12px' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '18px' }}>
           <h3 style={{ margin: 0 }}>
             {activeTab === 'riwayat'
               ? 'Riwayat Peminjaman Selesai'
@@ -330,7 +349,7 @@ const getStatusBadgeStyle = (status, overdueDays) => {
                         </div>
                       </td>
 
-                      {/* Kolom 5: Tanggal Tenggat (Terpisah dari Status) */}
+                      {/* Kolom 5: Tanggal Tenggat */}
                       <td className="col-due">
                         {item.tanggal_jatuh_tempo ? (
                           <>
@@ -353,7 +372,7 @@ const getStatusBadgeStyle = (status, overdueDays) => {
                         )}
                       </td>
 
-                      {/* Kolom 6: Status (Kolom Tersendiri dengan Badge) */}
+                      {/* Kolom 6: Status */}
                       <td className="col-status">
                         <span
                           className="status-pill-badge"
@@ -366,13 +385,14 @@ const getStatusBadgeStyle = (status, overdueDays) => {
                         </span>
                       </td>
 
+                      {/* Kolom 7: Aksi (Rata Tengah) */}
                       <td className="col-aksi">
                         <div
                           style={{
                             display: 'inline-flex',
                             gap: '6px',
                             alignItems: 'center',
-                            justifyContent: 'flex-end',
+                            justifyContent: 'center',
                           }}
                         >
                           {canCancel && (

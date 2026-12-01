@@ -114,7 +114,7 @@ const Insert = () => {
 
       <h1 style={{ fontSize: '24px', marginBottom: '18px' }}>Ajukan Peminjaman Buku</h1>
 
-      {error && <div className="alert alert-error">{error}</div>}
+      {error && <div className="pinjam-modal-error">{error}</div>}
 
       {/* Info Peminjam Otomatis dari Akun Login */}
       <div className="detail-banner-alert" style={{ marginBottom: '20px' }}>

@@ -12,6 +12,7 @@ html {
 }
 
 .pinjam-toolbar {
+  margin-top: 20px;
   background: linear-gradient(135deg, var(--color-olive) 0%, var(--color-olive-dark) 100%);
   border: 1px solid var(--border-light, #EFEAE0);
   border-radius: 16px;
@@ -36,23 +37,6 @@ html {
   flex: 1 1 320px;
 }
 
-.pinjam-banner-actions {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  margin-left: auto; /* Memastikan tombol selalu terdorong ke pojok kanan */
-  flex-shrink: 0;
-}
-
-.pinjam-banner-bottom {
-  width: 100%;
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  align-items: center;
-  gap: 14px;
-}
-
 .pinjam-banner-text h1 {
   font-family: var(--font-sans);
   font-size: 25px;
@@ -74,7 +58,17 @@ html {
   display: flex;
   align-items: center;
   gap: 12px;
+  margin-left: auto;
   flex-shrink: 0;
+}
+
+.pinjam-banner-bottom {
+  width: 100%;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 14px;
 }
 
 /* Tombol Krem di dalam Banner */
@@ -367,7 +361,7 @@ html {
 }
 
 /* =================================
-   MODAL POPUP (Selaras dengan .rb-modal)
+   MODAL POPUP & ALERT ERROR
 ================================= */
 
 .pinjam-modal-overlay {
@@ -419,6 +413,18 @@ html {
   line-height: 1;
   cursor: pointer;
   color: var(--color-walnut-muted);
+}
+
+.pinjam-modal-error {
+  background-color: #FDECEC;
+  border: 1px solid #F5C2C0;
+  color: #B42318;
+  padding: 12px 14px;
+  border-radius: 10px;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.45;
+  margin-bottom: 16px;
 }
 
 .pinjam-modal-info-pill {

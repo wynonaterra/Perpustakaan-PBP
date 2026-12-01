@@ -26,12 +26,27 @@ const InsertModal = ({ isOpen, onClose, onSuccess }) => {
 
     const fetchBuku = async () => {
       try {
-        const res = await api.get('/katalog');
-        setKatalogBuku(res.data.data || []);
-      } catch (err) {
-        setError('Gagal memuat daftar katalog buku.');
-      }
-    };
+        let res;
+        try {
+          res = await api.get('/katalog');
+        } catch (errKatalog) {
+          if (errKatalog.response?.status === 404) {
+            res = await api.get('/buku');
+          } else {
+            throw errKatalog;
+          }
+        }
+
+        const list = res.data?.data || res.data || [];
+          setKatalogBuku(Array.isArray(list) ? list : []);
+        } catch (err) {
+          console.error('Error fetchBuku:', err);
+          setError(
+            err.response?.data?.message ||
+              'Gagal memuat daftar katalog buku. Pastikan server backend berjalan.'
+          );
+        }
+      };
     fetchBuku();
   }, [isOpen]);
 

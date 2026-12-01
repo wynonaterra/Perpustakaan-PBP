@@ -9,9 +9,6 @@ import PinjamSelect from './components/pinjam/Select';
 import PinjamInsert from './components/pinjam/Insert';
 import PinjamDetail from './components/pinjam/Detail';
 import RoomBooking from './components/room-bookings/RoomBooking';
-import Katalog from './components/katalog/Katalog';
-
-import RoomBooking from './components/room-bookings/RoomBooking';
 
 function App() {
   return (
@@ -37,12 +34,7 @@ function App() {
           <Route path="/admin/booking-ruang" element={<RoomBooking />} />
 
           {/* HALAMAN ADMIN LAINNYA MENYUSUL */}
-          <Route path="/katalog" element={<Katalog />} />
-            {/* HALAMAN LAINNYA MASUKIN SINIIII */}
-
           <Route path="/admin/booking-ruang" element={<RoomBooking />} />
-
-          {/* HALAMAN ADMIN LAINNYA MENYUSUL */}
 
         </Route>
 
