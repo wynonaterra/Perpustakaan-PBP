@@ -30,7 +30,12 @@ const createBuku = async (req, res, next) => {
       return res.status(400).json({ message: 'Stok total minimal 1 eksemplar.' });
     }
 
-    const data = await bukuModel.createBuku(req.body);
+    const payload = { ...req.body };
+    if (req.file) {
+      payload.gambar_sampul = `/uploads/buku/${req.file.filename}`;
+    }
+
+    const data = await bukuModel.createBuku(payload);
     res.status(201).json({
       message: `Buku berhasil ditambahkan beserta ${data.eksemplar.length} eksemplar.`,
       data,
@@ -45,7 +50,12 @@ const createBuku = async (req, res, next) => {
 
 const updateBuku = async (req, res, next) => {
   try {
-    const data = await bukuModel.updateBuku(req.params.id, req.body);
+    const payload = { ...req.body };
+    if (req.file) {
+      payload.gambar_sampul = `/uploads/buku/${req.file.filename}`;
+    }
+
+    const data = await bukuModel.updateBuku(req.params.id, payload);
     if (!data) return res.status(404).json({ message: 'Buku tidak ditemukan.' });
     res.json({ message: 'Data buku dan eksemplar berhasil diperbarui.', data });
   } catch (err) {

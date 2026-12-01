@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import api from '../../services/api';
+import bukuService, { resolveCoverUrl } from '../../services/bukuService';
 import '../../css/Katalog.css';
 
 export default function Katalog() {
@@ -30,17 +30,14 @@ export default function Katalog() {
   useEffect(() => {
     const fetchKategori = async () => {
       try {
-        // Ubah dari '/pengguna/katalog/kategori' menjadi:
-const res = await api.get('/katalog/kategori', {
-          headers: { Authorization: `Bearer ${token}` },
-        });
+        const res = await bukuService.getKatalogKategori();
         setCategories(res.data?.data || []);
       } catch (err) {
         console.error('Gagal memuat kategori:', err);
       }
     };
-    if (token) fetchKategori();
-  }, [token]);
+    fetchKategori();
+  }, []);
 
   // Ambil daftar buku sesuai pencarian & kategori
   const fetchKatalog = useCallback(async () => {
@@ -50,22 +47,18 @@ const res = await api.get('/katalog/kategori', {
       if (searchQuery) params.search = searchQuery;
       if (selectedKategori) params.id_kategori = selectedKategori;
 
-      // Ubah dari '/pengguna/katalog' menjadi:
-const res = await api.get('/katalog', {
-        params,
-        headers: { Authorization: `Bearer ${token}` },
-      });
+      const res = await bukuService.getKatalogBuku(params);
       setBooks(res.data?.data || []);
     } catch (err) {
       console.error('Gagal memuat katalog buku:', err);
     } finally {
       setLoading(false);
     }
-  }, [searchQuery, selectedKategori, token]);
+  }, [searchQuery, selectedKategori]);
 
   useEffect(() => {
-    if (token) fetchKatalog();
-  }, [fetchKatalog, token]);
+    fetchKatalog();
+  }, [fetchKatalog]);
 
   // Handler submit pencarian
   const handleSearchSubmit = (e) => {
@@ -80,10 +73,7 @@ const res = await api.get('/katalog', {
     setLoadingDetail(true);
 
     try {
-      // Ubah dari `/pengguna/katalog/${bookItem.id_buku}` menjadi:
-const res = await api.get(`/katalog/${bookItem.id_buku}`, {
-        headers: { Authorization: `Bearer ${token}` },
-      });
+      const res = await bukuService.getDetailKatalog(bookItem.id_buku);
       if (res.data?.data) {
         setSelectedBook(res.data.data);
       }
@@ -101,22 +91,15 @@ const res = await api.get(`/katalog/${bookItem.id_buku}`, {
     setNotifMsg({ type: '', text: '' });
 
     try {
-      // Ubah dari '/peminjaman' menjadi:
-const res = await api.post(
-  '/pinjam',
-        {
-          jenis_peminjaman: 'online',
-          daftar_buku: [
-            {
-              id_buku: selectedBook.id_buku,
-              jumlah: 1,
-            },
-          ],
-        },
-        {
-          headers: { Authorization: `Bearer ${token}` },
-        }
-      );
+      const res = await bukuService.pinjamBuku({
+        jenis_peminjaman: 'online',
+        daftar_buku: [
+          {
+            id_buku: selectedBook.id_buku,
+            jumlah: 1,
+          },
+        ],
+      });
 
       setShowConfirmModal(false);
       setSelectedBook(null);
@@ -210,12 +193,6 @@ const res = await api.post(
           <p className="katalog-hero-quote">
             &ldquo;Membaca adalah jendela dunia dan kunci pembuka cakrawala pemikiran kritis.&rdquo;
           </p>
-          <div className="katalog-hero-meta">
-            {storedUser.nomor_anggota && (
-              <span className="badge badge-info">No. Anggota: {storedUser.nomor_anggota}</span>
-            )}
-            {storedUser.email && <span>{storedUser.email}</span>}
-          </div>
         </div>
       </section>
 
@@ -247,12 +224,6 @@ const res = await api.post(
             <option value="tahun_desc">Tahun Terbit Terbaru</option>
           </select>
 
-          <button type="submit" className="btn btn-primary">
-            <span className="material-symbols-outlined" style={{ fontSize: '18px' }}>
-              search
-            </span>
-            Cari Buku
-          </button>
         </form>
 
         <div className="katalog-filter-bottom">
@@ -339,7 +310,7 @@ const res = await api.post(
                   <div className="book-cover-wrap">
                     {book.gambar_sampul ? (
                       <img
-                        src={book.gambar_sampul}
+                        src={resolveCoverUrl(book.gambar_sampul)}
                         alt={book.judul}
                         className="book-cover-img"
                       />
@@ -437,7 +408,7 @@ const res = await api.post(
                   <div className="detail-left-col">
                     <div className="detail-cover-box">
                       {selectedBook.gambar_sampul ? (
-                        <img src={selectedBook.gambar_sampul} alt={selectedBook.judul} />
+                        <img src={resolveCoverUrl(selectedBook.gambar_sampul)} alt={selectedBook.judul} />
                       ) : (
                         <div className="book-cover-placeholder">
                           <span className="material-symbols-outlined" style={{ fontSize: '40px' }}>

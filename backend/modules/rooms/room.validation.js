@@ -1,56 +1,62 @@
-// Validasi data ruangan
-const validateRoom = (req, res, next) => {
-  const { nama_ruang, lokasi, kapasitas, fasilitas } = req.body;
 
-  // Validasi nama ruangan
+const validateRoom = (req, res, next) => {
+  const {
+    nama_ruang,
+    lokasi,
+    kapasitas,
+    fasilitas,
+    status,
+  } = req.body;
+
   if (
     !nama_ruang ||
-    typeof nama_ruang !== 'string' ||
+    typeof nama_ruang !== "string" ||
     !nama_ruang.trim()
   ) {
     return res.status(400).json({
-      message: 'Nama ruangan wajib diisi.'
+      message: "Nama ruangan wajib diisi.",
     });
   }
 
-  // Validasi kapasitas
   if (
     kapasitas === undefined ||
     kapasitas === null ||
-    kapasitas === '' ||
+    kapasitas === "" ||
     !Number.isInteger(Number(kapasitas)) ||
     Number(kapasitas) <= 0
   ) {
     return res.status(400).json({
-      message: 'Kapasitas harus berupa bilangan bulat lebih dari 0.'
+      message:
+        "Kapasitas harus berupa bilangan bulat lebih dari 0.",
     });
   }
 
-  // Validasi lokasi
-  if (lokasi !== undefined && lokasi !== null && typeof lokasi !== 'string') {
+  if (
+    lokasi !== undefined &&
+    lokasi !== null &&
+    typeof lokasi !== "string"
+  ) {
     return res.status(400).json({
-      message: 'Lokasi harus berupa teks.'
+      message: "Lokasi harus berupa teks.",
     });
   }
 
-  // Validasi fasilitas
   if (
     fasilitas !== undefined &&
     fasilitas !== null &&
-    typeof fasilitas !== 'string'
+    typeof fasilitas !== "string"
   ) {
     return res.status(400).json({
-      message: 'Fasilitas harus berupa teks.'
+      message: "Fasilitas harus berupa teks.",
     });
   }
 
-  // Validasi status jika dikirim
   if (
-    req.method === 'PUT' &&
-    !['aktif', 'nonaktif'].includes(req.body.status)
+    status !== undefined &&
+    !["aktif", "nonaktif"].includes(status)
   ) {
     return res.status(400).json({
-      message: 'Status harus aktif atau nonaktif.'
+      message: "Status harus aktif atau nonaktif.",
     });
   }
 

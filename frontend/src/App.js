@@ -27,13 +27,14 @@ function App() {
 
           <Route path="/admin/pinjam" element={<PinjamSelect />} />
           <Route path="/admin/pinjam/:id" element={<PinjamDetail />} />
-          <Route path="/pinjaman" element={<PinjamSelect />} />
+          <Route path="/pinjama" element={<PinjamSelect />} />
           <Route path="/pinjaman/tambah" element={<PinjamInsert />} />
           <Route path="/pinjaman/:id" element={<PinjamDetail />} />
           
           <Route path="/admin/booking-ruang" element={<RoomBooking />} />
 
           {/* HALAMAN ADMIN LAINNYA MENYUSUL */}
+          <Route path="/admin/booking-ruang" element={<RoomBooking />} />
 
         </Route>
 
