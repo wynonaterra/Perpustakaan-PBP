@@ -115,9 +115,7 @@ const seedBuku = async () => {
         `✓ Buku dibuat: ${bukuResult.rows[0].judul} (ID: ${idBuku})`
       );
 
-      // =======================================================
       // 3. BUAT EKSEMPLAR SESUAI STOK
-      // =======================================================
       for (let nomorUrut = 1; nomorUrut <= buku.stok; nomorUrut++) {
         /*
          * Format:

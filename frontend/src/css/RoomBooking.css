@@ -23,13 +23,44 @@
 
 .room-booking-header p {
   color: var(--color-walnut-muted);
+  font-size: 14px;
 }
+
+/* =================================
+   TOMBOL TAMBAH RESERVASI
+================================= */
+
+.room-booking-header .btn-primary {
+  background: var(--color-olive);
+  color: #ffffff;
+  border: none;
+  padding: 11px 18px;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: background 0.2s ease;
+}
+
+.room-booking-header .btn-primary:hover {
+  background: var(--color-olive-dark);
+}
+
+/* =================================
+   STATISTIK RESERVASI
+================================= */
 
 .rb-stat-grid {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
   gap: 18px;
   margin-bottom: 24px;
+}
+
+.rb-stat-grid .card {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius-lg);
+  padding: 20px;
+  box-shadow: var(--shadow-sm);
 }
 
 .rb-stat-grid .card span {
@@ -43,30 +74,156 @@
   margin-top: 8px;
 }
 
-/* Tabel Reservasi */
+/* =================================
+   ERROR
+================================= */
 
-.rb-table-section {
-  margin-top: 20px;
+.rb-time-error {
+  color: #BA1A1A;
+  font-size: 13px;
+  font-weight: 600;
+  margin: 12px 0;
+  line-height: 1.5;
 }
 
-.rb-table-heading {
-  margin-bottom: 18px;
+.rb-time-error .btn {
+  margin-left: 10px;
 }
 
-.rb-table-heading h3 {
-  font-size: 18px;
-  margin-bottom: 5px;
+/* =================================
+   TABEL DAFTAR RESERVASI
+================================= */
+
+.rb-booking-table-section {
+  width: 100%;
+  margin-top: 28px;
+  padding: 24px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
+}
+
+.rb-table-header {
+  margin-bottom: 20px;
+}
+
+.rb-table-header h2 {
+  font-size: 20px;
+  margin-bottom: 6px;
   color: var(--color-walnut);
 }
 
-.rb-table-heading p {
+.rb-table-header p {
   color: var(--color-walnut-muted);
+  font-size: 13px;
 }
 
-.rb-empty {
-  text-align: center;
-  padding: 25px !important;
+.rb-table-wrapper {
+  width: 100%;
+  overflow-x: auto;
+}
+
+.rb-booking-table {
+  width: 100%;
+  min-width: 850px;
+  border-collapse: collapse;
+}
+
+.rb-booking-table th,
+.rb-booking-table td {
+  padding: 15px 12px;
+  text-align: left;
+  border-bottom: 1px solid var(--border-light);
+  font-size: 13px;
+}
+
+.rb-booking-table th {
+  background: var(--color-white-stone);
+  color: var(--color-olive-dark);
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.rb-booking-table td {
+  color: var(--color-walnut);
+  vertical-align: middle;
+}
+
+.rb-booking-table tbody tr {
+  transition: background 0.2s ease;
+}
+
+.rb-booking-table tbody tr:hover {
+  background: #faf9f6;
+}
+
+.rb-booking-table td small {
+  display: block;
+  margin-top: 5px;
   color: var(--color-walnut-muted);
+  font-size: 12px;
+}
+
+.rb-empty-state {
+  text-align: center;
+  padding: 25px;
+  color: var(--color-walnut-muted);
+  font-size: 13px;
+}
+
+/* =================================
+   STATUS RESERVASI
+================================= */
+
+.rb-status {
+  display: inline-block;
+  padding: 6px 11px;
+  border-radius: 20px;
+  font-size: 11px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.rb-status-menunggu {
+  background: #fff3d6;
+  color: #9a6b13;
+}
+
+.rb-status-disetujui {
+  background: #e4f3e7;
+  color: #347344;
+}
+
+.rb-status-ditolak,
+.rb-status-dibatalkan {
+  background: #fde8e7;
+  color: #b3423c;
+}
+
+.rb-status-selesai {
+  background: #e8edf5;
+  color: #526b91;
+}
+
+/* =================================
+   TOMBOL KELOLA
+================================= */
+
+.rb-manage-button {
+  border: none;
+  background: var(--color-olive);
+  color: #ffffff;
+  padding: 8px 14px;
+  border-radius: 7px;
+  cursor: pointer;
+  font-size: 12px;
+  font-weight: 600;
+  transition: background 0.2s ease;
+}
+
+.rb-manage-button:hover {
+  background: var(--color-olive-dark);
 }
 
 /* =================================
@@ -154,10 +311,8 @@
 }
 
 .rb-time-error {
-  color: #BA1A1A;
   font-size: 12px;
   font-weight: 600;
-  margin-top: 7px;
   line-height: 1.5;
 }
 
@@ -201,17 +356,23 @@
    RESPONSIVE
 ================================= */
 
-@media (max-width: 768px) {
+@media (max-width: 1024px) {
   .rb-stat-grid {
     grid-template-columns: repeat(2, 1fr);
   }
+}
 
+@media (max-width: 768px) {
   .room-booking-header {
     align-items: flex-start;
     flex-direction: column;
   }
 
-  .table-wrapper {
+  .rb-booking-table-section {
+    padding: 18px;
+  }
+
+  .rb-table-wrapper {
     overflow-x: auto;
   }
 }
@@ -227,5 +388,9 @@
 
   .rb-time-inputs {
     grid-template-columns: 1fr;
+  }
+
+  .room-booking-header h1 {
+    font-size: 23px;
   }
 }
