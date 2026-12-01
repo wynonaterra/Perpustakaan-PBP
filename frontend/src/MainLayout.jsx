@@ -7,7 +7,7 @@ const ADMIN_MENUS = [
   ]},
   { section: 'Master Data', items: [
     { label: 'Kelola Buku', path: '/admin/buku', icon: 'menu_book' },
-    { label: 'Data Anggota', path: '/admin/anggota', icon: 'group' },
+    { label: 'Data Pengguna', path: '/admin/akun', icon: 'group' },
     { label: 'Kelola Ruangan', path: '/admin/ruangan', icon: 'meeting_room' },
   ]},
   { section: 'Sirkulasi & Layanan', items: [

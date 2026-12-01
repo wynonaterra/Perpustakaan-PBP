@@ -5,6 +5,7 @@ import '../../css/Profil.css';
 const API_URL = process.env.REACT_APP_API_URL || 'http://localhost:5000/api';
 const SERVER_URL = API_URL.replace(/\/api$/, '');
 const MAX_KUOTA_PINJAM = 3;
+const ITEMS_PER_PAGE = 10;
 
 export default function UserProfil() {
   const token = localStorage.getItem('token');
@@ -17,6 +18,10 @@ export default function UserProfil() {
   const [loading, setLoading] = useState(true);
   const [errorMsg, setErrorMsg] = useState('');
   const [showEditModal, setShowEditModal] = useState(false);
+
+  // Pagination state (10 baris per halaman)
+  const [pageBuku, setPageBuku] = useState(1);
+  const [pageRuang, setPageRuang] = useState(1);
 
   // Modal Detail Peminjaman Buku & Ruangan
   const [selectedLoan, setSelectedLoan] = useState(null);
@@ -129,6 +134,19 @@ export default function UserProfil() {
       ? Math.round((tepatWaktuCount / selesaiList.length) * 100)
       : 100;
 
+  // Pagination calculation
+  const totalPagesBuku = Math.max(1, Math.ceil(riwayatBuku.length / ITEMS_PER_PAGE));
+  const paginatedBuku = riwayatBuku.slice(
+    (pageBuku - 1) * ITEMS_PER_PAGE,
+    pageBuku * ITEMS_PER_PAGE
+  );
+
+  const totalPagesRuang = Math.max(1, Math.ceil(riwayatRuang.length / ITEMS_PER_PAGE));
+  const paginatedRuang = riwayatRuang.slice(
+    (pageRuang - 1) * ITEMS_PER_PAGE,
+    pageRuang * ITEMS_PER_PAGE
+  );
+
   const formatTanggal = (isoDate) => {
     if (!isoDate) return '-';
     const d = new Date(isoDate);
@@ -159,7 +177,6 @@ export default function UserProfil() {
       minimumFractionDigits: 0,
     }).format(angka || 0);
 
-  // Hitung selisih hari jatuh tempo untuk status & keterangan
   const getLoanDisplayInfo = (item) => {
     const statusRaw = (item.status || '').toLowerCase();
     const today = new Date();
@@ -372,7 +389,7 @@ export default function UserProfil() {
         </div>
       </section>
 
-      {/* 2. RIWAYAT PEMINJAMAN BUKU */}
+      {/* 2. RIWAYAT PEMINJAMAN BUKU (PAGINATION 10 BARIS) */}
       <section className="card">
         <div className="user-ref-section-head">
           <h3>Riwayat Peminjaman Buku</h3>
@@ -392,14 +409,14 @@ export default function UserProfil() {
               </tr>
             </thead>
             <tbody>
-              {riwayatBuku.length === 0 ? (
+              {paginatedBuku.length === 0 ? (
                 <tr>
                   <td colSpan="6" className="empty-table-state">
                     Belum ada riwayat peminjaman buku.
                   </td>
                 </tr>
               ) : (
-                riwayatBuku.map((item) => {
+                paginatedBuku.map((item) => {
                   const info = getLoanDisplayInfo(item);
                   return (
                     <tr
@@ -440,9 +457,39 @@ export default function UserProfil() {
             </tbody>
           </table>
         </div>
+
+        {/* PAGINATION RIWAYAT BUKU */}
+        {riwayatBuku.length > 0 && (
+          <div className="table-pagination-bar">
+            <span className="pagination-info">
+              Menampilkan {(pageBuku - 1) * ITEMS_PER_PAGE + 1} –{' '}
+              {Math.min(pageBuku * ITEMS_PER_PAGE, riwayatBuku.length)} dari {riwayatBuku.length} riwayat (Halaman {pageBuku} dari {totalPagesBuku})
+            </span>
+
+            <div className="pagination-controls">
+              <button
+                type="button"
+                className="page-nav-btn"
+                disabled={pageBuku === 1}
+                onClick={() => setPageBuku((p) => Math.max(1, p - 1))}
+              >
+                Sebelumnya
+              </button>
+              <span className="page-current-pill">{pageBuku}</span>
+              <button
+                type="button"
+                className="page-nav-btn"
+                disabled={pageBuku === totalPagesBuku}
+                onClick={() => setPageBuku((p) => Math.min(totalPagesBuku, p + 1))}
+              >
+                Selanjutnya
+              </button>
+            </div>
+          </div>
+        )}
       </section>
 
-      {/* 3. RIWAYAT PEMINJAMAN RUANGAN */}
+      {/* 3. RIWAYAT PEMINJAMAN RUANGAN (PAGINATION 10 BARIS) */}
       <section className="card">
         <div className="user-ref-section-head">
           <h3>Riwayat Peminjaman Ruangan</h3>
@@ -460,14 +507,14 @@ export default function UserProfil() {
               </tr>
             </thead>
             <tbody>
-              {riwayatRuang.length === 0 ? (
+              {paginatedRuang.length === 0 ? (
                 <tr>
                   <td colSpan="4" className="empty-table-state">
                     Belum ada riwayat peminjaman ruangan.
                   </td>
                 </tr>
               ) : (
-                riwayatRuang.map((rg) => {
+                paginatedRuang.map((rg) => {
                   const info = getRoomDisplayInfo(rg);
                   return (
                     <tr
@@ -507,6 +554,36 @@ export default function UserProfil() {
             </tbody>
           </table>
         </div>
+
+        {/* PAGINATION RIWAYAT RUANGAN */}
+        {riwayatRuang.length > 0 && (
+          <div className="table-pagination-bar">
+            <span className="pagination-info">
+              Menampilkan {(pageRuang - 1) * ITEMS_PER_PAGE + 1} –{' '}
+              {Math.min(pageRuang * ITEMS_PER_PAGE, riwayatRuang.length)} dari {riwayatRuang.length} riwayat (Halaman {pageRuang} dari {totalPagesRuang})
+            </span>
+
+            <div className="pagination-controls">
+              <button
+                type="button"
+                className="page-nav-btn"
+                disabled={pageRuang === 1}
+                onClick={() => setPageRuang((p) => Math.max(1, p - 1))}
+              >
+                Sebelumnya
+              </button>
+              <span className="page-current-pill">{pageRuang}</span>
+              <button
+                type="button"
+                className="page-nav-btn"
+                disabled={pageRuang === totalPagesRuang}
+                onClick={() => setPageRuang((p) => Math.min(totalPagesRuang, p + 1))}
+              >
+                Selanjutnya
+              </button>
+            </div>
+          </div>
+        )}
       </section>
 
       {/* MODAL EDIT PROFIL & FOTO */}

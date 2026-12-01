@@ -7,10 +7,8 @@ const router = express.Router();
 const authController = require('./auth.controller');
 const authMiddleware = require('../../middleware/authMiddleware');
 
-// Ambil fungsi verifyToken baik jika diekspor langsung maupun sebagai objek
 const verifyToken = authMiddleware.verifyToken || authMiddleware;
 
-// Middleware pengecekan peran admin
 const isAdmin =
   authMiddleware.isAdmin ||
   ((req, res, next) => {
@@ -20,7 +18,7 @@ const isAdmin =
     next();
   });
 
-// Otomatis membuat folder backend/uploads/profil saat server dijalankan
+// Otomatis membuat folder backend/uploads/profil
 const uploadDir = path.join(process.cwd(), 'uploads', 'profil');
 if (!fs.existsSync(uploadDir)) {
   fs.mkdirSync(uploadDir, { recursive: true });
@@ -29,8 +27,9 @@ if (!fs.existsSync(uploadDir)) {
 const storage = multer.diskStorage({
   destination: (req, file, cb) => cb(null, uploadDir),
   filename: (req, file, cb) => {
+    const userId = req.user.id_pengguna || req.user.id;
     const ext = path.extname(file.originalname) || '.jpg';
-    cb(null, `user_${req.user.id_pengguna}_${Date.now()}${ext}`);
+    cb(null, `user_${userId}_${Date.now()}${ext}`);
   },
 });
 
@@ -45,14 +44,14 @@ const fileFilter = (req, file, cb) => {
 const upload = multer({
   storage,
   fileFilter,
-  limits: { fileSize: 5 * 1024 * 1024 }, // Maks 5 MB
+  limits: { fileSize: 5 * 1024 * 1024 },
 });
 
 // Public routes
 router.post('/register', authController.register);
 router.post('/login', authController.login);
 
-// Protected routes
+// Protected routes (Profil Pribadi)
 router.get('/profile', verifyToken, authController.getProfile);
 router.put(
   '/profile',
@@ -64,5 +63,11 @@ router.put(
 // Admin-only routes
 router.post('/admin/create', verifyToken, isAdmin, authController.createAdmin);
 router.get('/admin/list', verifyToken, isAdmin, authController.listAdmins);
+
+// Manajemen Akun Pengguna (Khusus Admin)
+router.get('/users', verifyToken, isAdmin, authController.getAllUsers);
+router.get('/users/:id/detail', verifyToken, isAdmin, authController.getUserDetail);
+router.post('/users', verifyToken, isAdmin, authController.createUserByAdmin);
+router.put('/users/:id', verifyToken, isAdmin, authController.updateUserByAdmin);
 
 module.exports = router;

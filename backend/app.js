@@ -2,7 +2,6 @@ const express = require('express');
 const cors = require('cors');
 const path = require('path');
 const routes = require('./routes');
-const path = require('path');
 const errorHandler = require('./middleware/errorMiddleware');
 
 const app = express();
