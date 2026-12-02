@@ -1,86 +1,54 @@
 const express = require('express');
-const fs = require('fs');
-const path = require('path');
-const multer = require('multer');
+
 const router = express.Router();
 
 const authController = require('./auth.controller');
-const authMiddleware = require('../../middleware/authMiddleware');
 
-const verifyToken = authMiddleware.verifyToken || authMiddleware;
+const verifyToken = require('../../middleware/authMiddleware');
+const authorizeRoles = require('../../middleware/roleMiddleware');
 
-const isAdmin =
-  authMiddleware.isAdmin ||
-  ((req, res, next) => {
-    if (req.user?.peran !== 'admin') {
-      return res.status(403).json({ message: 'Akses ditolak. Khusus administrator.' });
-    }
-    next();
-  });
+ 
+// PUBLIC AUTH
+ 
 
-// Otomatis membuat folder backend/uploads/profil
-const uploadDir = path.join(process.cwd(), 'uploads', 'profil');
-if (!fs.existsSync(uploadDir)) {
-  fs.mkdirSync(uploadDir, { recursive: true });
-}
+router.post(
+  '/register',
+  authController.register
+);
 
-const storage = multer.diskStorage({
-  destination: (req, file, cb) => cb(null, uploadDir),
-  filename: (req, file, cb) => {
-    const userId = req.user.id_pengguna || req.user.id;
-    const ext = path.extname(file.originalname) || '.jpg';
-    cb(null, `user_${userId}_${Date.now()}${ext}`);
-  },
-});
+router.post(
+  '/login',
+  authController.login
+);
 
-const fileFilter = (req, file, cb) => {
-  if (file.mimetype.startsWith('image/')) {
-    cb(null, true);
-  } else {
-    cb(new Error('Format file harus berupa gambar (JPG, PNG, WebP).'), false);
-  }
-};
+ 
+// USER PROFILE
+ 
 
-const upload = multer({
-  storage,
-  fileFilter,
-  limits: { fileSize: 5 * 1024 * 1024 },
-});
-
-// Public routes
-router.post('/register', authController.register);
-router.post('/login', authController.login);
-
-// Protected routes (Profil Pribadi)
-router.get('/profile', verifyToken, authController.getProfile);
-router.put(
+router.get(
   '/profile',
   verifyToken,
-  upload.single('foto_profil'),
-  authController.updateProfile
+  authController.getProfile
 );
 
-// Admin-only routes
-router.post('/admin/create', verifyToken, isAdmin, authController.createAdmin);
-router.get('/admin/list', verifyToken, isAdmin, authController.listAdmins);
+ 
+// ADMIN
+ 
 
-// Manajemen Akun Pengguna (Khusus Admin)
-router.get('/users', verifyToken, isAdmin, authController.getAllUsers);
-// Boleh diakses Admin maupun pemilik akun sendiri
-router.get(
-  '/users/:id/detail',
+// Tambah admin
+router.post(
+  '/admin/create',
   verifyToken,
-  (req, res, next) => {
-    const requesterId = Number(req.user.id_pengguna || req.user.id);
-    const targetId = Number(req.params.id);
-    if (req.user.peran === 'admin' || requesterId === targetId) {
-      return next();
-    }
-    return res.status(403).json({ message: 'Akses ditolak.' });
-  },
-  authController.getUserDetail
+  authorizeRoles('admin'),
+  authController.createAdmin
 );
-router.post('/users', verifyToken, isAdmin, authController.createUserByAdmin);
-router.put('/users/:id', verifyToken, isAdmin, authController.updateUserByAdmin);
+
+// Lihat semua admin
+router.get(
+  '/admin/list',
+  verifyToken,
+  authorizeRoles('admin'),
+  authController.listAdmins
+);
 
 module.exports = router;

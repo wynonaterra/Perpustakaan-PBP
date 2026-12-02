@@ -42,28 +42,28 @@ const hitungKeterlambatan = (tanggalJatuhTempo, tanggalReferensi = new Date()) =
 const getPreviewTagihan = async (idDetailPeminjaman, kondisiBuku = "baik") => {
     const detailRes = await pool.query(
         `
-            SELECT
-                dp.id_detail_peminjaman,
-                dp.id_peminjaman,
-                dp.id_eksemplar,
-                p.tanggal_peminjaman,
-                p.tanggal_jatuh_tempo,
-                p.status AS status_peminjaman,
-                u.id_pengguna,
-                u.nomor_anggota,
-                u.nama AS nama_anggota,
-                u.email,
-                eb.nomor_urut,
-                b.id_buku,
-                b.judul,
-                b.penulis,
-                b.penerbit
-            FROM detail_peminjaman dp
-                     JOIN peminjaman p ON p.id_peminjaman = dp.id_peminjaman
-                     JOIN pengguna u ON u.id_pengguna = p.id_pengguna
-                     JOIN eksemplar_buku eb ON eb.id_eksemplar = dp.id_eksemplar
-                     JOIN buku b ON b.id_buku = eb.id_buku
-            WHERE dp.id_detail_peminjaman = $1
+        SELECT
+            dp.id_detail_peminjaman,
+            dp.id_peminjaman,
+            dp.id_eksemplar,
+            p.tanggal_peminjaman,
+            p.tanggal_jatuh_tempo,
+            p.status AS status_peminjaman,
+            u.id_pengguna,
+            u.nomor_anggota,
+            u.nama AS nama_anggota,
+            u.email,
+            eb.nomor_urut,
+            b.id_buku,
+            b.judul,
+            b.penulis,
+            b.penerbit
+        FROM detail_peminjaman dp
+        JOIN peminjaman p ON p.id_peminjaman = dp.id_peminjaman
+        JOIN pengguna u ON u.id_pengguna = p.id_pengguna
+        JOIN eksemplar_buku eb ON eb.id_eksemplar = dp.id_eksemplar
+        JOIN buku b ON b.id_buku = eb.id_buku
+        WHERE dp.id_detail_peminjaman = $1
         `,
         [idDetailPeminjaman]
     );
@@ -123,64 +123,19 @@ const getAllPengembalian = async () => {
             d.status_pembayaran,
             d.tanggal_pembayaran
         FROM pengembalian pg
-                 JOIN detail_peminjaman dp ON dp.id_detail_peminjaman = pg.id_detail_peminjaman
-                 JOIN peminjaman p ON p.id_peminjaman = dp.id_peminjaman
-                 JOIN pengguna u ON u.id_pengguna = p.id_pengguna
-                 JOIN eksemplar_buku eb ON eb.id_eksemplar = dp.id_eksemplar
-                 JOIN buku b ON b.id_buku = eb.id_buku
-                 LEFT JOIN denda d ON d.id_pengembalian = pg.id_pengembalian
+        JOIN detail_peminjaman dp ON dp.id_detail_peminjaman = pg.id_detail_peminjaman
+        JOIN peminjaman p ON p.id_peminjaman = dp.id_peminjaman
+        JOIN pengguna u ON u.id_pengguna = p.id_pengguna
+        JOIN eksemplar_buku eb ON eb.id_eksemplar = dp.id_eksemplar
+        JOIN buku b ON b.id_buku = eb.id_buku
+        LEFT JOIN denda d ON d.id_pengembalian = pg.id_pengembalian
         ORDER BY pg.id_pengembalian DESC
     `);
 
     return result.rows;
 };
 
-// GET RIWAYAT PENGEMBALIAN MILIK PENGGUNA TERTENTU (ANGGOTA)
-const getPengembalianByUser = async (idPengguna) => {
-    const result = await pool.query(
-        `
-            SELECT
-                pg.id_pengembalian,
-                pg.id_detail_peminjaman,
-                pg.tanggal_pengembalian,
-                pg.kondisi_buku,
-                pg.catatan,
-                p.id_peminjaman,
-                p.tanggal_peminjaman,
-                p.tanggal_jatuh_tempo,
-                u.id_pengguna,
-                u.nomor_anggota,
-                u.nama AS nama_anggota,
-                eb.id_eksemplar,
-                eb.nomor_urut,
-                b.id_buku,
-                b.judul,
-                b.penulis,
-                d.id_denda,
-                d.denda_keterlambatan,
-                d.denda_kondisi,
-                d.jumlah_denda,
-                d.alasan AS alasan_denda,
-                d.metode_pembayaran,
-                d.status_pembayaran,
-                d.tanggal_pembayaran
-            FROM pengembalian pg
-                     JOIN detail_peminjaman dp ON dp.id_detail_peminjaman = pg.id_detail_peminjaman
-                     JOIN peminjaman p ON p.id_peminjaman = dp.id_peminjaman
-                     JOIN pengguna u ON u.id_pengguna = p.id_pengguna
-                     JOIN eksemplar_buku eb ON eb.id_eksemplar = dp.id_eksemplar
-                     JOIN buku b ON b.id_buku = eb.id_buku
-                     LEFT JOIN denda d ON d.id_pengembalian = pg.id_pengembalian
-            WHERE p.id_pengguna = $1
-            ORDER BY pg.id_pengembalian DESC
-        `,
-        [idPengguna]
-    );
-
-    return result.rows;
-};
-
-// GET PENGEMBALIAN BERDASARKAN ID (ADMIN & ANGGOTA PEMILIK TRANSAKSI)
+// GET PENGEMBALIAN BERDASARKAN ID (ADMIN)
 const getPengembalianById = async (idPengembalian) => {
     const result = await pool.query(
         `
@@ -415,7 +370,6 @@ module.exports = {
     TARIF_KONDISI_BUKU,
     getPreviewTagihan,
     getAllPengembalian,
-    getPengembalianByUser,
     getPengembalianById,
     createPengembalian,
 };
