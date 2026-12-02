@@ -1,6 +1,9 @@
 import React from 'react';
 import { NavLink, Outlet, useNavigate, useLocation } from 'react-router-dom';
 
+const API_URL = process.env.REACT_APP_API_URL || 'http://localhost:5000/api';
+const SERVER_URL = API_URL.replace(/\/api$/, '');
+
 const ADMIN_MENUS = [
   { section: 'Utama', items: [
     { label: 'Dashboard', path: '/admin/dashboard', icon: 'dashboard' },
@@ -40,12 +43,22 @@ export default function MainLayout() {
   const namaLengkap = storedUser.nama || storedUser.nama_lengkap || (role === 'admin' ? 'Administrator' : 'Anggota Perpus');
   const nomorAnggota = storedUser.nomor_anggota;
 
+  const avatarUrl = storedUser.foto_profil
+    ? storedUser.foto_profil.startsWith('http')
+      ? storedUser.foto_profil
+      : `${SERVER_URL}${storedUser.foto_profil.startsWith('/') ? '' : '/'}${storedUser.foto_profil}`
+    : null;
+
   const menuGroups = role === 'admin' ? ADMIN_MENUS : ANGGOTA_MENUS;
 
   // Cari judul halaman aktif berdasarkan URL saat ini
   const allItems = menuGroups.flatMap((g) => g.items);
   const currentMenu = allItems.find((item) => location.pathname.startsWith(item.path));
-  const pageTitle = currentMenu ? currentMenu.label : 'Perpustakaan Digital';
+  const pageTitle = location.pathname.startsWith('/profil')
+    ? 'Profil Saya'
+    : currentMenu
+    ? currentMenu.label
+    : 'Perpustakaan Digital';
 
   const handleLogout = () => {
     localStorage.removeItem('token');
@@ -119,8 +132,21 @@ export default function MainLayout() {
               <span className="badge badge-info">{nomorAnggota}</span>
             )}
 
-            <div className="user-pill">
-              <div className="user-avatar">{initials}</div>
+            <div
+              className="user-pill"
+              role="button"
+              tabIndex={0}
+              title="Lihat Profil Saya"
+              onClick={() => navigate('/profil')}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' || e.key === ' ') navigate('/profil');
+              }}
+            >
+              {avatarUrl ? (
+                <img src={avatarUrl} alt={namaLengkap} className="user-avatar" />
+              ) : (
+                <div className="user-avatar">{initials}</div>
+              )}
               <div className="user-meta">
                 <span className="user-name">{namaLengkap}</span>
                 <span className="user-role">{role}</span>
