@@ -12,6 +12,7 @@ html {
 }
 
 .pinjam-toolbar {
+  margin-top: 20px;
   background: linear-gradient(135deg, var(--color-olive) 0%, var(--color-olive-dark) 100%);
   border: 1px solid var(--border-light, #EFEAE0);
   border-radius: 16px;
@@ -71,29 +72,6 @@ html {
 }
 
 /* Tombol Krem di dalam Banner */
-
-.btn-outline{
-  background-color: transparent;
-  color: var(--bg-surface);
-  border: 1px solid rgba(255, 255, 255, 0.45);
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  padding: 7px 20px;
-  border-radius: 12px;
-  font-family: var(--font-sans);
-  font-size: 13.5px;
-  font-weight: 600;
-  cursor: pointer;
-  transition: all 0.18s ease;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
-}
-
-.btn-outline:hover {
-  background-color: rgba(255, 255, 255, 0.14);
-  transform: translateY(-1px);
-}
-
 .btn-banner-cream {
   display: inline-flex;
   align-items: center;
@@ -159,14 +137,14 @@ html {
   flex-wrap: wrap;
   gap: 6px;
   background: #F6F3ED;
-  padding: 6px;
-  border-radius: 11px;
+  padding: 5px;
+  border-radius: 10px;
 }
 
 .filter-pill-btn {
   padding: 6px 13px;
   border: none;
-  border-radius: 9px;
+  border-radius: 8px;
   background: transparent;
   font-family: var(--font-sans);
   font-size: 12px;
@@ -177,8 +155,8 @@ html {
 }
 
 .filter-pill-btn.active {
-  background: var(--color-olive-dark, #7D8D6A);
-  color: var(--bg-surface, #FFFFFF);
+  background: #FFFFFF;
+  color: var(--color-walnut, #3D2E27);
   font-weight: 700;
   box-shadow: 0 2px 6px rgba(91, 64, 52, 0.08);
 }
@@ -242,13 +220,6 @@ html {
 .col-status { width: 13%; text-align: center !important; }
 .col-aksi   { width: 11%; text-align: center !important; }
 
-.pinjam-table.user-view .col-trx    { width: 16%; }
-.pinjam-table.user-view .col-book   { width: 28%; }
-.pinjam-table.user-view .col-date   { width: 13%; }
-.pinjam-table.user-view .col-due    { width: 13%; }
-.pinjam-table.user-view .col-status { width: 15%; }
-.pinjam-table.user-view .col-aksi   { width: 15%; }
-
 .trx-id {
   font-weight: 700;
   color: var(--color-walnut);
@@ -309,12 +280,12 @@ html {
   line-height: 1.2;
   white-space: nowrap;
 }
-/* Tombol Detail Mini di Dalam Tabel */
+
+/* Tombol Detail Outline */
 .btn-detail-mini {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 6px;
   padding: 6px 15px;
   border-radius: 8px;
   border: 1px solid #DFD5C5;
@@ -330,32 +301,6 @@ html {
 .btn-detail-mini:hover {
   background-color: #EFE4D2;
   border-color: #CBBBA4;
-}
-
-/* Tombol Pill Krem "Kembali ke..." (Sesuai Gambar Referensi) */
-.btn-back-pill {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  padding: 9px 18px;
-  border-radius: 999px;
-  border: none;
-  background-color: #EFE8DC;
-  color: var(--color-walnut, #4A3B32);
-  font-family: var(--font-sans);
-  font-size: 13px;
-  font-weight: 500;
-  line-height: 1.2;
-  cursor: pointer;
-  transition: all 0.18s ease;
-  text-decoration: none;
-}
-
-.btn-back-pill:hover {
-  background-color: #E5DBC9;
-  color: var(--color-walnut, #3D2E27);
-  transform: translateY(-1px);
 }
 
 /* =================================
@@ -589,115 +534,51 @@ html {
   align-items: center;
   gap: 6px;
   font-size: 13px;
-  font-weight: 500;
   color: var(--color-walnut-muted);
   cursor: pointer;
-  margin-bottom: 10px;
+  margin-bottom: 8px;
 }
 
-.detail-breadcrumb:hover {
-  color: var(--color-walnut);
+.detail-header-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 18px;
 }
 
-.detail-top-header {
+.detail-banner-alert {
+  background: #FBF6EE;
+  border: 1px solid var(--border-light);
+  border-radius: 12px;
+  padding: 12px 18px;
   display: flex;
   flex-wrap: wrap;
   justify-content: space-between;
-  align-items: flex-start;
-  gap: 16px;
-  margin-bottom: 22px;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 20px;
+  font-size: 13px;
 }
 
-.detail-section-card {
-  background: var(--bg-surface, #FFFFFF);
-  border: 1px solid var(--border-light, #EFEAE0);
-  border-radius: 16px;
-  padding: 22px 26px;
+.detail-banner-alert.danger {
+  background: #FDF3F2;
+  border-color: #EAC4BF;
+  color: #BA1A1A;
+}
+
+.detail-grid-2 {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: 18px;
   margin-bottom: 18px;
-  box-shadow: var(--shadow-sm);
-}
-
-.detail-identity-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-  gap: 20px;
-  align-items: center;
-}
-
-.detail-book-layout {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 20px;
-  align-items: flex-start;
-}
-
-.detail-book-cover {
-  width: 82px;
-  height: 112px;
-  border-radius: 10px;
-  background: #F5EFE4;
-  border: 1px solid var(--border-light);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-}
-
-.detail-book-meta {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
-  gap: 14px;
-  padding-top: 14px;
-  border-top: 1px solid var(--border-light);
 }
 
 .detail-grid-3 {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
   gap: 18px;
-}
-
-.detail-note-quote {
-  background-color: #FAF8F5;
-  border: 1px solid var(--border-light);
-  border-radius: 10px;
-  padding: 14px 18px;
-  font-size: 13.5px;
-  font-style: italic;
-  color: var(--color-walnut);
-  line-height: 1.5;
-}
-
-.detail-timeline {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-  padding-left: 6px;
-}
-
-.timeline-item {
-  display: flex;
-  align-items: flex-start;
-  gap: 14px;
-}
-
-.timeline-dot {
-  width: 11px;
-  height: 11px;
-  border-radius: 50%;
-  background-color: #CBBBA4;
-  margin-top: 4px;
-  flex-shrink: 0;
-}
-
-.timeline-dot.active {
-  background-color: var(--color-olive-dark, #5F714C);
-  box-shadow: 0 0 0 4px rgba(105, 122, 85, 0.15);
-}
-
-.timeline-dot.danger {
-  background-color: #B42318;
-  box-shadow: 0 0 0 4px rgba(180, 35, 24, 0.14);
+  margin-bottom: 20px;
 }
 
 .info-card-label {
@@ -706,24 +587,22 @@ html {
   letter-spacing: 0.05em;
   text-transform: uppercase;
   color: var(--color-walnut-muted);
-  margin-bottom: 14px;
+  margin-bottom: 12px;
   display: flex;
   justify-content: space-between;
   align-items: center;
-  gap: 10px;
 }
 
 .detail-action-bar {
-  background: var(--bg-surface, #FFFFFF);
-  border: 1px solid var(--border-light, #EFEAE0);
-  border-radius: 16px;
-  padding: 16px 24px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius-lg);
+  padding: 14px 20px;
   display: flex;
   flex-wrap: wrap;
   justify-content: space-between;
   align-items: center;
   gap: 12px;
-  margin-top: 18px;
   box-shadow: var(--shadow-sm);
 }
 
