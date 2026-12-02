@@ -154,7 +154,6 @@ const Select = () => {
                                                 type="button"
                                                 className="btn btn-primary"
                                                 onClick={() =>
-                                                    navigate(`/admin/pengembalian/create/${item.id_detail_peminjaman}`)
                                                     navigate(`/admin/kembali/create/${item.id_detail_peminjaman}`)
                                                 }
                                             >

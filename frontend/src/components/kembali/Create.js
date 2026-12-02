@@ -15,7 +15,7 @@ const KONDISI_OPTIONS = [
 
 const LABEL_KONDISI = {
     baik: 'Baik / Normal',
-    rusak_ringan: 'Rusak Ringan',
+    rusak_ringan: 'Rusak Ringan ',
     rusak_berat: 'Rusak Berat',
     hilang: 'Hilang',
 };
