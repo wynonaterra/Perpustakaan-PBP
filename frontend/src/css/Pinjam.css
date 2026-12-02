@@ -309,12 +309,12 @@ html {
   line-height: 1.2;
   white-space: nowrap;
 }
-
-/* Tombol Detail Outline */
+/* Tombol Detail Mini di Dalam Tabel */
 .btn-detail-mini {
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  gap: 6px;
   padding: 6px 15px;
   border-radius: 8px;
   border: 1px solid #DFD5C5;
@@ -330,6 +330,32 @@ html {
 .btn-detail-mini:hover {
   background-color: #EFE4D2;
   border-color: #CBBBA4;
+}
+
+/* Tombol Pill Krem "Kembali ke..." (Sesuai Gambar Referensi) */
+.btn-back-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 9px 18px;
+  border-radius: 999px;
+  border: none;
+  background-color: #EFE8DC;
+  color: var(--color-walnut, #4A3B32);
+  font-family: var(--font-sans);
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.2;
+  cursor: pointer;
+  transition: all 0.18s ease;
+  text-decoration: none;
+}
+
+.btn-back-pill:hover {
+  background-color: #E5DBC9;
+  color: var(--color-walnut, #3D2E27);
+  transform: translateY(-1px);
 }
 
 /* =================================

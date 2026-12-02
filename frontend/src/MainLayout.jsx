@@ -13,6 +13,7 @@ const ADMIN_MENUS = [
   { section: 'Sirkulasi & Layanan', items: [
     { label: 'Peminjaman Buku', path: '/admin/pinjam', icon: 'swap_horiz' },
     { label: 'Pengembalian', path: '/admin/pengembalian', icon: 'assignment_return' },
+    { label: 'Pengembalian', path: '/admin/kembali', icon: 'assignment_return' },
     { label: 'Booking Ruangan', path: '/admin/booking-ruang', icon: 'event_available' },
     { label: 'Data Denda', path: '/admin/denda', icon: 'payments' },
   ]},

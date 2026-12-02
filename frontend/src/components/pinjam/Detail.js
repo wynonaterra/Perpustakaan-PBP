@@ -268,11 +268,6 @@ const Detail = () => {
 
   return (
     <div className="pinjam-page" style={{ paddingTop: '16px', paddingBottom: '32px' }}>
-      <div className="detail-breadcrumb" onClick={() => navigate(backPath)}>
-        <span>←</span>
-        <span>Kembali ke Daftar Peminjaman</span>
-      </div>
-
       <div className="detail-top-header">
         <div>
           <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '12px' }}>
@@ -328,17 +323,6 @@ const Detail = () => {
               badge
             </span>
             <strong>Identitas Peminjam</strong>
-          </span>
-          <span
-            style={{
-              fontSize: '10.5px',
-              color: '#2F6F44',
-              backgroundColor: '#EBF5EE',
-              padding: '4px 10px',
-              borderRadius: '999px',
-            }}
-          >
-            KEANGGOTAAN TERVERIFIKASI
           </span>
         </div>
 
@@ -582,14 +566,15 @@ const Detail = () => {
 
 
       {/* BAR AKSI BAWAH */}
-      <div className="detail-action-bar">
-        <button type="button" className="btn-detail-mini" onClick={() => navigate(backPath)}>
-          ← Kembali ke Daftar
+      <div>
+        <button
+          type="button"
+          className="btn-back-pill"
+          onClick={() => navigate(backPath)}
+        >
+          <span>←</span>
+          <span>Kembali ke Daftar Peminjaman</span>
         </button>
-
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '10px', alignItems: 'center' }}>
-          {renderActionButtons()}
-        </div>
       </div>
     </div>
   );
