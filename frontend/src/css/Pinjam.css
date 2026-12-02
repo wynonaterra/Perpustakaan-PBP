@@ -182,8 +182,8 @@ html {
 }
 
 .filter-pill-btn.active {
-  background: #FFFFFF;
-  color: var(--color-walnut, #3D2E27);
+  background: var(--color-olive-dark, #7D8D6A);
+  color: #FFFFFF;
   font-weight: 700;
   box-shadow: 0 2px 6px rgba(91, 64, 52, 0.08);
 }
