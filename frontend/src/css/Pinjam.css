@@ -327,6 +327,30 @@ html {
   border-color: #CBBBA4;
 }
 
+/* Tombol Batal Mini di Dalam Tabel (Khusus User) */
+.btn-batal-mini {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 6px 13px;
+  border-radius: 8px;
+  border: 1px solid #F5C2C0;
+  background-color: #FDECEC;
+  color: #B42318;
+  font-family: var(--font-sans);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.btn-batal-mini:hover {
+  background-color: #B42318;
+  border-color: #B42318;
+  color: #FFFFFF;
+}
+
 .btn-back-pill {
   display: inline-flex;
   align-items: center;

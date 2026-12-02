@@ -340,6 +340,7 @@ const Detail = () => {
       )}
 
       {/* CARD 1: IDENTITAS PEMINJAM */}
+      {isAdmin && (
       <div className="detail-section-card">
         <div className="detail-card-header">
           <h3 className="detail-card-title">
@@ -377,8 +378,8 @@ const Detail = () => {
           </div>
         </div>
       </div>
+      )}
 
-      {/* CARD 2: BUKU YANG DIPINJAM */}
       {/* CARD 2: BUKU YANG DIPINJAM */}
       <div className="detail-section-card">
         <div className="detail-card-header">
