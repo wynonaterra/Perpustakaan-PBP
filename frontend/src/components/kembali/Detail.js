@@ -39,6 +39,7 @@ const Detail = () => {
     const navigate = useNavigate();
     const user = getCurrentUser();
     const isAdmin = String(user?.peran || user?.role || '').toLowerCase() === 'admin';
+    const backPath = isAdmin ? '/admin/pengembalian' : '/pengembalian';
     const backPath = isAdmin ? '/admin/kembali' : '/kembali';
 
     const [detail, setDetail] = useState(null);
