@@ -151,18 +151,10 @@ const Select = () => {
           </div>
 
           <div className="pinjam-banner-actions">
-            <button
-              type="button"
-              className="btn-banner-cream"
-              onClick={() => setIsModalOpen(true)}
-            >
-              <span className="material-symbols-outlined">add_circle</span>
-              <span>{isAdmin ? 'Catat Peminjaman' : 'Ajukan Peminjaman'}</span>
-            </button>
 
             <button
               type="button"
-              className="btn-banner-cream"
+              className="btn-banner-outline"
               onClick={() => {
                 setActiveTab(activeTab === 'riwayat' ? 'semua' : 'riwayat');
                 setCurrentPage(1);
@@ -170,6 +162,14 @@ const Select = () => {
             >
               <span className="material-symbols-outlined">history</span>
               <span>{activeTab === 'riwayat' ? 'Semua Transaksi' : 'Riwayat Aktivitas'}</span>
+            </button>
+            <button
+              type="button"
+              className="btn-banner-cream"
+              onClick={() => setIsModalOpen(true)}
+            >
+              <span className="material-symbols-outlined">add_circle</span>
+              <span>{isAdmin ? 'Catat Peminjaman' : 'Ajukan Peminjaman'}</span>
             </button>
           </div>
         </div>
