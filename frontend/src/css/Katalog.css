@@ -29,10 +29,10 @@
   position: absolute;
   right: -40px;
   bottom: -40px;
-  width: 180px;
-  height: 180px;
+  width: 230px;
+  height: 230px;
   border-radius: 50%;
-  background-color: var(--color-olive-soft);
+  background-color: var(--color-olive-dark);
   pointer-events: none;
 }
 
