@@ -14,6 +14,9 @@ import KembaliSelect from './components/kembali/Select';
 import RoomBooking from './components/room-bookings/RoomBooking';
 import Profil from './components/profil/Profil';
 import ManajemenAkun from './components/pengguna/ManajemenAkun';
+import KembaliCreate from './components/kembali/Create';
+import KembaliDetail from './components/kembali/Detail';
+import KembaliSelect from './components/kembali/Select';
 
 // Penjaga halaman yang wajib login + cek role
 function ProtectedRoute({ allowedRole }) {
@@ -79,6 +82,9 @@ function App() {
             <Route path="/admin/booking-ruang" element={<RoomBooking />} />
             <Route path="/admin/profil" element={<Profil />} />
             <Route path="/admin/akun" element={<ManajemenAkun />} />
+            <Route path="/admin/kembali/create/:id" element={<KembaliCreate />} />
+            <Route path="/admin/kembali" element={<KembaliSelect />} />
+            <Route path="/admin/kembali/detail/:id" element={<KembaliDetail />} />
           </Route>
         </Route>
 
@@ -91,6 +97,7 @@ function App() {
             <Route path="/pinjaman/:id" element={<PinjamDetail />} />
             <Route path="/kembali/detail/:id" element={<KembaliDetail />} />
             <Route path="/profil" element={<Profil />} />
+            <Route path="/kembali/detail/:id" element={<KembaliDetail />} />
           </Route>
         </Route>
 

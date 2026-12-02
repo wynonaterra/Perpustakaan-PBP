@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import EditProfil from './EditProfil';
 import '../../css/Profil.css';
 
-const API_URL = process.env.REACT_APP_API_URL || 'http://localhost:5001/api';
+const API_URL = process.env.REACT_APP_API_URL || 'http://localhost:5000/api';
 const SERVER_URL = API_URL.replace(/\/api$/, '');
 
 export default function AdminProfil() {

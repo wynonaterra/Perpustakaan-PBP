@@ -4,7 +4,7 @@ import FormAkun from './FormAkun';
 import '../../css/Profil.css';
 import '../../css/ManajemenAkun.css';
 
-const API_URL = process.env.REACT_APP_API_URL || 'http://localhost:5001/api';
+const API_URL = process.env.REACT_APP_API_URL || 'http://localhost:5000/api';
 const SERVER_URL = API_URL.replace(/\/api$/, '');
 const ROWS_PER_PAGE = 10;
 
