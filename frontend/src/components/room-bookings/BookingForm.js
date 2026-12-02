@@ -1,7 +1,13 @@
+
 import React, { useEffect, useState } from "react";
 import roomBookingApi from "../../services/roomBookingApi";
 
-function BookingForm({ onClose, onSubmit, isAdmin }) {
+function BookingForm({
+  onClose,
+  onSubmit,
+  isAdmin,
+  initialRoomId = "",
+}) {
   const [rooms, setRooms] = useState([]);
   const [loadingRooms, setLoadingRooms] = useState(true);
   const [errorRooms, setErrorRooms] = useState("");
@@ -9,7 +15,7 @@ function BookingForm({ onClose, onSubmit, isAdmin }) {
 
   const [formData, setFormData] = useState({
     nama_pengguna: "",
-    id_ruang: "",
+    id_ruang: initialRoomId ? String(initialRoomId) : "",
     jumlah_orang: "",
     tanggal_peminjaman: "",
     jam_mulai: "",
@@ -19,9 +25,7 @@ function BookingForm({ onClose, onSubmit, isAdmin }) {
 
   const [jamError, setJamError] = useState("");
 
-   
-  // MENGAMBIL DAFTAR RUANGAN
-   
+  // Mengambil daftar ruangan aktif
   useEffect(() => {
     const fetchRooms = async () => {
       try {
@@ -35,6 +39,18 @@ function BookingForm({ onClose, onSubmit, isAdmin }) {
         );
 
         setRooms(activeRooms);
+
+        // Pastikan ruangan pilihan masih aktif
+        const selectedRoom = activeRooms.find(
+          (room) => String(room.id_ruang) === String(initialRoomId)
+        );
+
+        setFormData((prev) => ({
+          ...prev,
+          id_ruang: selectedRoom
+            ? String(selectedRoom.id_ruang)
+            : "",
+        }));
       } catch (error) {
         setErrorRooms(
           error.response?.data?.message ||
@@ -46,11 +62,9 @@ function BookingForm({ onClose, onSubmit, isAdmin }) {
     };
 
     fetchRooms();
-  }, []);
+  }, [initialRoomId]);
 
-   
-  // HANDLE INPUT
-   
+  // Handle input
   const handleChange = (e) => {
     const { name, value } = e.target;
 
@@ -64,9 +78,7 @@ function BookingForm({ onClose, onSubmit, isAdmin }) {
     }
   };
 
-   
-  // VALIDASI JAM
-   
+  // Validasi jam
   const validasiJam = () => {
     const { jam_mulai, jam_selesai } = formData;
 
@@ -76,23 +88,17 @@ function BookingForm({ onClose, onSubmit, isAdmin }) {
     }
 
     if (jam_mulai < "07:00" || jam_mulai > "19:00") {
-      setJamError(
-        "Jam mulai harus berada antara 07.00–19.00."
-      );
+      setJamError("Jam mulai harus berada antara 07.00–19.00.");
       return false;
     }
 
     if (jam_selesai < "07:00" || jam_selesai > "19:00") {
-      setJamError(
-        "Jam selesai harus berada antara 07.00–19.00."
-      );
+      setJamError("Jam selesai harus berada antara 07.00–19.00.");
       return false;
     }
 
     if (jam_selesai <= jam_mulai) {
-      setJamError(
-        "Jam selesai harus lebih besar dari jam mulai."
-      );
+      setJamError("Jam selesai harus lebih besar dari jam mulai.");
       return false;
     }
 
@@ -100,9 +106,7 @@ function BookingForm({ onClose, onSubmit, isAdmin }) {
     return true;
   };
 
-   
-  // SUBMIT
-   
+  // Submit reservasi
   const handleSubmit = async (e) => {
     e.preventDefault();
 
@@ -117,19 +121,15 @@ function BookingForm({ onClose, onSubmit, isAdmin }) {
       catatan: formData.catatan,
     };
 
-    // Hanya admin yang mengirim nama_pengguna.
-    // Anggota akan menggunakan nama dari token/account di backend.
     if (isAdmin) {
-      dataReservasi.nama_pengguna =
-        formData.nama_pengguna.trim();
+      dataReservasi.nama_pengguna = formData.nama_pengguna.trim();
     }
 
     try {
       setSubmitting(true);
-
       await onSubmit(dataReservasi);
     } catch (error) {
-      // Error ditangani oleh komponen induk
+      // Error ditangani komponen induk
     } finally {
       setSubmitting(false);
     }
@@ -140,10 +140,8 @@ function BookingForm({ onClose, onSubmit, isAdmin }) {
       <div className="rb-modal">
         <div className="rb-modal-header">
           <div>
-            <h2>Tambah Reservasi</h2>
-            <p>
-              Masukkan informasi pemesanan ruangan.
-            </p>
+            <h2>{isAdmin ? "Tambah Reservasi" : "Ajukan Peminjaman"}</h2>
+            <p>Masukkan informasi pemesanan ruangan.</p>
           </div>
 
           <button
@@ -156,17 +154,9 @@ function BookingForm({ onClose, onSubmit, isAdmin }) {
         </div>
 
         <form onSubmit={handleSubmit}>
-
-          {/* =================================================
-              NAMA PENGGUNA
-              Hanya admin
-          ================================================= */}
           {isAdmin && (
             <div className="form-group">
-              <label className="form-label">
-                Nama Pengguna
-              </label>
-
+              <label className="form-label">Nama Pengguna</label>
               <input
                 type="text"
                 name="nama_pengguna"
@@ -180,13 +170,8 @@ function BookingForm({ onClose, onSubmit, isAdmin }) {
             </div>
           )}
 
-          {/* =================================================
-              RUANGAN
-          ================================================= */}
           <div className="form-group">
-            <label className="form-label">
-              Ruangan
-            </label>
+            <label className="form-label">Ruangan</label>
 
             <select
               name="id_ruang"
@@ -194,10 +179,7 @@ function BookingForm({ onClose, onSubmit, isAdmin }) {
               value={formData.id_ruang}
               onChange={handleChange}
               required
-              disabled={
-                loadingRooms ||
-                rooms.length === 0
-              }
+              disabled={loadingRooms || rooms.length === 0}
             >
               <option value="">
                 {loadingRooms
@@ -210,35 +192,24 @@ function BookingForm({ onClose, onSubmit, isAdmin }) {
                   key={room.id_ruang}
                   value={room.id_ruang}
                 >
-                  {room.nama_ruang} - Kapasitas{" "}
-                  {room.kapasitas}
+                  {room.nama_ruang} - Kapasitas {room.kapasitas}
                 </option>
               ))}
             </select>
 
             {errorRooms && (
-              <p className="rb-time-error">
-                {errorRooms}
-              </p>
+              <p className="rb-time-error">{errorRooms}</p>
             )}
 
-            {!loadingRooms &&
-              !errorRooms &&
-              rooms.length === 0 && (
-                <p className="rb-time-error">
-                  Belum ada ruangan aktif yang tersedia.
-                </p>
-              )}
+            {!loadingRooms && !errorRooms && rooms.length === 0 && (
+              <p className="rb-time-error">
+                Belum ada ruangan aktif yang tersedia.
+              </p>
+            )}
           </div>
 
-          {/* =================================================
-              JUMLAH ORANG
-          ================================================= */}
           <div className="form-group">
-            <label className="form-label">
-              Jumlah Orang
-            </label>
-
+            <label className="form-label">Jumlah Orang</label>
             <input
               type="number"
               name="jumlah_orang"
@@ -251,14 +222,8 @@ function BookingForm({ onClose, onSubmit, isAdmin }) {
             />
           </div>
 
-          {/* =================================================
-              TANGGAL
-          ================================================= */}
           <div className="form-group">
-            <label className="form-label">
-              Tanggal Reservasi
-            </label>
-
+            <label className="form-label">Tanggal Reservasi</label>
             <input
               type="date"
               name="tanggal_peminjaman"
@@ -270,20 +235,12 @@ function BookingForm({ onClose, onSubmit, isAdmin }) {
             />
           </div>
 
-          {/* =================================================
-              JAM
-          ================================================= */}
           <div className="form-group">
-            <label className="form-label">
-              Sesi Waktu Reservasi
-            </label>
+            <label className="form-label">Sesi Waktu Reservasi</label>
 
             <div className="rb-time-inputs">
               <div>
-                <label className="rb-time-label">
-                  Jam Mulai
-                </label>
-
+                <label className="rb-time-label">Jam Mulai</label>
                 <input
                   type="time"
                   name="jam_mulai"
@@ -297,10 +254,7 @@ function BookingForm({ onClose, onSubmit, isAdmin }) {
               </div>
 
               <div>
-                <label className="rb-time-label">
-                  Jam Selesai
-                </label>
-
+                <label className="rb-time-label">Jam Selesai</label>
                 <input
                   type="time"
                   name="jam_selesai"
@@ -319,20 +273,12 @@ function BookingForm({ onClose, onSubmit, isAdmin }) {
             </p>
 
             {jamError && (
-              <p className="rb-time-error">
-                {jamError}
-              </p>
+              <p className="rb-time-error">{jamError}</p>
             )}
           </div>
 
-          {/* =================================================
-              CATATAN
-          ================================================= */}
           <div className="form-group">
-            <label className="form-label">
-              Keperluan
-            </label>
-
+            <label className="form-label">Keperluan</label>
             <textarea
               name="catatan"
               className="form-control"
@@ -343,9 +289,6 @@ function BookingForm({ onClose, onSubmit, isAdmin }) {
             />
           </div>
 
-          {/* =================================================
-              ACTION
-          ================================================= */}
           <div className="rb-form-actions">
             <button
               type="button"
@@ -364,9 +307,7 @@ function BookingForm({ onClose, onSubmit, isAdmin }) {
                 rooms.length === 0
               }
             >
-              {submitting
-                ? "Menyimpan..."
-                : "Simpan Reservasi"}
+              {submitting ? "Menyimpan..." : "Ajukan Peminjaman"}
             </button>
           </div>
         </form>

@@ -13,13 +13,29 @@ import roomBookingApi from "../../services/roomBookingApi";
 
 // MEMBACA ROLE USER
 const getUserRole = () => {
-  const savedRole =
-    localStorage.getItem("peran") ||
-    localStorage.getItem("role");
-
-  if (savedRole) return savedRole;
-
   try {
+    // Prioritas pertama: data user dari MainLayout
+    const storedUser = JSON.parse(
+      localStorage.getItem("user") || "{}"
+    );
+
+    const userRole =
+      storedUser.peran || storedUser.role;
+
+    if (userRole) {
+      return String(userRole).toLowerCase();
+    }
+
+    // Alternatif jika role disimpan terpisah
+    const savedRole =
+      localStorage.getItem("peran") ||
+      localStorage.getItem("role");
+
+    if (savedRole) {
+      return savedRole.toLowerCase();
+    }
+
+    // Alternatif membaca role dari token
     const token = localStorage.getItem("token");
 
     if (!token) return "";
@@ -33,7 +49,9 @@ const getUserRole = () => {
       )
     );
 
-    return payload.peran || "";
+    return String(
+      payload.peran || payload.role || ""
+    ).toLowerCase();
   } catch {
     return "";
   }
@@ -69,7 +87,8 @@ const formatBooking = (item) => {
       ? String(item.tanggal_peminjaman).slice(0, 10)
       : "-",
     sesi: `${jamMulai} - ${jamSelesai}`,
-    status: statusMap[item.status] || item.status,
+    status:
+      statusMap[item.status] || item.status,
     keperluan: item.catatan || "-",
   };
 };
@@ -85,7 +104,7 @@ function RoomBooking() {
   const role = getUserRole();
   const isAdmin = role === "admin";
 
-  // MENGAMBIL DATA BOOKING
+  // MENGAMBIL DATA PEMINJAMAN
   const fetchBookings = useCallback(async () => {
     try {
       setLoading(true);
@@ -101,7 +120,7 @@ function RoomBooking() {
     } catch (err) {
       setError(
         err.response?.data?.message ||
-          "Gagal mengambil data reservasi. Periksa koneksi backend."
+          "Gagal mengambil data peminjaman. Periksa koneksi backend."
       );
     } finally {
       setLoading(false);
@@ -112,7 +131,7 @@ function RoomBooking() {
     fetchBookings();
   }, [fetchBookings]);
 
-  // STATISTIK RESERVASI
+  // STATISTIK PEMINJAMAN
   const totalBooking = bookings.length;
 
   const menunggu = bookings.filter(
@@ -127,7 +146,7 @@ function RoomBooking() {
     (item) => item.status === "Ditolak"
   ).length;
 
-  // MENAMBAH RESERVASI
+  // MENAMBAH PENGAJUAN PEMINJAMAN
   const handleAddBooking = async (formData) => {
     try {
       await roomBookingApi.post(
@@ -140,15 +159,17 @@ function RoomBooking() {
     } catch (err) {
       alert(
         err.response?.data?.message ||
-          "Gagal menyimpan reservasi."
+          "Gagal mengajukan peminjaman ruangan."
       );
 
       throw err;
     }
   };
 
-  // MEMPERBARUI STATUS RESERVASI
+  // MEMPERBARUI STATUS (ADMIN)
   const handleUpdateStatus = async (id, status) => {
+    if (!isAdmin) return;
+
     try {
       await roomBookingApi.patch(
         `/room-bookings/${id}/status`,
@@ -160,15 +181,17 @@ function RoomBooking() {
     } catch (err) {
       alert(
         err.response?.data?.message ||
-          "Gagal memperbarui status reservasi."
+          "Gagal memperbarui status peminjaman."
       );
     }
   };
 
-  // MEMBATALKAN RESERVASI
+  // MEMBATALKAN PENGAJUAN (ANGGOTA)
   const handleCancelBooking = async (id) => {
+    if (isAdmin) return;
+
     const confirmed = window.confirm(
-      "Apakah kamu yakin ingin membatalkan reservasi ini?"
+      "Apakah kamu yakin ingin membatalkan pengajuan peminjaman ini?"
     );
 
     if (!confirmed) return;
@@ -183,7 +206,7 @@ function RoomBooking() {
     } catch (err) {
       alert(
         err.response?.data?.message ||
-          "Gagal membatalkan reservasi."
+          "Gagal membatalkan pengajuan peminjaman."
       );
     }
   };
@@ -194,43 +217,54 @@ function RoomBooking() {
       {/* HEADER */}
       <div className="room-booking-header">
         <div>
-          <h1>Booking Ruangan</h1>
+          <h1>
+            {isAdmin
+              ? "Booking Ruangan"
+              : "Peminjaman Ruangan"}
+          </h1>
+
           <p>
-            Kelola reservasi dan peminjaman
-            ruang perpustakaan.
+            {isAdmin
+              ? "Kelola pengajuan reservasi ruang perpustakaan."
+              : "Ajukan peminjaman dan pantau status ruangan yang kamu pinjam."}
           </p>
         </div>
 
         <button
+          type="button"
           className="btn btn-primary"
           onClick={() => setShowForm(true)}
         >
-          + Tambah Reservasi
+          {isAdmin
+            ? "+ Tambah Reservasi"
+            : "+ Ajukan Peminjaman"}
         </button>
       </div>
 
-      {/* STATISTIK */}
-      <div className="rb-stat-grid">
-        <div className="card">
-          <span>Total Reservasi</span>
-          <h2>{totalBooking}</h2>
-        </div>
+      {/* STATISTIK KHUSUS ADMIN */}
+      {isAdmin && (
+        <div className="rb-stat-grid">
+          <div className="card">
+            <span>Total Reservasi</span>
+            <h2>{totalBooking}</h2>
+          </div>
 
-        <div className="card">
-          <span>Menunggu</span>
-          <h2>{menunggu}</h2>
-        </div>
+          <div className="card">
+            <span>Menunggu</span>
+            <h2>{menunggu}</h2>
+          </div>
 
-        <div className="card">
-          <span>Disetujui</span>
-          <h2>{disetujui}</h2>
-        </div>
+          <div className="card">
+            <span>Disetujui</span>
+            <h2>{disetujui}</h2>
+          </div>
 
-        <div className="card">
-          <span>Ditolak</span>
-          <h2>{ditolak}</h2>
+          <div className="card">
+            <span>Ditolak</span>
+            <h2>{ditolak}</h2>
+          </div>
         </div>
-      </div>
+      )}
 
       {/* ERROR */}
       {error && (
@@ -247,36 +281,50 @@ function RoomBooking() {
         </div>
       )}
 
-      {/* TABEL DAFTAR RESERVASI */}
+      {/* TABEL PEMINJAMAN */}
       <div className="rb-booking-table-section">
         <div className="rb-table-header">
           <div>
-            <h2>Daftar Reservasi</h2>
+            <h2>
+              {isAdmin
+                ? "Daftar Reservasi"
+                : "Riwayat Peminjaman Saya"}
+            </h2>
+
             <p>
-              Informasi reservasi dan peminjaman
-              ruang perpustakaan.
+              {isAdmin
+                ? "Informasi seluruh pengajuan peminjaman ruangan."
+                : "Daftar pengajuan peminjaman ruangan yang telah kamu lakukan."}
             </p>
           </div>
         </div>
 
         {loading ? (
           <p className="rb-empty-state">
-            Memuat data reservasi...
+            Memuat data peminjaman...
           </p>
         ) : bookings.length === 0 ? (
-          <p className="rb-empty-state">
-            Belum ada data reservasi.
-          </p>
+          <div className="rb-empty-state">
+            <p>
+              {isAdmin
+                ? "Belum ada data reservasi ruangan."
+                : "Kamu belum memiliki riwayat peminjaman ruangan."}
+            </p>
+          </div>
         ) : (
           <div className="rb-table-wrapper">
             <table className="rb-booking-table">
               <thead>
                 <tr>
-                  <th>Kode Reservasi</th>
-                  <th>Nama Pemesan</th>
+                  <th>Kode Peminjaman</th>
+
+                  {isAdmin && (
+                    <th>Nama Pemesan</th>
+                  )}
+
                   <th>Ruangan</th>
-                  <th>Kapasitas</th>
-                  <th>Jadwal Tanggal & Sesi</th>
+                  <th>Jumlah Orang</th>
+                  <th>Tanggal & Sesi</th>
                   <th>Status</th>
                   <th>Aksi</th>
                 </tr>
@@ -287,7 +335,9 @@ function RoomBooking() {
                   <tr key={booking.id}>
                     <td>{booking.kode}</td>
 
-                    <td>{booking.nama}</td>
+                    {isAdmin && (
+                      <td>{booking.nama}</td>
+                    )}
 
                     <td>{booking.ruangan}</td>
 
@@ -316,7 +366,7 @@ function RoomBooking() {
                           setSelectedBooking(booking)
                         }
                       >
-                        Kelola
+                        {isAdmin ? "Kelola" : "Detail"}
                       </button>
                     </td>
                   </tr>
@@ -327,7 +377,7 @@ function RoomBooking() {
         )}
       </div>
 
-      {/* FORM TAMBAH RESERVASI */}
+      {/* FORM PEMINJAMAN */}
       {showForm && (
         <BookingForm
           onClose={() => setShowForm(false)}
@@ -336,7 +386,7 @@ function RoomBooking() {
         />
       )}
 
-      {/* DETAIL RESERVASI */}
+      {/* DETAIL PEMINJAMAN */}
       {selectedBooking && (
         <BookingDetail
           booking={selectedBooking}

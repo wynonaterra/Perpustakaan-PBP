@@ -5,6 +5,18 @@
 
 .room-booking-page {
   width: 100%;
+  animation: rbFadeIn 0.35s ease;
+}
+
+@keyframes rbFadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
 .room-booking-header {
@@ -12,13 +24,14 @@
   justify-content: space-between;
   align-items: center;
   gap: 16px;
-  margin-bottom: 24px;
+  margin-bottom: 26px;
 }
 
 .room-booking-header h1 {
   font-size: 26px;
-  margin-bottom: 5px;
+  margin-bottom: 6px;
   color: var(--color-walnut);
+  font-weight: 700;
 }
 
 .room-booking-header p {
@@ -34,14 +47,18 @@
   background: var(--color-olive);
   color: #ffffff;
   border: none;
-  padding: 11px 18px;
-  border-radius: 8px;
+  padding: 12px 19px;
+  border-radius: 9px;
   cursor: pointer;
-  transition: background 0.2s ease;
+  font-weight: 600;
+  box-shadow: 0 3px 8px rgba(82, 97, 65, 0.15);
+  transition: all 0.2s ease;
 }
 
 .room-booking-header .btn-primary:hover {
   background: var(--color-olive-dark);
+  transform: translateY(-2px);
+  box-shadow: 0 5px 12px rgba(82, 97, 65, 0.2);
 }
 
 /* =================================
@@ -52,15 +69,24 @@
   display: grid;
   grid-template-columns: repeat(4, 1fr);
   gap: 18px;
-  margin-bottom: 24px;
+  margin-bottom: 26px;
 }
 
 .rb-stat-grid .card {
+  position: relative;
+  overflow: hidden;
   background: var(--bg-surface);
   border: 1px solid var(--border-light);
+  border-left: 4px solid var(--color-olive);
   border-radius: var(--radius-lg);
-  padding: 20px;
+  padding: 21px;
   box-shadow: var(--shadow-sm);
+  transition: all 0.2s ease;
+}
+
+.rb-stat-grid .card:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 7px 18px rgba(82, 97, 65, 0.1);
 }
 
 .rb-stat-grid .card span {
@@ -69,9 +95,10 @@
 }
 
 .rb-stat-grid .card h2 {
-  font-size: 26px;
+  font-size: 27px;
   color: var(--color-olive-dark);
-  margin-top: 8px;
+  margin-top: 9px;
+  font-weight: 700;
 }
 
 /* =================================
@@ -97,7 +124,8 @@
 .rb-booking-table-section {
   width: 100%;
   margin-top: 28px;
-  padding: 24px;
+  padding: 25px;
+  box-sizing: border-box;
   background: var(--bg-surface);
   border: 1px solid var(--border-light);
   border-radius: var(--radius-lg);
@@ -105,13 +133,14 @@
 }
 
 .rb-table-header {
-  margin-bottom: 20px;
+  margin-bottom: 21px;
 }
 
 .rb-table-header h2 {
   font-size: 20px;
   margin-bottom: 6px;
   color: var(--color-walnut);
+  font-weight: 700;
 }
 
 .rb-table-header p {
@@ -122,40 +151,61 @@
 .rb-table-wrapper {
   width: 100%;
   overflow-x: auto;
+  border-radius: 10px;
+  border: 1px solid var(--border-light);
 }
 
 .rb-booking-table {
   width: 100%;
   min-width: 850px;
-  border-collapse: collapse;
+  border-collapse: separate;
+  border-spacing: 0;
 }
 
 .rb-booking-table th,
 .rb-booking-table td {
-  padding: 15px 12px;
+  padding: 16px 13px;
   text-align: left;
   border-bottom: 1px solid var(--border-light);
   font-size: 13px;
 }
 
 .rb-booking-table th {
-  background: var(--color-white-stone);
-  color: var(--color-olive-dark);
-  font-weight: 700;
+  background: var(--color-olive-dark);
+  color: #ffffff;
+  font-weight: 600;
   white-space: nowrap;
+  letter-spacing: 0.2px;
+}
+
+.rb-booking-table th:first-child {
+  border-top-left-radius: 8px;
+}
+
+.rb-booking-table th:last-child {
+  border-top-right-radius: 8px;
 }
 
 .rb-booking-table td {
   color: var(--color-walnut);
   vertical-align: middle;
+  background: #ffffff;
 }
 
 .rb-booking-table tbody tr {
   transition: background 0.2s ease;
 }
 
-.rb-booking-table tbody tr:hover {
-  background: #faf9f6;
+.rb-booking-table tbody tr:nth-child(even) td {
+  background: #f6f8f3;
+}
+
+.rb-booking-table tbody tr:hover td {
+  background: #eaf0e5;
+}
+
+.rb-booking-table tbody tr:last-child td {
+  border-bottom: none;
 }
 
 .rb-booking-table td small {
@@ -167,9 +217,10 @@
 
 .rb-empty-state {
   text-align: center;
-  padding: 25px;
+  padding: 30px;
   color: var(--color-walnut-muted);
   font-size: 13px;
+  background: #f8f9f6;
 }
 
 /* =================================
@@ -178,10 +229,10 @@
 
 .rb-status {
   display: inline-block;
-  padding: 6px 11px;
+  padding: 6px 12px;
   border-radius: 20px;
   font-size: 11px;
-  font-weight: 600;
+  font-weight: 700;
   white-space: nowrap;
 }
 
@@ -214,16 +265,17 @@
   border: none;
   background: var(--color-olive);
   color: #ffffff;
-  padding: 8px 14px;
-  border-radius: 7px;
+  padding: 9px 15px;
+  border-radius: 8px;
   cursor: pointer;
   font-size: 12px;
   font-weight: 600;
-  transition: background 0.2s ease;
+  transition: all 0.2s ease;
 }
 
 .rb-manage-button:hover {
   background: var(--color-olive-dark);
+  transform: translateY(-1px);
 }
 
 /* =================================
@@ -234,7 +286,8 @@
   position: fixed;
   inset: 0;
   z-index: 1000;
-  background: rgba(40, 35, 30, 0.45);
+  background: rgba(40, 35, 30, 0.48);
+  backdrop-filter: blur(3px);
   display: flex;
   justify-content: center;
   align-items: center;
@@ -247,9 +300,9 @@
   max-width: 520px;
   max-height: 90vh;
   overflow-y: auto;
-  border-radius: var(--radius-lg);
-  padding: 24px;
-  box-shadow: var(--shadow-sm);
+  border-radius: 15px;
+  padding: 26px;
+  box-shadow: 0 15px 45px rgba(40, 35, 30, 0.16);
 }
 
 .rb-modal-header {
@@ -276,6 +329,11 @@
   font-size: 25px;
   cursor: pointer;
   color: var(--color-walnut-muted);
+  transition: color 0.2s ease;
+}
+
+.rb-close:hover {
+  color: var(--color-olive-dark);
 }
 
 /* =================================
