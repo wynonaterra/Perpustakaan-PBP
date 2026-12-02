@@ -24,16 +24,16 @@ router.use('/admin/dashboard', verifyToken, authorizeRoles('admin'), dashboardRo
 
 // ADMIN MANAJEMEN BUKU (IFA)
 router.use('/admin/buku', verifyToken, authorizeRoles('admin'), bukuRoutes);
-// ANGGOTA KATALOG BUKU
-router.use('/katalog', verifyToken, authorizeRoles('anggota'), katalogRoutes);
+// ANGGOTA KATALOG BUKU 
+router.use('/katalog', verifyToken, authorizeRoles('anggota', 'admin'), katalogRoutes);
 
 // PEMINJAMAN (WYN)
 router.use('/pinjam', pinjamRoutes);
 
 // PENGEMBALIAN (AUDEL)
-router.use('/kembali', verifyToken, kembaliRoutes);
+router.use('/kembali', verifyToken, authorizeRoles('admin'), kembaliRoutes);
 // DENDA
-router.use('/denda', verifyToken, dendaRoutes);
+router.use('/denda', verifyToken, authorizeRoles('admin'), dendaRoutes);
 
 // RUANGAN (NADYA)
 router.use('/rooms', verifyToken, roomRoutes);

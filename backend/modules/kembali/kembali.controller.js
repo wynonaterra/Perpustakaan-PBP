@@ -3,14 +3,6 @@ const kembaliModel = require("./kembali.model");
 const ALLOWED_KONDISI = ["baik", "rusak_ringan", "rusak_berat", "hilang"];
 const ALLOWED_METODE = ["tunai_kasir", "qris"];
 
-const getUserId = (req) => {
-    return req.user?.id_pengguna ?? req.user?.id;
-};
-
-const isAdmin = (req) => {
-    return String(req.user?.peran || "").toLowerCase() === "admin";
-};
-
 // GET PREVIEW RINCIAN TAGIHAN (UNTUK TAMPILAN FORM PENGEMBALIAN ADMIN)
 const previewTagihan = async (req, res, next) => {
     try {
@@ -50,24 +42,10 @@ const previewTagihan = async (req, res, next) => {
     }
 };
 
-// GET SEMUA PENGEMBALIAN (ADMIN: SEMUA, ANGGOTA: MILIK SENDIRI)
+// GET SEMUA PENGEMBALIAN (ADMIN)
 const getAll = async (req, res, next) => {
     try {
-        const userId = getUserId(req);
-
-        if (!userId) {
-            return res.status(401).json({
-                message: "Data pengguna pada token tidak ditemukan.",
-            });
-        }
-
-        let data;
-        if (isAdmin(req)) {
-            data = await kembaliModel.getAllPengembalian();
-        } else {
-            data = await kembaliModel.getPengembalianByUser(userId);
-        }
-
+        const data = await kembaliModel.getAllPengembalian();
         res.status(200).json({
             message: "Data pengembalian berhasil diambil.",
             data,
@@ -77,7 +55,7 @@ const getAll = async (req, res, next) => {
     }
 };
 
-// GET PENGEMBALIAN BERDASARKAN ID (ADMIN: SEMUA, ANGGOTA: HANYA MILIK SENDIRI)
+// GET PENGEMBALIAN BERDASARKAN ID (ADMIN)
 const getById = async (req, res, next) => {
     try {
         const idPengembalian = Number(req.params.id);
@@ -93,15 +71,6 @@ const getById = async (req, res, next) => {
         if (!data) {
             return res.status(404).json({
                 message: "Data pengembalian tidak ditemukan.",
-            });
-        }
-
-        if (
-            !isAdmin(req) &&
-            Number(data.id_pengguna) !== Number(getUserId(req))
-        ) {
-            return res.status(403).json({
-                message: "Anda tidak memiliki akses ke data pengembalian ini.",
             });
         }
 

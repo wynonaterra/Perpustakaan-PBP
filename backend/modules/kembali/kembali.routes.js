@@ -1,27 +1,16 @@
-const express = require("express");
+const express = require('express');
 const router = express.Router();
 
-const kembaliController = require("./kembali.controller");
-const verifyToken = require("../../middleware/authMiddleware");
-const authorizeRoles = require("../../middleware/roleMiddleware");
+const kembaliController = require('./kembali.controller');
 
-// HANYA ADMIN:
+// Preview perhitungan denda real-time untuk halaman Konfirmasi Pengembalian Buku
 router.get(
-    "/preview/:id_detail_peminjaman",
-    verifyToken,
-    authorizeRoles("admin"),
+    '/preview/:id_detail_peminjaman',
     kembaliController.previewTagihan
 );
 
-router.post(
-    "/",
-    verifyToken,
-    authorizeRoles("admin"),
-    kembaliController.create
-);
-
-// ADMIN & ANGGOTA (tanpa authorizeRoles):
-router.get("/", verifyToken, kembaliController.getAll);
-router.get("/:id", verifyToken, kembaliController.getById);
+router.get('/', kembaliController.getAll);
+router.get('/:id', kembaliController.getById);
+router.post('/', kembaliController.create);
 
 module.exports = router;
