@@ -41,7 +41,7 @@ const getBukuById = async (id_buku) => {
   if (bukuRes.rows.length === 0) return null;
 
   const eksemplarRes = await pool.query(
-    `SELECT id_eksemplar, nomor_urut, status
+    `SELECT id_eksemplar, nomor_urut, status, lokasi_lantai, kode_rak, kondisi_buku, tanggal_masuk
      FROM eksemplar_buku
      WHERE id_buku = $1
      ORDER BY nomor_urut ASC`,
@@ -172,14 +172,27 @@ const updateBuku = async (id_buku, data) => {
       currentUrut += 1;
       const idEksemplar = `${updatedBuku.isbn}${currentUrut}`;
       await client.query(
-        `INSERT INTO eksemplar_buku (id_eksemplar, id_buku, nomor_urut, status)
-         VALUES ($1, $2, $3, 'tersedia')`,
-        [idEksemplar, id_buku, currentUrut]
+        `INSERT INTO eksemplar_buku (
+          id_eksemplar, id_buku, nomor_urut, status,
+          lokasi_lantai, kode_rak, kondisi_buku
+        )
+        VALUES ($1, $2, $3, 'tersedia', $4, $5, $6)`,
+        [
+          idEksemplar,
+          id_buku,
+          currentUrut,
+          data.lokasi_lantai || null,
+          data.kode_rak || null,
+          data.kondisi_buku || 'Mulus / Prima (Baru)',
+        ]
       );
     }
 
     const eksRes = await client.query(
-      'SELECT id_eksemplar, nomor_urut, status FROM eksemplar_buku WHERE id_buku = $1 ORDER BY nomor_urut ASC',
+      `SELECT id_eksemplar, nomor_urut, status, lokasi_lantai, kode_rak, kondisi_buku, tanggal_masuk
+       FROM eksemplar_buku
+       WHERE id_buku = $1
+       ORDER BY nomor_urut ASC`,
       [id_buku]
     );
 

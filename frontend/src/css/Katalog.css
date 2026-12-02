@@ -11,7 +11,7 @@
 
 /* Hero Banner Sambutan */
 .katalog-hero {
-  background-color: var(--bg-surface);
+  background: linear-gradient(135deg, var(--color-olive) 0%, var(--color-olive-dark) 100%);
   border: 1px solid var(--border-light);
   border-radius: var(--radius-lg);
   padding: 26px 30px;
@@ -44,21 +44,21 @@
   font-weight: 700;
   letter-spacing: 0.06em;
   text-transform: uppercase;
-  color: var(--color-olive-dark);
+  color: rgba(255, 255, 255, 0.92);
   margin-bottom: 6px;
 }
 
 .katalog-hero h1 {
   font-family: var(--font-serif);
   font-size: 26px;
-  color: var(--color-walnut);
+  color: rgba(246, 243, 237, 0.88);
   margin-bottom: 6px;
 }
 
 .katalog-hero-quote {
   font-style: italic;
   font-size: 13.5px;
-  color: var(--color-walnut-muted);
+  color: white;
   margin-bottom: 10px;
 }
 

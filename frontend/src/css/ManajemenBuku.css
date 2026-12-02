@@ -21,26 +21,65 @@
 .mb-alert.error   { background: var(--color-danger-soft); color: var(--color-danger); }
 .mb-alert button  { background: none; border: none; font-size: 18px; cursor: pointer; color: inherit; }
 
+/* Header Banner Hijau & Tombol Aksi */
+.mb-page-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 16px;
+  background: linear-gradient(135deg, var(--color-olive) 0%, var(--color-olive-dark) 100%);
+  color: var(--bg-surface);
+  padding: 24px 28px;
+  border-radius: var(--radius-lg);
+}
+
 .mb-eyebrow {
   display: block;
   font-size: 11px;
   font-weight: 700;
   letter-spacing: 0.06em;
-  color: var(--color-olive-dark);
+  color: var(--color-olive-soft);
   margin-bottom: 4px;
 }
 
-.mb-page-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-end;
-  flex-wrap: wrap;
-  gap: 16px;
+.mb-page-header h1 {
+  font-size: 26px;
+  color: var(--bg-surface);
 }
 
-.mb-page-header h1 { font-size: 26px; }
-.mb-subtitle { color: var(--color-walnut-muted); font-size: 13.5px; margin-top: 2px; }
-.mb-header-actions { display: flex; gap: 10px; }
+.mb-subtitle {
+  color: var(--color-olive-soft);
+  font-size: 13.5px;
+  margin-top: 2px;
+}
+
+.mb-header-actions {
+  display: flex;
+  gap: 10px;
+}
+
+.mb-header-actions .btn-outline,
+.mb-header-actions .btn-secondary {
+  background-color: transparent;
+  color: var(--bg-surface);
+  border: 1px solid rgba(255, 255, 255, 0.45);
+}
+.mb-header-actions .btn-outline:hover,
+.mb-header-actions .btn-secondary:hover {
+  background-color: rgba(255, 255, 255, 0.14);
+}
+
+.mb-header-actions .btn-primary {
+  background-color: var(--bg-surface);
+  color: var(--color-olive-dark);
+  border: 1px solid var(--bg-surface);
+  font-weight: 700;
+}
+.mb-header-actions .btn-primary:hover {
+  background-color: var(--color-white-stone);
+  color: var(--color-olive-dark);
+}
 
 .mb-stat-sub { font-size: 11.5px; color: var(--color-walnut-muted); margin-top: 2px; }
 
@@ -55,15 +94,17 @@
   text-decoration: underline;
 }
 
-/* Filter Bar */
+/* Filter Bar Container Hijau */
 .mb-filter-bar {
   display: flex;
   align-items: center;
   gap: 12px;
   flex-wrap: wrap;
   padding: 16px 20px;
+  background: linear-gradient(135deg, var(--color-olive) 0%, var(--color-olive-dark) 100%);
+  border-radius: var(--radius-lg);
+  border: none;
 }
-
 .mb-search-wrap {
   flex: 1;
   min-width: 240px;
@@ -77,10 +118,39 @@
   left: 12px;
   font-size: 19px;
   color: var(--color-walnut-muted);
+  z-index: 2;
 }
 
-.mb-search-input { padding-left: 38px; }
-.mb-filter-select { width: 190px; }
+.mb-search-input {
+  height: 44px;
+  padding-left: 38px !important;
+  background-color: var(--bg-surface);
+  box-sizing: border-box;
+}
+
+.mb-filter-select {
+  width: 190px;
+  height: 44px;
+  padding: 0 14px;
+  background-color: var(--bg-surface);
+  box-sizing: border-box;
+}
+
+.mb-filter-bar .btn-primary {
+  height: 44px;
+  padding: 0 20px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background-color: var(--bg-surface);
+  color: var(--color-olive-dark);
+  border: 1px solid var(--bg-surface);
+  font-weight: 700;
+  box-sizing: border-box;
+}
+.mb-filter-bar .btn-primary:hover {
+  background-color: var(--color-white-stone);
+}
 
 /* Tabel Buku */
 .mb-book-cell { display: flex; align-items: center; gap: 14px; }
@@ -160,7 +230,7 @@
 }
 .mb-page-btns { display: flex; gap: 6px; }
 
-/* Halaman Detail Koleksi (Gambar 2) */
+/* Halaman Detail Koleksi */
 .mb-breadcrumb {
   display: flex;
   align-items: center;
@@ -308,7 +378,7 @@
   .mb-form-grid { grid-template-columns: 1fr; }
 }
 
-/* Stepper Tambah Eksemplar (Gambar 3) */
+/* Stepper Tambah Eksemplar */
 .mb-stepper-box {
   display: flex;
   justify-content: space-between;
@@ -418,7 +488,7 @@
   object-fit: cover;
 }
 
-/* Tambah Eksemplar Modal (Gambar 3) */
+/* Tambah Eksemplar Modal */
 .mb-eks-modal-box {
   max-width: 560px;
 }
@@ -435,10 +505,11 @@
   font-size: 18px;
   color: var(--color-walnut-muted);
   pointer-events: none;
+  z-index: 2;
 }
 
 .mb-input-with-icon {
-  padding-left: 38px;
+  padding-left: 38px !important;
 }
 
 .mb-eks-card-group {
@@ -515,4 +586,9 @@
 .mb-footer-hint {
   font-size: 12px;
   color: var(--color-walnut-muted);
+}
+
+/* Fix padding select dengan ikon kiri */
+.mb-input-icon-wrap .form-control.mb-input-with-icon {
+  padding-left: 42px;
 }
