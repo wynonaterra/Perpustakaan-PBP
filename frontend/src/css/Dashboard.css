@@ -1,78 +1,141 @@
-/*  =
-   DASHBOARD ADMIN Menggunakan variabel dari global.css
-    = */
-
 .dashboard-container {
   display: flex;
   flex-direction: column;
   gap: 24px;
 }
 
-/* Header Banner Selamat Datang */
+/* BANNER UTAMA */
 .dashboard-banner {
-  background: linear-gradient(135deg, var(--color-olive) 0%, var(--color-olive-dark) 100%);
-  color: #FFFFFF;
-  border-radius: var(--radius-lg);
-  padding: 24px 28px;
+  background: linear-gradient(135deg, #7d8d6a 0%, #687856 100%);
+  color: #f6f3ed;
+  border-radius: 18px;
+  padding: 28px 32px;
   display: flex;
   justify-content: space-between;
   align-items: center;
-  flex-wrap: wrap;
-  gap: 16px;
+  gap: 24px;
+  box-shadow: 0 10px 26px rgba(91, 64, 52, 0.08);
+}
+
+.dashboard-banner-copy {
+  max-width: 640px;
+}
+
+.dashboard-eyebrow {
+  display: inline-block;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  background-color: rgba(246, 243, 237, 0.16);
+  color: #f6f3ed;
+  padding: 4px 12px;
+  border-radius: 999px;
+  margin-bottom: 10px;
 }
 
 .dashboard-banner h1 {
-  font-family: var(--font-serif);
-  color: #FFFFFF;
-  font-size: 24px;
-  margin-bottom: 6px;
+  margin: 0 0 8px 0;
+  font-size: 26px;
+  font-weight: 700;
+  color: #ffffff;
 }
 
 .dashboard-banner p {
-  color: rgba(255, 255, 255, 0.88);
-  font-size: 13.5px;
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.6;
+  color: rgba(246, 243, 237, 0.92);
 }
 
 .banner-actions {
   display: flex;
-  gap: 10px;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
 }
 
 .btn-banner-light {
-  background-color: var(--color-white-stone);
-  color: var(--color-walnut);
-}
-.btn-banner-light:hover {
-  background-color: #FFFFFF;
+  background-color: #f6f3ed;
+  color: #5b4034;
+  border: none;
+  padding: 10px 16px;
+  border-radius: 12px;
+  font-weight: 600;
+  font-size: 14px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  transition: transform 0.15s ease, background-color 0.15s ease;
 }
 
-/* Grid 4 Kartu Statistik */
+.btn-banner-light:hover {
+  background-color: #ffffff;
+  transform: translateY(-1px);
+}
+
+.btn-banner-secondary {
+  background-color: rgba(255, 255, 255, 0.16);
+  color: #ffffff;
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  padding: 10px 16px;
+  border-radius: 12px;
+  font-weight: 600;
+  font-size: 14px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  transition: background-color 0.15s ease, transform 0.15s ease;
+}
+
+.btn-banner-secondary:hover {
+  background-color: rgba(255, 255, 255, 0.25);
+  transform: translateY(-1px);
+}
+
+/* ALERT ERROR */
+.dashboard-alert-error {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 14px 18px;
+  border-radius: 12px;
+  background-color: #fee2e2;
+  border: 1px solid #fecaca;
+  color: #b91c1c;
+  font-size: 14px;
+  font-weight: 500;
+}
+
+/* 4 KARTU STATISTIK */
 .stats-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-  gap: 20px;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 18px;
 }
 
 .stat-card {
-  background-color: var(--bg-surface);
-  border: 1px solid var(--border-light);
-  border-radius: var(--radius-lg);
-  padding: 20px 22px;
-  box-shadow: var(--shadow-sm);
+  background-color: #ffffff;
+  border: 1px solid #e7e1d7;
+  border-radius: 16px;
+  padding: 20px;
   display: flex;
   align-items: center;
   gap: 16px;
-  transition: transform 0.18s ease;
+  transition: transform 0.18s ease, box-shadow 0.18s ease;
 }
 
 .stat-card:hover {
   transform: translateY(-2px);
+  box-shadow: 0 8px 20px rgba(91, 64, 52, 0.06);
 }
 
 .stat-icon {
-  width: 48px;
-  height: 48px;
-  border-radius: var(--radius-md);
+  width: 50px;
+  height: 50px;
+  border-radius: 14px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -83,71 +146,116 @@
   font-size: 24px;
 }
 
-/* Variasi Warna Ikon Statistik */
-.stat-icon.olive { background-color: var(--color-olive-soft); color: var(--color-olive-dark); }
-.stat-icon.ocean { background-color: var(--color-ocean-soft); color: #3F6077; }
-.stat-icon.sand  { background-color: var(--color-sand-soft); color: var(--color-walnut); }
-.stat-icon.danger { background-color: var(--color-danger-soft); color: var(--color-danger); }
+.stat-icon.olive {
+  background-color: rgba(125, 141, 106, 0.16);
+  color: #5f6e4e;
+}
+
+.stat-icon.ocean {
+  background-color: rgba(110, 143, 168, 0.18);
+  color: #4b6c85;
+}
+
+.stat-icon.sand {
+  background-color: rgba(216, 197, 164, 0.35);
+  color: #5b4034;
+}
+
+.stat-icon.danger {
+  background-color: #fee2e2;
+  color: #b91c1c;
+}
 
 .stat-info {
   display: flex;
   flex-direction: column;
+  min-width: 0;
 }
 
 .stat-label {
-  font-size: 12.5px;
-  font-weight: 600;
-  color: var(--color-walnut-muted);
-  margin-bottom: 2px;
+  font-size: 13px;
+  color: #6f675e;
+  font-weight: 500;
 }
 
 .stat-value {
-  font-family: var(--font-serif);
-  font-size: 26px;
+  font-size: 22px;
   font-weight: 700;
-  color: var(--color-walnut);
-  line-height: 1.1;
+  color: #2f2a25;
+  margin-top: 2px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
-/* Grid Bagian Bawah (Tabel Sirkulasi & Jadwal Ruangan) */
+.stat-caption {
+  font-size: 12px;
+  color: #8c8277;
+  margin-top: 2px;
+}
+
+/* GRID UTAMA BAWAH */
 .dashboard-main-grid {
   display: grid;
-  grid-template-columns: 2fr 1fr;
+  grid-template-columns: 1.65fr 1fr;
   gap: 20px;
   align-items: start;
 }
 
-@media (max-width: 1024px) {
-  .dashboard-main-grid {
-    grid-template-columns: 1fr;
-  }
+.dashboard-main-grid .card {
+  background-color: #ffffff;
+  border: 1px solid #e7e1d7;
+  border-radius: 16px;
+  padding: 22px;
 }
 
-.card-header {
+.dashboard-main-grid .card-header {
   display: flex;
   justify-content: space-between;
-  align-items: center;
-  margin-bottom: 16px;
+  align-items: flex-start;
+  gap: 12px;
+  margin-bottom: 18px;
 }
 
-.card-title {
-  font-family: var(--font-serif);
+.dashboard-main-grid .card-title {
+  margin: 0;
   font-size: 17px;
-  color: var(--color-walnut);
+  font-weight: 700;
+  color: #2f2a25;
 }
 
-/* List Booking Ruangan Hari Ini */
+.card-subtitle {
+  margin: 4px 0 0 0;
+  font-size: 13px;
+  color: #7b7268;
+}
+
+.table-empty-cell {
+  text-align: center;
+  padding: 24px 12px;
+  color: #7b7268;
+  font-size: 14px;
+}
+
+/* LIST RESERVASI RUANGAN */
 .room-list {
   display: flex;
   flex-direction: column;
   gap: 12px;
 }
 
+.room-empty-text {
+  margin: 0;
+  padding: 16px 0;
+  color: #7b7268;
+  font-size: 14px;
+}
+
 .room-item {
-  padding: 14px;
-  border-radius: var(--radius-md);
-  background-color: var(--color-white-stone);
-  border: 1px solid var(--border-light);
+  background-color: #faf8f4;
+  border: 1px solid #ebe4d8;
+  border-radius: 12px;
+  padding: 14px 16px;
   display: flex;
   flex-direction: column;
   gap: 6px;
@@ -157,18 +265,48 @@
   display: flex;
   justify-content: space-between;
   align-items: center;
+  gap: 8px;
+  margin-bottom: 2px;
 }
 
 .room-name {
   font-weight: 700;
   font-size: 14px;
-  color: var(--color-walnut);
+  color: #2f2a25;
 }
 
 .room-meta {
-  font-size: 12px;
-  color: var(--color-walnut-muted);
   display: flex;
   align-items: center;
   gap: 6px;
+  font-size: 13px;
+  color: #6b635a;
+}
+
+.room-meta-icon {
+  font-size: 16px;
+  color: #7d8d6a;
+}
+
+/* RESPONSIVE */
+@media (max-width: 1100px) {
+  .stats-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .dashboard-main-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 680px) {
+  .dashboard-banner {
+    flex-direction: column;
+    align-items: flex-start;
+    padding: 22px;
+  }
+
+  .stats-grid {
+    grid-template-columns: 1fr;
+  }
 }

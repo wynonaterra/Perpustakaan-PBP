@@ -2,91 +2,75 @@ import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import '../../css/Dashboard.css';
 
+const API_URL = process.env.REACT_APP_API_URL || 'http://localhost:5000/api';
+
 export default function Dashboard() {
   const navigate = useNavigate();
   const storedUser = JSON.parse(localStorage.getItem('user') || '{}');
 
-  // State statistik & aktivitass
   const [stats, setStats] = useState({
-    totalBuku: 1240,
-    totalAnggota: 385,
-    sedangDipinjam: 64,
-    totalDendaBelumLunas: 75000,
+    totalBuku: 0,
+    totalAnggota: 0,
+    sedangDipinjam: 0,
+    totalDendaBelumLunas: 0,
   });
 
-  const [recentLoans, setRecentLoans] = useState([
-    {
-      id: 'PJM-001',
-      nama_anggota: 'Nadia Putri',
-      judul_buku: 'Clean Architecture',
-      tgl_kembali: '30 Nov 2026',
-      status: 'Dipinjam',
-    },
-    {
-      id: 'PJM-002',
-      nama_anggota: 'Dimas Pratama',
-      judul_buku: 'Designing Data-Intensive Applications',
-      tgl_kembali: '25 Nov 2026',
-      status: 'Terlambat',
-    },
-    {
-      id: 'PJM-003',
-      nama_anggota: 'Salsabila Ayu',
-      judul_buku: 'Atomic Habits',
-      tgl_kembali: '27 Nov 2026',
-      status: 'Dikembalikan',
-    },
-    {
-      id: 'PJM-004',
-      nama_anggota: 'Raka Wijaya',
-      judul_buku: 'PostgreSQL Up & Running',
-      tgl_kembali: '02 Des 2026',
-      status: 'Dipinjam',
-    },
-  ]);
+  const [recentLoans, setRecentLoans] = useState([]);
+  const [roomBookings, setRoomBookings] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [errorMsg, setErrorMsg] = useState('');
 
-  const [roomBookings, setRoomBookings] = useState([
-    {
-      id: 1,
-      nama_ruang: 'Ruang Diskusi A',
-      peminjam: 'Kelompok PBP-04',
-      waktu: '13:00 - 15:00 WIB',
-      status: 'Digunakan',
-    },
-    {
-      id: 2,
-      nama_ruang: 'Ruang Multimedia 2',
-      peminjam: 'Himpunan FTI',
-      waktu: '15:30 - 17:00 WIB',
-      status: 'Terjadwal',
-    },
-  ]);
-
-  // Contoh fetch ke backend API dashboard kamu (uncomment jika endpoint sudah siap)
   useEffect(() => {
     const fetchDashboard = async () => {
+      setLoading(true);
+      setErrorMsg('');
       try {
         const token = localStorage.getItem('token');
-        const res = await fetch('http://localhost:5000/api/dashboard', {
-          headers: { Authorization: `Bearer ${token}` },
+        const res = await fetch(`${API_URL}/admin/dashboard`, {
+          headers: {
+            Authorization: `Bearer ${token}`,
+          },
         });
-        if (res.ok) {
-          const data = await res.json();
-          if (data.stats) setStats(data.stats);
-          if (data.recentLoans) setRecentLoans(data.recentLoans);
-          if (data.roomBookings) setRoomBookings(data.roomBookings);
+
+        const contentType = res.headers.get('content-type') || '';
+        if (!contentType.includes('application/json')) {
+          throw new Error('Server mengembalikan respons tidak valid. Pastikan backend aktif.');
         }
+
+        const data = await res.json();
+        if (!res.ok) {
+          throw new Error(data.message || 'Gagal mengambil data dashboard.');
+        }
+
+        setStats({
+          totalBuku: Number(data.stats?.totalBuku || 0),
+          totalAnggota: Number(data.stats?.totalAnggota || 0),
+          sedangDipinjam: Number(data.stats?.sedangDipinjam || 0),
+          totalDendaBelumLunas: Number(data.stats?.totalDendaBelumLunas || 0),
+        });
+        setRecentLoans(Array.isArray(data.recentLoans) ? data.recentLoans : []);
+        setRoomBookings(Array.isArray(data.roomBookings) ? data.roomBookings : []);
       } catch (err) {
-        // Tetap gunakan data fallback jika server belum menyala
-        console.log('Menggunakan data preview dashboard');
+        setErrorMsg(err.message);
+      } finally {
+        setLoading(false);
       }
     };
+
     fetchDashboard();
   }, []);
 
   const renderStatusBadge = (status) => {
-    if (status === 'Dikembalikan') return <span className="badge badge-success">{status}</span>;
-    if (status === 'Terlambat') return <span className="badge badge-danger">{status}</span>;
+    const s = String(status || '').toLowerCase();
+    if (s === 'dikembalikan' || s === 'selesai' || s === 'disetujui') {
+      return <span className="badge badge-success">{status}</span>;
+    }
+    if (s === 'terlambat' || s === 'ditolak' || s === 'dibatalkan') {
+      return <span className="badge badge-danger">{status}</span>;
+    }
+    if (s === 'menunggu') {
+      return <span className="badge badge-warning">{status}</span>;
+    }
     return <span className="badge badge-info">{status}</span>;
   };
 
@@ -94,29 +78,41 @@ export default function Dashboard() {
     <div className="dashboard-container">
       {/* BANNER UTAMA */}
       <div className="dashboard-banner">
-        <div>
-          <h1>Halo, {storedUser.nama_lengkap || 'Admin Pustakawan'}</h1>
-          <p>Ringkasan sirkulasi koleksi buku, keanggotaan, dan reservasi ruang perpustakaan hari ini.</p>
+        <div className="dashboard-banner-copy">
+          <span className="dashboard-eyebrow">Pusat Kendali Digilib</span>
+          <h1>Halo, {storedUser.nama || storedUser.nama_lengkap || 'Admin Pustakawan'}!</h1>
+          <p>
+            Semua detak jantung perpustakaan ada di satu layar—pantau koleksi buku,
+            sapa anggota aktif, hingga atur jadwal ruang diskusi tanpa ribet.
+          </p>
         </div>
+
         <div className="banner-actions">
           <button
             type="button"
             className="btn btn-banner-light"
-            onClick={() => navigate('/admin/peminjaman')}
+            onClick={() => navigate('/admin/pinjam')}
           >
             <span className="material-symbols-outlined">add_circle</span>
-            Catat Peminjaman
+            Kelola Peminjaman
           </button>
           <button
             type="button"
-            className="btn btn-secondary"
+            className="btn btn-banner-secondary"
             onClick={() => navigate('/admin/buku')}
           >
             <span className="material-symbols-outlined">menu_book</span>
-            Tambah Buku
+            Tambah Koleksi
           </button>
         </div>
       </div>
+
+      {errorMsg && (
+        <div className="dashboard-alert-error">
+          <span className="material-symbols-outlined">error</span>
+          <span>{errorMsg}</span>
+        </div>
+      )}
 
       {/* 4 KARTU STATISTIK */}
       <div className="stats-grid">
@@ -126,7 +122,10 @@ export default function Dashboard() {
           </div>
           <div className="stat-info">
             <span className="stat-label">Total Koleksi Buku</span>
-            <span className="stat-value">{stats.totalBuku.toLocaleString('id-ID')}</span>
+            <span className="stat-value">
+              {loading ? '...' : stats.totalBuku.toLocaleString('id-ID')}
+            </span>
+            <span className="stat-caption">Eksemplar siap dibaca</span>
           </div>
         </div>
 
@@ -135,8 +134,11 @@ export default function Dashboard() {
             <span className="material-symbols-outlined">group</span>
           </div>
           <div className="stat-info">
-            <span className="stat-label">Total Anggota Aktif</span>
-            <span className="stat-value">{stats.totalAnggota.toLocaleString('id-ID')}</span>
+            <span className="stat-label">Sobat Baca Aktif</span>
+            <span className="stat-value">
+              {loading ? '...' : stats.totalAnggota.toLocaleString('id-ID')}
+            </span>
+            <span className="stat-caption">Anggota terdaftar</span>
           </div>
         </div>
 
@@ -145,8 +147,11 @@ export default function Dashboard() {
             <span className="material-symbols-outlined">swap_horiz</span>
           </div>
           <div className="stat-info">
-            <span className="stat-label">Buku Dipinjam</span>
-            <span className="stat-value">{stats.sedangDipinjam}</span>
+            <span className="stat-label">Sedang Dipinjam</span>
+            <span className="stat-value">
+              {loading ? '...' : stats.sedangDipinjam.toLocaleString('id-ID')}
+            </span>
+            <span className="stat-caption">Transaksi berjalan</span>
           </div>
         </div>
 
@@ -157,8 +162,9 @@ export default function Dashboard() {
           <div className="stat-info">
             <span className="stat-label">Denda Belum Lunas</span>
             <span className="stat-value">
-              Rp {stats.totalDendaBelumLunas.toLocaleString('id-ID')}
+              {loading ? '...' : `Rp ${stats.totalDendaBelumLunas.toLocaleString('id-ID')}`}
             </span>
+            <span className="stat-caption">Menunggu penyelesaian</span>
           </div>
         </div>
       </div>
@@ -167,11 +173,14 @@ export default function Dashboard() {
       <div className="dashboard-main-grid">
         <div className="card">
           <div className="card-header">
-            <h3 className="card-title">Sirkulasi Peminjaman Terbaru</h3>
+            <div>
+              <h3 className="card-title">Sirkulasi Peminjaman Terbaru</h3>
+              <p className="card-subtitle">Jejak buku yang baru saja keluar-masuk rak perpustakaan</p>
+            </div>
             <button
               type="button"
               className="btn btn-outline"
-              onClick={() => navigate('/admin/peminjaman')}
+              onClick={() => navigate('/admin/pinjam')}
             >
               Lihat Semua
             </button>
@@ -189,15 +198,29 @@ export default function Dashboard() {
                 </tr>
               </thead>
               <tbody>
-                {recentLoans.map((loan) => (
-                  <tr key={loan.id}>
-                    <td><strong>{loan.id}</strong></td>
-                    <td>{loan.nama_anggota}</td>
-                    <td>{loan.judul_buku}</td>
-                    <td>{loan.tgl_kembali}</td>
-                    <td>{renderStatusBadge(loan.status)}</td>
+                {loading ? (
+                  <tr>
+                    <td colSpan="5" className="table-empty-cell">
+                      Memuat data sirkulasi...
+                    </td>
                   </tr>
-                ))}
+                ) : recentLoans.length === 0 ? (
+                  <tr>
+                    <td colSpan="5" className="table-empty-cell">
+                      Rak masih tenang—belum ada transaksi peminjaman terbaru.
+                    </td>
+                  </tr>
+                ) : (
+                  recentLoans.map((loan) => (
+                    <tr key={loan.id}>
+                      <td><strong>{loan.id}</strong></td>
+                      <td>{loan.nama_anggota}</td>
+                      <td>{loan.judul_buku}</td>
+                      <td>{loan.tgl_kembali}</td>
+                      <td>{renderStatusBadge(loan.status)}</td>
+                    </tr>
+                  ))
+                )}
               </tbody>
             </table>
           </div>
@@ -205,7 +228,10 @@ export default function Dashboard() {
 
         <div className="card">
           <div className="card-header">
-            <h3 className="card-title">Ruangan Hari Ini</h3>
+            <div>
+              <h3 className="card-title">Reservasi Ruangan Aktif</h3>
+              <p className="card-subtitle">Siapa saja yang sedang atau akan memakai ruang diskusi</p>
+            </div>
             <button
               type="button"
               className="btn btn-outline"
@@ -216,24 +242,40 @@ export default function Dashboard() {
           </div>
 
           <div className="room-list">
-            {roomBookings.map((room) => (
-              <div key={room.id} className="room-item">
-                <div className="room-item-top">
-                  <span className="room-name">{room.nama_ruang}</span>
-                  <span className={`badge ${room.status === 'Digunakan' ? 'badge-warning' : 'badge-info'}`}>
-                    {room.status}
-                  </span>
+            {loading ? (
+              <p className="room-empty-text">Memuat jadwal ruangan...</p>
+            ) : roomBookings.length === 0 ? (
+              <p className="room-empty-text">
+                Semua ruang diskusi masih lengang mulai hari ini.
+              </p>
+            ) : (
+              roomBookings.map((room) => (
+                <div key={room.id} className="room-item">
+                  <div className="room-item-top">
+                    <span className="room-name">{room.nama_ruang}</span>
+                    <span
+                      className={`badge ${
+                        room.status === 'Disetujui' ? 'badge-success' : 'badge-warning'
+                      }`}
+                    >
+                      {room.status}
+                    </span>
+                  </div>
+                  <div className="room-meta">
+                    <span className="material-symbols-outlined room-meta-icon">
+                      person
+                    </span>
+                    <span>{room.peminjam}</span>
+                  </div>
+                  <div className="room-meta">
+                    <span className="material-symbols-outlined room-meta-icon">
+                      schedule
+                    </span>
+                    <span>{room.waktu}</span>
+                  </div>
                 </div>
-                <div className="room-meta">
-                  <span className="material-symbols-outlined" style={{ fontSize: '15px' }}>person</span>
-                  {room.peminjam}
-                </div>
-                <div className="room-meta">
-                  <span className="material-symbols-outlined" style={{ fontSize: '15px' }}>schedule</span>
-                  {room.waktu}
-                </div>
-              </div>
-            ))}
+              ))
+            )}
           </div>
         </div>
       </div>
