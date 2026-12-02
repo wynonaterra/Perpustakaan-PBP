@@ -14,13 +14,13 @@ function RoomCatalog() {
   const [selectedRoomId, setSelectedRoomId] = useState(null);
   const [successMessage, setSuccessMessage] = useState("");
 
+  // Mengambil daftar ruangan
   const fetchRooms = async () => {
     try {
       setLoading(true);
       setError("");
 
       const response = await roomBookingApi.get("/rooms");
-
       const roomData = response.data?.data;
 
       setRooms(Array.isArray(roomData) ? roomData : []);
@@ -40,6 +40,7 @@ function RoomCatalog() {
     fetchRooms();
   }, []);
 
+  // Filter pencarian dan status ruangan
   const filteredRooms = useMemo(() => {
     return rooms.filter((room) => {
       const keyword = search.toLowerCase();
@@ -58,19 +59,41 @@ function RoomCatalog() {
     });
   }, [rooms, search, statusFilter]);
 
-  const handleBookingSuccess = async () => {
-    setSelectedRoomId(null);
-    setSuccessMessage("Pengajuan peminjaman berhasil dikirim.");
+  // Mengirim pengajuan peminjaman ke backend
+  const handleBookingSuccess = async (dataReservasi) => {
+    try {
+      const response = await roomBookingApi.post(
+        "/room-bookings",
+        dataReservasi
+      );
 
-    await fetchRooms();
+      console.log("Pengajuan berhasil:", response.data);
+
+      setSelectedRoomId(null);
+      setSuccessMessage("Pengajuan peminjaman berhasil dikirim.");
+
+      await fetchRooms();
+
+    } catch (error) {
+      console.error(
+        "Gagal mengajukan peminjaman:",
+        error.response?.data || error
+      );
+
+      throw error;
+    }
   };
 
   return (
     <div className="room-catalog-page">
       <div className="catalog-header">
         <div>
-          <span className="catalog-eyebrow">LAYANAN PERPUSTAKAAN</span>
+          <span className="catalog-eyebrow">
+            LAYANAN PERPUSTAKAAN
+          </span>
+
           <h1>Booking Ruangan</h1>
+
           <p>
             Temukan ruangan yang sesuai dengan kebutuhanmu
             dan ajukan peminjaman dengan mudah.
@@ -80,8 +103,10 @@ function RoomCatalog() {
 
       <div className="catalog-information">
         <div className="catalog-information-icon">i</div>
+
         <div>
           <strong>Informasi Peminjaman</strong>
+
           <p>
             Pilih ruangan yang tersedia, kemudian lengkapi
             formulir pengajuan peminjaman. Pengajuan akan
@@ -93,6 +118,7 @@ function RoomCatalog() {
       <div className="catalog-toolbar">
         <div className="catalog-search">
           <span>⌕</span>
+
           <input
             type="text"
             placeholder="Cari nama, lokasi, atau fasilitas ruangan..."
@@ -115,6 +141,7 @@ function RoomCatalog() {
       <div className="catalog-section-heading">
         <div>
           <h2>Daftar Ruangan</h2>
+
           <p>
             {filteredRooms.length} ruangan ditemukan
           </p>
@@ -124,6 +151,7 @@ function RoomCatalog() {
       {successMessage && (
         <div className="catalog-success">
           {successMessage}
+
           <button
             type="button"
             onClick={() => setSuccessMessage("")}
@@ -136,7 +164,11 @@ function RoomCatalog() {
       {error && (
         <div className="catalog-error">
           {error}
-          <button type="button" onClick={fetchRooms}>
+
+          <button
+            type="button"
+            onClick={fetchRooms}
+          >
             Coba Lagi
           </button>
         </div>

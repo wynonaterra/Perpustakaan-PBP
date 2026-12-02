@@ -627,3 +627,33 @@
     flex-direction: column;
   }
 }
+
+/* HEADER KOTAK HIJAU HALAMAN ANGGOTA */
+
+.catalog-header,
+.booking-history-header {
+  padding: 25px 30px;
+  margin-bottom: 25px;
+  border-radius: 15px;
+  background: linear-gradient(
+    120deg,
+    var(--color-olive-dark),
+    var(--color-olive)
+  );
+  box-shadow: 0 5px 15px rgba(82, 97, 65, 0.15);
+}
+
+.catalog-eyebrow,
+.booking-history-eyebrow {
+  color: #e4eadc;
+}
+
+.catalog-header h1,
+.booking-history-header h1 {
+  color: #ffffff;
+}
+
+.catalog-header p,
+.booking-history-header p {
+  color: rgba(255, 255, 255, 0.85);
+}

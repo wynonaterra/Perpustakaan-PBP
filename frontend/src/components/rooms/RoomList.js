@@ -1,4 +1,3 @@
-
 import React from "react";
 
 const IMAGE_URL = "http://localhost:5000";
