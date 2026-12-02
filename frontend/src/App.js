@@ -80,9 +80,9 @@ function App() {
             <Route path="/admin/buku" element={<ManajemenBuku />} />
             <Route path="/admin/pinjam" element={<PinjamSelect />} />
             <Route path="/admin/pinjam/:id" element={<PinjamDetail />} />
-            <Route path="/admin/pengembalian" element={<KembaliSelect />} />
-            <Route path="/admin/pengembalian/create/:id" element={<KembaliCreate />} />
-            <Route path="/admin/pengembalian/detail/:id" element={<KembaliDetail />} />
+            <Route path="/admin/kembali" element={<KembaliSelect />} />
+            <Route path="/admin/kembali/create/:id" element={<KembaliCreate />} />
+            <Route path="/admin/kembali/detail/:id" element={<KembaliDetail />} />
             <Route path="/admin/ruangan" element={<RoomManagement />} />
             <Route path="/admin/booking-ruang" element={<RoomBooking />} />
             <Route path="/admin/akun" element={<ManajemenAkun />} />
@@ -98,7 +98,7 @@ function App() {
             <Route path="/pinjaman" element={<PinjamSelect />} />
             <Route path="/pinjaman/tambah" element={<PinjamInsert />} />
             <Route path="/pinjaman/:id" element={<PinjamDetail />} />
-            <Route path="/pengembalian/detail/:id" element={<KembaliDetail />} />
+            <Route path="/kembali/detail/:id" element={<KembaliDetail />} />
             <Route path="/ruangan" element={<RoomBooking />} />
             <Route path="/booking" element={<BookingList />} />
             <Route path="/profil" element={<Profil />} />
