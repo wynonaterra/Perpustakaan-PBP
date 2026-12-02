@@ -7,7 +7,7 @@ const ADMIN_MENUS = [
   ]},
   { section: 'Master Data', items: [
     { label: 'Kelola Buku', path: '/admin/buku', icon: 'menu_book' },
-    { label: 'Data Anggota', path: '/admin/anggota', icon: 'group' },
+    { label: 'Data Pengguna', path: '/admin/akun', icon: 'group' },
     { label: 'Kelola Ruangan', path: '/admin/ruangan', icon: 'meeting_room' },
   ]},
   { section: 'Sirkulasi & Layanan', items: [
@@ -37,25 +37,46 @@ export default function MainLayout() {
   // Ambil data user dari localStorage
   const storedUser = JSON.parse(localStorage.getItem('user') || '{}');
   const role = storedUser.peran || storedUser.role || 'anggota'; // 'admin' atau 'anggota'
-  const namaLengkap = storedUser.nama || storedUser.nama_lengkap || (role === 'admin' ? 'Administrator' : 'Anggota Perpus');
+  const namaLengkap =
+    storedUser.nama ||
+    storedUser.nama_lengkap ||
+    (role === 'admin' ? 'Administrator' : 'Anggota Perpus');
   const nomorAnggota = storedUser.nomor_anggota;
+  const fotoProfil = storedUser.foto_profil;
+
+  // Base URL server backend jika foto disimpan
+const SERVER_URL = (process.env.REACT_APP_API_URL || 'http://localhost:5000/api').replace(/\/api$/, '');
+  const avatarSrc = fotoProfil
+    ? fotoProfil.startsWith('http')
+      ? fotoProfil
+      : `${SERVER_URL}${fotoProfil.startsWith('/') ? '' : '/'}${fotoProfil}`
+    : null;
 
   const menuGroups = role === 'admin' ? ADMIN_MENUS : ANGGOTA_MENUS;
 
   // Cari judul halaman aktif berdasarkan URL saat ini
   const allItems = menuGroups.flatMap((g) => g.items);
   const currentMenu = allItems.find((item) => location.pathname.startsWith(item.path));
-  const pageTitle = currentMenu ? currentMenu.label : 'Perpustakaan Digital';
+
+  const pageTitle =
+    location.pathname === '/admin/profil'
+      ? 'Profil Admin'
+      : location.pathname === '/profil'
+      ? 'Profil Saya'
+      : currentMenu
+      ? currentMenu.label
+      : 'Perpustakaan Digital';
 
   const handleLogout = () => {
     localStorage.removeItem('token');
     localStorage.removeItem('user');
-    navigate('/login');
+    navigate('/login', { replace: true });
   };
 
-  // Inisial nama untuk avatar
+  // Inisial nama untuk avatar default ala Google
   const initials = namaLengkap
-    .split(' ')
+    .trim()
+    .split(/\s+/)
     .slice(0, 2)
     .map((n) => n[0])
     .join('')
@@ -71,7 +92,7 @@ export default function MainLayout() {
               <span className="material-symbols-outlined">local_library</span>
             </div>
             <div>
-              <div className="sidebar-brand-title">Digilib</div>
+              <div className="sidebar-brand-title">DigiLib</div>
               <div className="sidebar-brand-sub">
                 {role === 'admin' ? 'Panel Pustakawan' : 'Portal Anggota'}
               </div>
@@ -115,12 +136,24 @@ export default function MainLayout() {
           </div>
 
           <div className="navbar-right">
-            {role === 'anggota' && nomorAnggota && (
-              <span className="badge badge-info">{nomorAnggota}</span>
-            )}
 
-            <div className="user-pill">
-              <div className="user-avatar">{initials}</div>
+            <div
+              className="user-pill"
+              style={{ cursor: 'pointer' }}
+              onClick={() => navigate(role === 'admin' ? '/admin/profil' : '/profil')}
+              title="Buka Halaman Profil"
+            >
+              <div className="user-avatar" style={{ overflow: 'hidden' }}>
+                {avatarSrc ? (
+                  <img
+                    src={avatarSrc}
+                    alt={namaLengkap}
+                    style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+                  />
+                ) : (
+                  initials
+                )}
+              </div>
               <div className="user-meta">
                 <span className="user-name">{namaLengkap}</span>
                 <span className="user-role">{role}</span>
