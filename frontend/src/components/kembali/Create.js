@@ -15,7 +15,7 @@ const KONDISI_OPTIONS = [
 
 const LABEL_KONDISI = {
     baik: 'Baik / Normal',
-    rusak_ringan: 'Rusak Ringan',
+    rusak_ringan: 'Rusak Ringan ',
     rusak_berat: 'Rusak Berat',
     hilang: 'Hilang',
 };
@@ -46,7 +46,7 @@ const Create = () => {
     const navigate = useNavigate();
     const user = getCurrentUser();
     const isAdmin = String(user?.peran || user?.role || '').toLowerCase() === 'admin';
-    const backPath = '/admin/pengembalian';
+    const backPath = '/admin/kembali';
 
     const [preview, setPreview] = useState(null);
     const [kondisiBuku, setKondisiBuku] = useState('baik');
@@ -76,7 +76,7 @@ const Create = () => {
 
     useEffect(() => {
         if (!isAdmin) {
-            navigate('/pengembalian');
+            navigate('/kembali');
             return;
         }
         if (id) {

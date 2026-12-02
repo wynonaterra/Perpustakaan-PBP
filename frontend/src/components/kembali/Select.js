@@ -240,6 +240,8 @@ const Select = () => {
                                             onClick={() =>
                                                 navigate(
                                                     isAdmin
+                                                        ? `/admin/pengembalian/detail/${row.id_pengembalian}`
+                                                        : `/pengembalian/detail/${row.id_pengembalian}`
                                                         ? `/admin/kembali/detail/${row.id_pengembalian}`
                                                         : `/kembali/detail/${row.id_pengembalian}`
                                                 )

@@ -285,7 +285,7 @@ const createUserByAdmin = async ({ nama, email, hashedPassword, no_telepon, alam
 
 // Admin hanya boleh mengubah status akun ('aktif' / 'nonaktif')
 const updateUserStatusByAdmin = async (id_pengguna, status) => {
-  const statusFinal = status === 'nonaktif' ? 'nonaktif' : 'aktif';
+  const statusFinal = status === 'nonaktif' ? 'nonaktif' : 'aktif ';
   const result = await pool.query(
     `UPDATE public.pengguna
      SET status = $1

@@ -4,19 +4,22 @@ import FormAkun from './FormAkun';
 import '../../css/Profil.css';
 import '../../css/ManajemenAkun.css';
 
-const API_URL = process.env.REACT_APP_API_URL || 'http://localhost:5001/api';
+const API_URL = process.env.REACT_APP_API_URL || 'http://localhost:5000/api';
 const SERVER_URL = API_URL.replace(/\/api$/, '');
 const ROWS_PER_PAGE = 10;
 
 export default function ManajemenAkun() {
   const token = localStorage.getItem('token');
-  const currentUser = JSON.parse(localStorage.getItem('user') || '{}');
+  const [currentUser, setCurrentUser] = useState(() =>
+    JSON.parse(localStorage.getItem('user') || '{}')
+  );
   const currentAdminId = Number(currentUser.id_pengguna || currentUser.id);
 
   const [users, setUsers] = useState([]);
   const [loading, setLoading] = useState(true);
   const [errorMsg, setErrorMsg] = useState('');
   const [toastMsg, setToastMsg] = useState('');
+  const [brokenImages, setBrokenImages] = useState({});
 
   // Tab Peran ('anggota' | 'admin')
   const [activeTab, setActiveTab] = useState('anggota');
@@ -47,6 +50,7 @@ export default function ManajemenAkun() {
       const json = await res.json();
       if (!res.ok) throw new Error(json.message || 'Gagal memuat daftar pengguna.');
       setUsers(json.data || []);
+      setBrokenImages({});
     } catch (err) {
       setErrorMsg(err.message);
     } finally {
@@ -56,6 +60,18 @@ export default function ManajemenAkun() {
 
   useEffect(() => {
     fetchUsers();
+
+    const syncUserAndFetch = () => {
+      setCurrentUser(JSON.parse(localStorage.getItem('user') || '{}'));
+      fetchUsers();
+    };
+
+    window.addEventListener('focus', syncUserAndFetch);
+    window.addEventListener('storage', syncUserAndFetch);
+    return () => {
+      window.removeEventListener('focus', syncUserAndFetch);
+      window.removeEventListener('storage', syncUserAndFetch);
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -112,11 +128,15 @@ export default function ManajemenAkun() {
     mainPage * ROWS_PER_PAGE
   );
 
-  const getAvatarUrl = (foto) => {
+  const getAvatarUrl = (userObj) => {
+    const isSelf = Number(userObj.id_pengguna) === currentAdminId;
+    const foto = (isSelf && currentUser?.foto_profil) || userObj.foto_profil;
+
     if (!foto) return null;
-    return foto.startsWith('http')
+    const baseUrl = foto.startsWith('http')
       ? foto
       : `${SERVER_URL}${foto.startsWith('/') ? '' : '/'}${foto}`;
+    return `${baseUrl}?t=${encodeURIComponent(foto)}`;
   };
 
   const getInitials = (nama) =>
@@ -136,7 +156,8 @@ export default function ManajemenAkun() {
           <div>
             <h1>Manajemen Data Pengguna</h1>
             <p>
-              Kelola data akun pengguna perpustakaan (anggota sivitas &amp; staf administrator) sesuai database Digilib.
+              Kelola data akun pengguna perpustakaan (anggota sivitas &amp; staf administrator)
+              sesuai database Digilib.
             </p>
           </div>
 
@@ -289,7 +310,8 @@ export default function ManajemenAkun() {
                   </tr>
                 ) : (
                   paginatedUsers.map((u) => {
-                    const avatar = getAvatarUrl(u.foto_profil);
+                    const avatar = getAvatarUrl(u);
+                    const isImageBroken = Boolean(brokenImages[u.id_pengguna]);
                     const jumlahPinjam = Number(u.buku_dipinjam || 0);
                     const jumlahTelat = Number(u.jumlah_terlambat || 0);
                     const hariTelat = Number(u.hari_terlambat_maks || 0);
@@ -301,11 +323,17 @@ export default function ManajemenAkun() {
                         {/* 1. PROFIL ANGGOTA */}
                         <td>
                           <div className="akun-member-cell">
-                            {avatar ? (
+                            {avatar && !isImageBroken ? (
                               <img
                                 src={avatar}
                                 alt={u.nama}
                                 className="akun-member-avatar"
+                                onError={() =>
+                                  setBrokenImages((prev) => ({
+                                    ...prev,
+                                    [u.id_pengguna]: true,
+                                  }))
+                                }
                               />
                             ) : (
                               <div className="akun-member-initials">

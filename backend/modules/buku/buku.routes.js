@@ -29,9 +29,10 @@ const upload = multer({
   },
 });
 
-// Route kategori ditaruh di atas /:id agar tidak terbaca sebagai parameter :id
+// Route kategori & eksemplar ditaruh di atas /:id agar tidak terbaca sebagai parameter :id
 router.get('/kategori', bukuController.getAllKategori);
 router.post('/kategori', bukuController.createKategori);
+router.put('/eksemplar/:id_eksemplar', bukuController.updateEksemplar);
 
 // CRUD Buku (mendukung JSON URL maupun multipart/form-data upload file)
 router.get('/', bukuController.getAllBuku);

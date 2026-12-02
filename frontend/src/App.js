@@ -1,16 +1,19 @@
 
 import { BrowserRouter, Routes, Route, Navigate, Outlet } from 'react-router-dom';
-
 import MainLayout from './MainLayout';
 
 // Auth
 import Login from './components/auth/Login';
 import Register from './components/auth/Register';
 
-// Dashboard dan katalog buku
+// Dashboard dan katalog
 import Dashboard from './components/dashboard/Dashboard';
 import Katalog from './components/katalog/Katalog';
-import Buku from './components/buku/ManajemenBuku';
+
+// Manajemen buku dan akun
+import ManajemenBuku from './components/buku/ManajemenBuku';
+import ManajemenAkun from './components/pengguna/ManajemenAkun';
+import Profil from './components/profil/Profil';
 
 // Peminjaman buku
 import PinjamSelect from './components/pinjam/Select';
@@ -22,15 +25,11 @@ import KembaliCreate from './components/kembali/Create';
 import KembaliDetail from './components/kembali/Detail';
 import KembaliSelect from './components/kembali/Select';
 
-// Booking dan ruangan
+// Manajemen ruangan dan booking
+import RoomManagement from './components/rooms/RoomManagement';
 import RoomBooking from './components/room-bookings/RoomBooking';
 import BookingHistory from './components/room-bookings/BookingHistory';
-import RoomManagement from './components/rooms/RoomManagement';
 import RoomCatalog from './components/rooms/RoomCatalog';
-
-// Profil dan manajemen akun
-import Profil from './components/profil/Profil';
-import ManajemenAkun from './components/pengguna/ManajemenAkun';
 
 // Penjaga halaman berdasarkan login dan role
 function ProtectedRoute({ allowedRole }) {
@@ -41,7 +40,7 @@ function ProtectedRoute({ allowedRole }) {
     return <Navigate to="/login" replace />;
   }
 
-  const userRole = user.peran || user.role;
+  const userRole = String(user.peran || user.role || '').toLowerCase();
 
   if (allowedRole && userRole !== allowedRole) {
     return (
@@ -61,7 +60,7 @@ function PublicRoute() {
   const user = JSON.parse(localStorage.getItem('user') || 'null');
 
   if (token && user) {
-    const userRole = user.peran || user.role;
+    const userRole = String(user.peran || user.role || '').toLowerCase();
 
     return (
       <Navigate
@@ -91,7 +90,7 @@ function App() {
             <Route path="/admin/dashboard" element={<Dashboard />} />
 
             {/* Manajemen buku */}
-            <Route path="/admin/buku" element={<Buku />} />
+            <Route path="/admin/buku" element={<ManajemenBuku />} />
 
             {/* Peminjaman buku */}
             <Route path="/admin/pinjam" element={<PinjamSelect />} />
@@ -109,6 +108,10 @@ function App() {
             {/* Profil dan akun */}
             <Route path="/admin/profil" element={<Profil />} />
             <Route path="/admin/akun" element={<ManajemenAkun />} />
+            <Route
+              path="/admin/anggota"
+              element={<Navigate to="/admin/akun" replace />}
+            />
           </Route>
         </Route>
 

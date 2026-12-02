@@ -305,7 +305,7 @@ const updateUserByAdmin = async (req, res, next) => {
 
     const updated = await authModel.updateUserStatusByAdmin(targetId, status);
     if (!updated) {
-      return res.status(404).json({ message: 'Pengguna tidak ditemukan.' });
+      return res.status(404).json({ message: 'Pengguna tidak ditemukan. ' });
     }
 
     res.json({
