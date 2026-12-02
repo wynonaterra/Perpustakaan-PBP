@@ -154,7 +154,7 @@ const Select = () => {
                                                 type="button"
                                                 className="btn btn-primary"
                                                 onClick={() =>
-                                                    navigate(`/admin/pengembalian/create/${item.id_detail_peminjaman}`)
+                                                    navigate(`/admin/kembali/create/${item.id_detail_peminjaman}`)
                                                 }
                                             >
                                                 ✓ Proses Pengembalian Buku
@@ -240,8 +240,8 @@ const Select = () => {
                                             onClick={() =>
                                                 navigate(
                                                     isAdmin
-                                                        ? `/admin/pengembalian/detail/${row.id_pengembalian}`
-                                                        : `/pengembalian/detail/${row.id_pengembalian}`
+                                                        ? `/admin/kembali/detail/${row.id_pengembalian}`
+                                                        : `/kembali/detail/${row.id_pengembalian}`
                                                 )
                                             }
                                         >
