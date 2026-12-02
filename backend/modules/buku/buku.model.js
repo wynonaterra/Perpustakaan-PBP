@@ -40,7 +40,7 @@ const getBukuById = async (id_buku) => {
 
   if (bukuRes.rows.length === 0) return null;
 
-  const eksemplarRes = await pool.query(
+    const eksemplarRes = await pool.query(
     `SELECT id_eksemplar, nomor_urut, status, lokasi_lantai, kode_rak, kondisi_buku, tanggal_masuk
      FROM eksemplar_buku
      WHERE id_buku = $1
@@ -168,7 +168,7 @@ const updateBuku = async (id_buku, data) => {
     );
     let currentUrut = Number(maxUrutRes.rows[0].max_urut);
 
-    for (let i = 0; i < selisihStok; i++) {
+        for (let i = 0; i < selisihStok; i++) {
       currentUrut += 1;
       const idEksemplar = `${updatedBuku.isbn}${currentUrut}`;
       await client.query(
@@ -226,12 +226,34 @@ const createKategori = async ({ nama_kategori, deskripsi }) => {
   return result.rows[0];
 };
 
+// Update 1 eksemplar buku (lokasi_lantai, kode_rak, kondisi_buku, status)
+const updateEksemplar = async (id_eksemplar, data) => {
+  const result = await pool.query(
+    `UPDATE eksemplar_buku
+     SET lokasi_lantai = COALESCE($1, lokasi_lantai),
+         kode_rak = COALESCE($2, kode_rak),
+         kondisi_buku = COALESCE($3, kondisi_buku),
+         status = COALESCE($4, status)
+     WHERE id_eksemplar = $5
+     RETURNING *`,
+    [
+      data.lokasi_lantai !== undefined ? data.lokasi_lantai : null,
+      data.kode_rak !== undefined ? data.kode_rak : null,
+      data.kondisi_buku !== undefined ? data.kondisi_buku : null,
+      data.status !== undefined ? data.status : null,
+      id_eksemplar,
+    ]
+  );
+  return result.rows[0] || null;
+};
+
 module.exports = {
   getAllBuku,
   getBukuById,
   createBuku,
   updateBuku,
   deleteBuku,
+  updateEksemplar,
   getAllKategori,
   createKategori,
 };

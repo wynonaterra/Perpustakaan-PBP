@@ -16,7 +16,7 @@ const bukuService = {
 
   getBukuById: (id) => api.get(`/admin/buku/${id}`),
 
-  createBuku: (data) => {
+      createBuku: (data) => {
     if (data instanceof FormData) {
       return api.post('/admin/buku', data, {
         headers: { 'Content-Type': undefined },
@@ -35,6 +35,9 @@ const bukuService = {
   },
 
   deleteBuku: (id) => api.delete(`/admin/buku/${id}`),
+
+  updateEksemplar: (idEksemplar, data) =>
+    api.put(`/admin/buku/eksemplar/${encodeURIComponent(idEksemplar)}`, data),
 
   getAllKategori: () => api.get('/admin/buku/kategori'),
 

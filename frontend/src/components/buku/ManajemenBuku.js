@@ -3,6 +3,7 @@ import bukuService, { resolveCoverUrl } from '../../services/bukuService';
 import BukuDetail from './BukuDetail';
 import BukuFormModal from './BukuFormModal';
 import TambahEksemplarModal from './TambahEksemplarModal';
+import EditEksemplarModal from './EditEksemplarModal';
 import '../../css/ManajemenBuku.css';
 
 export default function ManajemenBuku() {
@@ -28,9 +29,10 @@ export default function ManajemenBuku() {
   const [editingBook, setEditingBook] = useState(null);
   const [submittingBook, setSubmittingBook] = useState(false);
 
-  // Modal Tambah Eksemplar (Gambar 3)
+  // Modal Tambah Eksemplar (Gambar 3) & Edit Eksemplar
   const [showEksemplarModal, setShowEksemplarModal] = useState(false);
   const [submittingEksemplar, setSubmittingEksemplar] = useState(false);
+  const [editingEksemplar, setEditingEksemplar] = useState(null);
 
   // Modal Tambah Kategori
   const [showKategoriModal, setShowKategoriModal] = useState(false);
@@ -168,6 +170,27 @@ export default function ManajemenBuku() {
     }
   };
 
+  // Simpan Edit Eksemplar
+  const handleSubmitEditEksemplar = async (idEksemplar, payload) => {
+    setSubmittingEksemplar(true);
+    try {
+      const res = await bukuService.updateEksemplar(idEksemplar, payload);
+      setNotif({
+        type: 'success',
+        text: res.data?.message || 'Data eksemplar berhasil diperbarui.',
+      });
+      setEditingEksemplar(null);
+      if (detailBook) await handleOpenDetail(detailBook.id_buku);
+    } catch (err) {
+      setNotif({
+        type: 'error',
+        text: err.response?.data?.message || 'Gagal memperbarui eksemplar.',
+      });
+    } finally {
+      setSubmittingEksemplar(false);
+    }
+  };
+
   // Simpan Kategori Baru
   const handleSubmitKategori = async (e) => {
     e.preventDefault();
@@ -228,6 +251,7 @@ export default function ManajemenBuku() {
             setShowBookModal(true);
           }}
           onOpenAddEksemplar={() => setShowEksemplarModal(true)}
+          onEditEksemplar={(eks) => setEditingEksemplar(eks)}
         />
       ) : (
         <>
@@ -546,6 +570,17 @@ export default function ManajemenBuku() {
           submitting={submittingEksemplar}
           onClose={() => setShowEksemplarModal(false)}
           onSubmit={handleSubmitEksemplar}
+        />
+      )}
+
+      {/* MODAL EDIT EKSEMPLAR */}
+      {editingEksemplar && detailBook && (
+        <EditEksemplarModal
+          eksemplar={editingEksemplar}
+          bookTitle={detailBook.judul}
+          submitting={submittingEksemplar}
+          onClose={() => setEditingEksemplar(null)}
+          onSubmit={handleSubmitEditEksemplar}
         />
       )}
 
