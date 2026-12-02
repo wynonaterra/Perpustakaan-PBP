@@ -275,35 +275,23 @@ const createPengembalian = async ({
 
         // 5. Update status eksemplar & stok_tersedia buku
         if (kondisiBuku === "baik" || kondisiBuku === "rusak_ringan") {
-            const labelKondisiEks =
-                kondisiBuku === "rusak_ringan" ? "Rusak Ringan" : "Baik / Normal";
-
             await client.query(
-                `UPDATE eksemplar_buku
-                 SET status = 'tersedia', kondisi_buku = $1
-                 WHERE id_eksemplar = $2`,
-                [labelKondisiEks, detail.id_eksemplar]
+                `UPDATE eksemplar_buku SET status = 'tersedia' WHERE id_eksemplar = $1`,
+                [detail.id_eksemplar]
             );
 
             await client.query(
                 `
-                    UPDATE buku
-                    SET stok_tersedia = LEAST(stok_total, stok_tersedia + 1)
-                    WHERE id_buku = $1
+                UPDATE buku
+                SET stok_tersedia = LEAST(stok_total, stok_tersedia + 1)
+                WHERE id_buku = $1
                 `,
                 [detail.id_buku]
             );
         } else {
-            const statusEksemplarBaru =
-                kondisiBuku === "rusak_berat" ? "rusak" : "hilang";
-            const labelKondisiEks =
-                kondisiBuku === "rusak_berat" ? "Rusak Berat" : "Hilang";
-
             await client.query(
-                `UPDATE eksemplar_buku
-                 SET status = $1, kondisi_buku = $2
-                 WHERE id_eksemplar = $3`,
-                [statusEksemplarBaru, labelKondisiEks, detail.id_eksemplar]
+                `UPDATE eksemplar_buku SET status = $1 WHERE id_eksemplar = $2`,
+                [kondisiBuku, detail.id_eksemplar]
             );
         }
 

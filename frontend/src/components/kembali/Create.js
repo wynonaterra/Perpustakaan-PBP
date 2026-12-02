@@ -46,7 +46,7 @@ const Create = () => {
     const navigate = useNavigate();
     const user = getCurrentUser();
     const isAdmin = String(user?.peran || user?.role || '').toLowerCase() === 'admin';
-    const backPath = '/admin/kembali';
+    const backPath = '/admin/pengembalian';
 
     const [preview, setPreview] = useState(null);
     const [kondisiBuku, setKondisiBuku] = useState('baik');
@@ -76,7 +76,7 @@ const Create = () => {
 
     useEffect(() => {
         if (!isAdmin) {
-            navigate('/kembali');
+            navigate('/pengembalian');
             return;
         }
         if (id) {

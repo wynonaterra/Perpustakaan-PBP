@@ -17,7 +17,7 @@ const Select = () => {
 
   const user = getCurrentUser();
   const isAdmin = user?.peran === 'admin';
-  const basePath = isAdmin ? '/admin/pinjam' : '/pinjaman-saya';
+  const basePath = isAdmin ? '/admin/pinjam' : '/pinjaman';
   const navigate = useNavigate();
 
   const fetchPeminjaman = async () => {
@@ -78,7 +78,6 @@ const Select = () => {
 
     const map = {
       menunggu: { label: 'Menunggu', bg: '#FDF6EC', color: '#9A6726' },
-      disetujui: { label: 'Disetujui', bg: '#EDF4FA', color: '#3B6E9C' },
       siap_diambil: { label: 'Siap Diambil', bg: '#EDF4FA', color: '#3B6E9C' },
       dipinjam: { label: 'Dipinjam', bg: '#EBF5EE', color: '#2F6F44' },
       selesai: { label: 'Selesai', bg: '#EBF5EE', color: '#2F6F44' },
@@ -94,7 +93,7 @@ const Select = () => {
     const overdueDays = getOverdueDays(item);
 
     if (activeTab === 'menunggu' && item.status !== 'menunggu') return false;
-    if (activeTab === 'proses' && !['disetujui', 'siap_diambil'].includes(item.status)) return false;
+    if (activeTab === 'proses' && item.status !== 'siap_diambil') return false;
     if (activeTab === 'dipinjam' && (item.status !== 'dipinjam' || overdueDays > 0)) return false;
     if (activeTab === 'terlambat' && overdueDays === 0) return false;
     if (activeTab === 'riwayat' && !['selesai', 'ditolak', 'dibatalkan', 'kedaluwarsa'].includes(item.status)) {
@@ -117,7 +116,7 @@ const Select = () => {
 
   const countAll = peminjamanList.length;
   const countMenunggu = peminjamanList.filter((i) => i.status === 'menunggu').length;
-  const countProses = peminjamanList.filter((i) => ['disetujui', 'siap_diambil'].includes(i.status)).length;
+  const countProses = peminjamanList.filter((i) => i.status === 'siap_diambil').length;
   const countDipinjam = peminjamanList.filter((i) => i.status === 'dipinjam' && getOverdueDays(i) === 0).length;
   const countTerlambat = peminjamanList.filter((i) => getOverdueDays(i) > 0).length;
 
@@ -137,9 +136,8 @@ const Select = () => {
 
   return (
     <div className="pinjam-page">
-      {/* 1. BANNER & TOOLBAR GABUNGAN (2 Baris Terpisah) */}
+      {/* 1. BANNER & TOOLBAR GABUNGAN */}
       <div className="pinjam-toolbar">
-        {/* BARIS ATAS: Judul di Kiri, Tombol di Pojok Kanan */}
         <div className="pinjam-banner-top">
           <div className="pinjam-banner-text">
             <h1>{isAdmin ? 'Manajemen Peminjaman Buku' : 'Pinjaman & Sirkulasi Saya'}</h1>
@@ -174,13 +172,16 @@ const Select = () => {
           </div>
         </div>
 
-        {/* BARIS BAWAH: Search Bar & Tab Filter */}
         <div className="pinjam-banner-bottom">
           <div className="search-box-wrap">
             <span className="material-symbols-outlined search-icon">search</span>
             <input
               type="text"
-              placeholder="Cari No. Transaksi, ID Anggota, Nama, Judul..."
+              placeholder={
+                isAdmin
+                  ? 'Cari No. Transaksi, ID Anggota, Nama, Judul...'
+                  : 'Cari No. Transaksi, Judul Buku, Kode Eksemplar...'
+              }
               value={searchQuery}
               onChange={(e) => {
                 setSearchQuery(e.target.value);
@@ -250,11 +251,11 @@ const Select = () => {
           </p>
         ) : (
           <div className="pinjam-table-wrapper">
-            <table className="pinjam-table">
+            <table className={`pinjam-table ${!isAdmin ? 'user-view' : ''}`}>
               <thead>
                 <tr>
                   <th className="col-trx">NO. TRANSAKSI</th>
-                  <th className="col-user">NAMA USER / PEMINJAM</th>
+                  {isAdmin && <th className="col-user">NAMA USER / PEMINJAM</th>}
                   <th className="col-book">JUDUL BUKU</th>
                   <th className="col-date">TANGGAL PINJAM</th>
                   <th className="col-due">TANGGAL TENGGAT</th>
@@ -268,8 +269,7 @@ const Select = () => {
                   const firstBook = item.daftar_buku?.[0];
                   const extraBooksCount = (item.daftar_buku?.length || 0) - 1;
                   const badge = getStatusBadgeStyle(item.status, overdueDays);
-                  const canCancel =
-                    !isAdmin && ['menunggu', 'disetujui', 'siap_diambil'].includes(item.status);
+                  const canCancel = !isAdmin && ['menunggu', 'siap_diambil'].includes(item.status);
 
                   return (
                     <tr key={item.id_peminjaman}>
@@ -280,28 +280,30 @@ const Select = () => {
                         </div>
                       </td>
 
-                      {/* Kolom 2: Nama User / Peminjam */}
-                      <td className="col-user">
-                        <div className="user-cell">
-                          <div className="avatar-circle">{getInitials(item.nama_anggota)}</div>
-                          <div style={{ minWidth: 0 }}>
-                            <div
-                              style={{
-                                fontWeight: 700,
-                                color: '#3D2E27',
-                                whiteSpace: 'nowrap',
-                                overflow: 'hidden',
-                                textOverflow: 'ellipsis',
-                              }}
-                            >
-                              {item.nama_anggota}
-                            </div>
-                            <div className="trx-sub">
-                              ID: {item.nomor_anggota || `USR-${item.id_pengguna}`}
+                      {/* Kolom 2: Nama User / Peminjam (Khusus Admin) */}
+                      {isAdmin && (
+                        <td className="col-user">
+                          <div className="user-cell">
+                            <div className="avatar-circle">{getInitials(item.nama_anggota)}</div>
+                            <div style={{ minWidth: 0 }}>
+                              <div
+                                style={{
+                                  fontWeight: 700,
+                                  color: '#3D2E27',
+                                  whiteSpace: 'nowrap',
+                                  overflow: 'hidden',
+                                  textOverflow: 'ellipsis',
+                                }}
+                              >
+                                {item.nama_anggota}
+                              </div>
+                              <div className="trx-sub">
+                                ID: {item.nomor_anggota || `USR-${item.id_pengguna}`}
+                              </div>
                             </div>
                           </div>
-                        </div>
-                      </td>
+                        </td>
+                      )}
 
                       {/* Kolom 3: Judul Buku & Kode Eksemplar */}
                       <td className="col-book">
@@ -385,7 +387,7 @@ const Select = () => {
                         </span>
                       </td>
 
-                      {/* Kolom 7: Aksi (Rata Tengah) */}
+                      {/* Kolom 7: Aksi */}
                       <td className="col-aksi">
                         <div
                           style={{
