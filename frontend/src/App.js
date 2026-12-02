@@ -89,8 +89,10 @@ function App() {
           <Route element={<MainLayout />}>
             <Route path="/admin/dashboard" element={<Dashboard />} />
 
-            {/* Manajemen buku */}
+            {/* Manajemen buku dan akun */}
             <Route path="/admin/buku" element={<ManajemenBuku />} />
+            <Route path="/admin/akun" element={<ManajemenAkun />} />
+            <Route path="/admin/anggota" element={<Navigate to="/admin/akun" replace />} />
 
             {/* Peminjaman buku */}
             <Route path="/admin/pinjam" element={<PinjamSelect />} />
@@ -105,13 +107,8 @@ function App() {
             <Route path="/admin/ruangan" element={<RoomManagement />} />
             <Route path="/admin/booking-ruang" element={<RoomBooking />} />
 
-            {/* Profil dan akun */}
+            {/* Profil */}
             <Route path="/admin/profil" element={<Profil />} />
-            <Route path="/admin/akun" element={<ManajemenAkun />} />
-            <Route
-              path="/admin/anggota"
-              element={<Navigate to="/admin/akun" replace />}
-            />
           </Route>
         </Route>
 

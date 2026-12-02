@@ -17,7 +17,7 @@ const Select = () => {
 
   const user = getCurrentUser();
   const isAdmin = user?.peran === 'admin';
-  const basePath = isAdmin ? '/admin/pinjam' : '/pinjaman-saya';
+  const basePath = isAdmin ? '/admin/pinjam' : '/pinjaman';
   const navigate = useNavigate();
 
   const fetchPeminjaman = async () => {
@@ -151,18 +151,10 @@ const Select = () => {
           </div>
 
           <div className="pinjam-banner-actions">
-            <button
-              type="button"
-              className="btn-banner-cream"
-              onClick={() => setIsModalOpen(true)}
-            >
-              <span className="material-symbols-outlined">add_circle</span>
-              <span>{isAdmin ? 'Catat Peminjaman' : 'Ajukan Peminjaman'}</span>
-            </button>
 
             <button
               type="button"
-              className="btn-banner-cream"
+              className="btn-banner-outline"
               onClick={() => {
                 setActiveTab(activeTab === 'riwayat' ? 'semua' : 'riwayat');
                 setCurrentPage(1);
@@ -170,6 +162,14 @@ const Select = () => {
             >
               <span className="material-symbols-outlined">history</span>
               <span>{activeTab === 'riwayat' ? 'Semua Transaksi' : 'Riwayat Aktivitas'}</span>
+            </button>
+            <button
+              type="button"
+              className="btn-banner-cream"
+              onClick={() => setIsModalOpen(true)}
+            >
+              <span className="material-symbols-outlined">add_circle</span>
+              <span>{isAdmin ? 'Catat Peminjaman' : 'Ajukan Peminjaman'}</span>
             </button>
           </div>
         </div>
@@ -250,11 +250,11 @@ const Select = () => {
           </p>
         ) : (
           <div className="pinjam-table-wrapper">
-            <table className="pinjam-table">
+            <table className={`pinjam-table ${!isAdmin ? 'user-view' : ''}`}>
               <thead>
                 <tr>
                   <th className="col-trx">NO. TRANSAKSI</th>
-                  <th className="col-user">NAMA USER / PEMINJAM</th>
+                  {isAdmin && <th className="col-user">NAMA USER / PEMINJAM</th>}
                   <th className="col-book">JUDUL BUKU</th>
                   <th className="col-date">TANGGAL PINJAM</th>
                   <th className="col-due">TANGGAL TENGGAT</th>
@@ -269,7 +269,7 @@ const Select = () => {
                   const extraBooksCount = (item.daftar_buku?.length || 0) - 1;
                   const badge = getStatusBadgeStyle(item.status, overdueDays);
                   const canCancel =
-                    !isAdmin && ['menunggu', 'disetujui', 'siap_diambil'].includes(item.status);
+                    !isAdmin && ['menunggu', 'siap_diambil'].includes(item.status);
 
                   return (
                     <tr key={item.id_peminjaman}>
@@ -280,28 +280,30 @@ const Select = () => {
                         </div>
                       </td>
 
-                      {/* Kolom 2: Nama User / Peminjam */}
-                      <td className="col-user">
-                        <div className="user-cell">
-                          <div className="avatar-circle">{getInitials(item.nama_anggota)}</div>
-                          <div style={{ minWidth: 0 }}>
-                            <div
-                              style={{
-                                fontWeight: 700,
-                                color: '#3D2E27',
-                                whiteSpace: 'nowrap',
-                                overflow: 'hidden',
-                                textOverflow: 'ellipsis',
-                              }}
-                            >
-                              {item.nama_anggota}
-                            </div>
-                            <div className="trx-sub">
-                              ID: {item.nomor_anggota || `USR-${item.id_pengguna}`}
+                      {/* Kolom 2: Nama User / Peminjam (Hanya Tampil untuk Admin) */}
+                      {isAdmin && (
+                        <td className="col-user">
+                          <div className="user-cell">
+                            <div className="avatar-circle">{getInitials(item.nama_anggota)}</div>
+                            <div style={{ minWidth: 0 }}>
+                              <div
+                                style={{
+                                  fontWeight: 700,
+                                  color: '#3D2E27',
+                                  whiteSpace: 'nowrap',
+                                  overflow: 'hidden',
+                                  textOverflow: 'ellipsis',
+                                }}
+                              >
+                                {item.nama_anggota}
+                              </div>
+                              <div className="trx-sub">
+                                ID: {item.nomor_anggota || `USR-${item.id_pengguna}`}
+                              </div>
                             </div>
                           </div>
-                        </div>
-                      </td>
+                        </td>
+                      )}
 
                       {/* Kolom 3: Judul Buku & Kode Eksemplar */}
                       <td className="col-book">
@@ -386,6 +388,7 @@ const Select = () => {
                       </td>
 
                       {/* Kolom 7: Aksi (Rata Tengah) */}
+                      {/* Kolom 7: Aksi (Rata Tengah) */}
                       <td className="col-aksi">
                         <div
                           style={{
@@ -398,8 +401,7 @@ const Select = () => {
                           {canCancel && (
                             <button
                               type="button"
-                              className="btn btn-danger"
-                              style={{ padding: '5px 9px', fontSize: '11.5px' }}
+                              className="btn-batal-mini"
                               onClick={() => handleUpdateStatus(item.id_peminjaman, 'dibatalkan')}
                             >
                               Batal

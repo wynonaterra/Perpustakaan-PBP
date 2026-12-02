@@ -1,10 +1,10 @@
 const pool = require("../../config/database");
 
 const BATAS_HARI_PINJAM = 7;
+const MAKS_PINJAM_AKTIF = 3;
 
 const STATUS_TRANSISI = {
-    menunggu: ["disetujui", "ditolak", "dibatalkan"],
-    disetujui: ["siap_diambil", "dibatalkan"],
+    menunggu: ["siap_diambil", "ditolak", "dibatalkan"],
     siap_diambil: ["dipinjam", "kedaluwarsa", "dibatalkan"],
     dipinjam: ["selesai"],
     ditolak: [],
@@ -13,9 +13,7 @@ const STATUS_TRANSISI = {
     selesai: [],
 };
 
- 
 // GET SEMUA PEMINJAMAN
- 
 const getAllPeminjaman = async () => {
     const result = await pool.query(`
         SELECT
@@ -78,9 +76,7 @@ const getAllPeminjaman = async () => {
     return result.rows;
 };
 
- 
 // GET PEMINJAMAN BERDASARKAN ID
- 
 const getPeminjamanById = async (idPeminjaman) => {
     const result = await pool.query(
         `
@@ -105,6 +101,7 @@ const getPeminjamanById = async (idPeminjaman) => {
                         'id_buku', b.id_buku,
                         'judul', b.judul,
                         'penulis', b.penulis,
+                        'gambar_sampul', b.gambar_sampul,
                         'nomor_urut', eb.nomor_urut,
                         'status_eksemplar', eb.status,
                         'jumlah', 1
@@ -148,9 +145,7 @@ const getPeminjamanById = async (idPeminjaman) => {
     return result.rows[0] || null;
 };
 
- 
 // GET PEMINJAMAN MILIK USER
- 
 const getPeminjamanByUser = async (idPengguna) => {
     const result = await pool.query(
         `
@@ -218,22 +213,18 @@ const getPeminjamanByUser = async (idPengguna) => {
     return result.rows;
 };
 
- 
 // CREATE PEMINJAMAN
- 
 const createPeminjaman = async ({
     idPengguna,
     daftarBuku,
     catatan,
+    langsungDipinjam = false,
 }) => {
     const client = await pool.connect();
 
     try {
         await client.query("BEGIN");
 
-        // -------------------------------------------------
-        // Validasi user
-        // -------------------------------------------------
         const userResult = await client.query(
             `
             SELECT
@@ -254,34 +245,35 @@ const createPeminjaman = async ({
         const user = userResult.rows[0];
 
         if (user.peran !== "anggota") {
-            throw new Error(
-                "Hanya anggota yang dapat membuat peminjaman."
-            );
+            throw new Error("Hanya anggota yang dapat membuat peminjaman.");
         }
 
         if (user.status !== "aktif") {
+            throw new Error("Akun anggota tidak aktif.");
+        }
+
+        const aktifResult = await client.query(
+            `
+            SELECT COUNT(*)::int AS total_aktif
+            FROM peminjaman
+            WHERE id_pengguna = $1
+              AND status IN ('menunggu', 'siap_diambil', 'dipinjam')
+            `,
+            [idPengguna]
+        );
+
+        const totalAktif = aktifResult.rows[0].total_aktif;
+
+        if (totalAktif >= MAKS_PINJAM_AKTIF) {
             throw new Error(
-                "Akun anggota tidak aktif."
+                `Batas peminjaman tercapai. Anggota sudah memiliki ${totalAktif} peminjaman aktif (maksimal ${MAKS_PINJAM_AKTIF} buku bersamaan). Selesaikan atau batalkan peminjaman sebelumnya terlebih dahulu.`
             );
         }
 
-        // -------------------------------------------------
-        // Validasi daftar buku
-        // -------------------------------------------------
-        if (
-            !Array.isArray(daftarBuku) ||
-            daftarBuku.length === 0
-        ) {
-            throw new Error(
-                "Minimal satu buku harus dipilih."
-            );
+        if (!Array.isArray(daftarBuku) || daftarBuku.length === 0) {
+            throw new Error("Minimal satu buku harus dipilih.");
         }
 
-        // Normalisasi format:
-        // [
-        //   { id_buku: 1, jumlah: 1 },
-        //   { id_buku: 2, jumlah: 2 }
-        // ]
         const daftarNormal = daftarBuku.map((item) => ({
             id_buku: Number(item.id_buku),
             jumlah: Number(item.jumlah),
@@ -293,31 +285,17 @@ const createPeminjaman = async ({
                 !Number.isInteger(item.jumlah) ||
                 item.jumlah <= 0
             ) {
-                throw new Error(
-                    "id_buku dan jumlah harus berupa angka yang valid."
-                );
+                throw new Error("id_buku dan jumlah harus berupa angka yang valid.");
             }
         }
 
-        // -------------------------------------------------
-        // Tidak boleh ada buku yang sama dalam satu transaksi
-        // -------------------------------------------------
-        const idBukuSet = new Set(
-            daftarNormal.map((item) => item.id_buku)
-        );
+        const idBukuSet = new Set(daftarNormal.map((item) => item.id_buku));
 
         if (idBukuSet.size !== daftarNormal.length) {
-            throw new Error(
-                "Buku yang sama tidak boleh dimasukkan lebih dari satu kali."
-            );
+            throw new Error("Buku yang sama tidak boleh dimasukkan lebih dari satu kali.");
         }
 
-        // -------------------------------------------------
-        // Lock data buku
-        // -------------------------------------------------
-        const idBukuArray = daftarNormal.map(
-            (item) => item.id_buku
-        );
+        const idBukuArray = daftarNormal.map((item) => item.id_buku);
 
         const bukuResult = await client.query(
             `
@@ -333,30 +311,20 @@ const createPeminjaman = async ({
             [idBukuArray]
         );
 
-        if (
-            bukuResult.rows.length !== idBukuArray.length
-        ) {
-            throw new Error(
-                "Salah satu buku tidak ditemukan."
-            );
+        if (bukuResult.rows.length !== idBukuArray.length) {
+            throw new Error("Salah satu buku tidak ditemukan.");
         }
 
         const bukuMap = new Map();
-
         bukuResult.rows.forEach((buku) => {
             bukuMap.set(buku.id_buku, buku);
         });
 
-        // -------------------------------------------------
-        // Validasi stok dan eksemplar
-        // -------------------------------------------------
         for (const item of daftarNormal) {
             const buku = bukuMap.get(item.id_buku);
 
             if (buku.stok_tersedia < item.jumlah) {
-                throw new Error(
-                    `Stok buku "${buku.judul}" tidak mencukupi.`
-                );
+                throw new Error(`Stok buku "${buku.judul}" tidak mencukupi.`);
             }
 
             const exemplarResult = await client.query(
@@ -376,52 +344,68 @@ const createPeminjaman = async ({
                 [item.id_buku, item.jumlah]
             );
 
-            if (
-                exemplarResult.rows.length < item.jumlah
-            ) {
-                throw new Error(
-                    `Eksemplar buku "${buku.judul}" yang tersedia tidak mencukupi.`
-                );
+            if (exemplarResult.rows.length < item.jumlah) {
+                throw new Error(`Eksemplar buku "${buku.judul}" yang tersedia tidak mencukupi.`);
             }
         }
 
-        // -------------------------------------------------
-        // Buat data peminjaman
-        // -------------------------------------------------
-        const pinjamResult = await client.query(
-            `
-            INSERT INTO peminjaman (
-                id_pengguna,
-                tanggal_peminjaman,
-                waktu_pengambilan,
-                batas_pengambilan,
-                tanggal_jatuh_tempo,
-                status,
-                catatan
-            )
-            VALUES (
-                $1,
-                CURRENT_TIMESTAMP,
-                NULL,
-                NULL,
-                NULL,
-                'menunggu',
-                $2::TEXT
-            )
-            RETURNING id_peminjaman
-            `,
-            [
-                idPengguna,
-                catatan || null,
-            ]
-        );
+        let pinjamResult;
 
-        const idPeminjaman =
-            pinjamResult.rows[0].id_peminjaman;
+        if (langsungDipinjam) {
+            pinjamResult = await client.query(
+                `
+                INSERT INTO peminjaman (
+                    id_pengguna,
+                    tanggal_peminjaman,
+                    waktu_pengambilan,
+                    batas_pengambilan,
+                    tanggal_jatuh_tempo,
+                    status,
+                    catatan
+                )
+                VALUES (
+                    $1,
+                    CURRENT_TIMESTAMP,
+                    CURRENT_TIMESTAMP,
+                    NULL,
+                    (CURRENT_DATE + ($3 || ' days')::interval)::date,
+                    'dipinjam',
+                    $2::TEXT
+                )
+                RETURNING id_peminjaman
+                `,
+                [idPengguna, catatan || null, BATAS_HARI_PINJAM]
+            );
+        } else {
+            pinjamResult = await client.query(
+                `
+                INSERT INTO peminjaman (
+                    id_pengguna,
+                    tanggal_peminjaman,
+                    waktu_pengambilan,
+                    batas_pengambilan,
+                    tanggal_jatuh_tempo,
+                    status,
+                    catatan
+                )
+                VALUES (
+                    $1,
+                    CURRENT_TIMESTAMP,
+                    NULL,
+                    NULL,
+                    NULL,
+                    'menunggu',
+                    $2::TEXT
+                )
+                RETURNING id_peminjaman
+                `,
+                [idPengguna, catatan || null]
+            );
+        }
 
-        // -------------------------------------------------
-        // Simpan detail + reservasi eksemplar
-        // -------------------------------------------------
+        const idPeminjaman = pinjamResult.rows[0].id_peminjaman;
+        const statusEksemplarBaru = langsungDipinjam ? "dipinjam" : "dipesan";
+
         for (const item of daftarNormal) {
             const exemplarResult = await client.query(
                 `
@@ -448,43 +432,32 @@ const createPeminjaman = async ({
                     )
                     VALUES ($1, $2)
                     `,
-                    [
-                        idPeminjaman,
-                        exemplar.id_eksemplar,
-                    ]
+                    [idPeminjaman, exemplar.id_eksemplar]
                 );
 
-                // Eksemplar langsung dipesan
                 await client.query(
                     `
                     UPDATE eksemplar_buku
-                    SET status = 'dipesan'
-                    WHERE id_eksemplar = $1
+                    SET status = $1
+                    WHERE id_eksemplar = $2
                     `,
-                    [exemplar.id_eksemplar]
+                    [statusEksemplarBaru, exemplar.id_eksemplar]
                 );
             }
 
-            // Stok berkurang karena eksemplar sudah dicadangkan
             await client.query(
                 `
                 UPDATE buku
                 SET stok_tersedia = stok_tersedia - $1
                 WHERE id_buku = $2
                 `,
-                [
-                    item.jumlah,
-                    item.id_buku,
-                ]
+                [item.jumlah, item.id_buku]
             );
         }
 
         await client.query("COMMIT");
 
-        return await getPeminjamanById(
-            idPeminjaman
-        );
-
+        return await getPeminjamanById(idPeminjaman);
     } catch (error) {
         await client.query("ROLLBACK");
         throw error;
@@ -493,13 +466,8 @@ const createPeminjaman = async ({
     }
 };
 
- 
 // RELEASE EKSEMPLAR
- 
-const releaseExemplars = async (
-    client,
-    idPeminjaman
-) => {
+const releaseExemplars = async (client, idPeminjaman) => {
     const result = await client.query(
         `
         SELECT
@@ -518,10 +486,7 @@ const releaseExemplars = async (
     const jumlahPerBuku = {};
 
     for (const exemplar of result.rows) {
-        if (
-            exemplar.status !== "dipesan" &&
-            exemplar.status !== "dipinjam"
-        ) {
+        if (exemplar.status !== "dipesan" && exemplar.status !== "dipinjam") {
             continue;
         }
 
@@ -541,10 +506,7 @@ const releaseExemplars = async (
         jumlahPerBuku[exemplar.id_buku]++;
     }
 
-    // Kembalikan stok
-    for (const [idBuku, jumlah] of Object.entries(
-        jumlahPerBuku
-    )) {
+    for (const [idBuku, jumlah] of Object.entries(jumlahPerBuku)) {
         await client.query(
             `
             UPDATE buku
@@ -554,10 +516,7 @@ const releaseExemplars = async (
             )
             WHERE id_buku = $2
             `,
-            [
-                jumlah,
-                Number(idBuku),
-            ]
+            [jumlah, Number(idBuku)]
         );
     }
 };
@@ -572,9 +531,7 @@ const getAnggotaByEmail = async (email) => {
     return result.rows[0];
 };
 
- 
 // UPDATE PEMINJAMAN / PERUBAHAN STATUS
- 
 const updatePeminjaman = async (
     idPeminjaman,
     {
@@ -588,9 +545,6 @@ const updatePeminjaman = async (
     try {
         await client.query("BEGIN");
 
-        // -------------------------------------------------
-        // Lock peminjaman
-        // -------------------------------------------------
         const currentResult = await client.query(
             `
             SELECT *
@@ -602,42 +556,26 @@ const updatePeminjaman = async (
         );
 
         if (currentResult.rows.length === 0) {
-            throw new Error(
-                "Data peminjaman tidak ditemukan."
-            );
+            throw new Error("Data peminjaman tidak ditemukan.");
         }
 
         const current = currentResult.rows[0];
 
         if (!status) {
-            throw new Error(
-                "Status peminjaman wajib diisi."
-            );
+            throw new Error("Status peminjaman wajib diisi.");
         }
 
-        if (
-            !Object.prototype.hasOwnProperty.call(
-                STATUS_TRANSISI,
-                current.status
-            )
-        ) {
-            throw new Error(
-                `Status peminjaman saat ini tidak valid: ${current.status}.`
-            );
+        if (!Object.prototype.hasOwnProperty.call(STATUS_TRANSISI, current.status)) {
+            throw new Error(`Status peminjaman saat ini tidak valid: ${current.status}.`);
         }
 
-        if (
-            !STATUS_TRANSISI[current.status].includes(status)
-        ) {
+        if (!STATUS_TRANSISI[current.status].includes(status)) {
             throw new Error(
                 `Status tidak dapat diubah dari "${current.status}" menjadi "${status}".`
             );
         }
 
-        // -------------------------------------------------
-        // Validasi eksemplar sebelum disetujui
-        // -------------------------------------------------
-        if (status === "disetujui") {
+        if (status === "siap_diambil") {
             const detailResult = await client.query(
                 `
                 SELECT
@@ -653,25 +591,17 @@ const updatePeminjaman = async (
             );
 
             if (detailResult.rows.length === 0) {
-                throw new Error(
-                    "Peminjaman tidak memiliki detail buku."
-                );
+                throw new Error("Peminjaman tidak memiliki detail buku.");
             }
 
-            const semuaDipesan =
-                detailResult.rows.every(
-                    (item) => item.status === "dipesan"
-                );
+            const semuaDipesan = detailResult.rows.every(
+                (item) => item.status === "dipesan"
+            );
 
             if (!semuaDipesan) {
-                throw new Error(
-                    "Eksemplar buku tidak lagi berstatus dipesan."
-                );
+                throw new Error("Eksemplar buku tidak lagi berstatus dipesan.");
             }
 
-            // Reservasi berubah menjadi dipinjam
-            // Stok TIDAK dikurangi lagi karena sudah
-            // dikurangi saat status dipesan.
             await client.query(
                 `
                 UPDATE eksemplar_buku eb
@@ -685,52 +615,13 @@ const updatePeminjaman = async (
             );
         }
 
-        // -------------------------------------------------
-        // Validasi sebelum siap diambil
-        // -------------------------------------------------
-        if (status === "siap_diambil") {
-            const detailResult = await client.query(
-                `
-                SELECT
-                    eb.id_eksemplar,
-                    eb.status
-                FROM detail_peminjaman dp
-                JOIN eksemplar_buku eb
-                    ON eb.id_eksemplar = dp.id_eksemplar
-                WHERE dp.id_peminjaman = $1
-                FOR UPDATE OF eb
-                `,
-                [idPeminjaman]
-            );
-
-            if (detailResult.rows.length === 0) {
-                throw new Error(
-                    "Peminjaman tidak memiliki detail buku."
-                );
-            }
-
-            const semuaDipinjam =
-                detailResult.rows.every(
-                    (item) => item.status === "dipinjam"
-                );
-
-            if (!semuaDipinjam) {
-                throw new Error(
-                    "Eksemplar buku belum berada pada status dipinjam."
-                );
-            }
-        }
-
-        // -------------------------------------------------
-        // Saat buku benar-benar diambil
-        // -------------------------------------------------
         let tambahanQuery = "";
         const tambahanParams = [];
 
         if (status === "dipinjam") {
             tambahanQuery += `,
                 waktu_pengambilan = CURRENT_TIMESTAMP,
-                tanggal_jatuh_tempo = CURRENT_DATE + $4::integer
+                tanggal_jatuh_tempo = (CURRENT_DATE + ($4 || ' days')::interval)::date
             `;
 
             tambahanParams.push(BATAS_HARI_PINJAM);
@@ -749,48 +640,26 @@ const updatePeminjaman = async (
             );
 
             if (detailResult.rows.length === 0) {
-                throw new Error(
-                    "Peminjaman tidak memiliki detail buku."
-                );
+                throw new Error("Peminjaman tidak memiliki detail buku.");
             }
 
-            const semuaDipinjam =
-                detailResult.rows.every(
-                    (item) => item.status === "dipinjam"
-                );
+            const semuaDipinjam = detailResult.rows.every(
+                (item) => item.status === "dipinjam"
+            );
 
             if (!semuaDipinjam) {
-                throw new Error(
-                    "Eksemplar buku belum siap untuk dipinjam."
-                );
+                throw new Error("Eksemplar buku belum siap untuk dipinjam.");
             }
         }
 
-        // -------------------------------------------------
-        // Status ditolak / dibatalkan / kedaluwarsa
-        // -------------------------------------------------
-        if (
-            ["ditolak", "dibatalkan", "kedaluwarsa"].includes(
-                status
-            )
-        ) {
-            await releaseExemplars(
-                client,
-                idPeminjaman
-            );
+        if (["ditolak", "dibatalkan", "kedaluwarsa"].includes(status)) {
+            await releaseExemplars(client, idPeminjaman);
         }
 
-        // -------------------------------------------------
-        // Update data utama
-        // -------------------------------------------------
         const updateParams = [
             status,
-            catatan !== undefined
-                ? catatan
-                : current.catatan,
-            batasPengambilan !== undefined
-                ? batasPengambilan
-                : current.batas_pengambilan,
+            catatan !== undefined ? catatan : current.catatan,
+            batasPengambilan !== undefined ? batasPengambilan : current.batas_pengambilan,
             ...tambahanParams,
             idPeminjaman,
         ];
@@ -811,9 +680,7 @@ const updatePeminjaman = async (
 
         await client.query("COMMIT");
 
-        return await getPeminjamanById(
-            result.rows[0].id_peminjaman
-        );
+        return await getPeminjamanById(result.rows[0].id_peminjaman);
     } catch (error) {
         await client.query("ROLLBACK");
         throw error;
