@@ -4,41 +4,23 @@ import { getPinjamById, updatePinjam } from '../../services/pinjamService';
 import { getCurrentUser } from '../../services/auth';
 import '../../css/Pinjam.css';
 
-const STATUS_TRANSISI = {
-  menunggu: ['disetujui', 'ditolak', 'dibatalkan'],
-  disetujui: ['siap_diambil', 'dibatalkan'],
-  siap_diambil: ['dipinjam', 'kedaluwarsa', 'dibatalkan'],
-  dipinjam: [],
-  ditolak: [],
-  dibatalkan: [],
-  kedaluwarsa: [],
-  selesai: [],
-};
-
 const Detail = () => {
   const { id } = useParams();
   const navigate = useNavigate();
+  const [data, setData] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [submitting, setSubmitting] = useState(false);
+  const [message, setMessage] = useState({ type: '', text: '' });
+
   const user = getCurrentUser();
   const isAdmin = user?.peran === 'admin';
-  const backPath = isAdmin ? '/admin/pinjam' : '/pinjaman-saya';
-
-  const [detail, setDetail] = useState(null);
-  const [statusBaru, setStatusBaru] = useState('');
-  const [batasPengambilan, setBatasPengambilan] = useState('');
-  const [catatanAdmin, setCatatanAdmin] = useState('');
-  const [loading, setLoading] = useState(true);
-  const [message, setMessage] = useState({ type: '', text: '' });
+  const backPath = isAdmin ? '/admin/pinjam' : '/pinjaman';
 
   const fetchDetail = async () => {
     setLoading(true);
     try {
       const res = await getPinjamById(id);
-      const data = res.data;
-      setDetail(data);
-      setCatatanAdmin(data.catatan || '');
-      if (data.batas_pengambilan) {
-        setBatasPengambilan(new Date(data.batas_pengambilan).toISOString().slice(0, 16));
-      }
+      setData(res.data);
     } catch (err) {
       setMessage({
         type: 'error',
@@ -53,397 +35,560 @@ const Detail = () => {
     fetchDetail();
   }, [id]);
 
-  const handleUpdate = async (targetStatus) => {
-    const chosenStatus = targetStatus || statusBaru;
-    if (!chosenStatus) {
-      setMessage({ type: 'error', text: 'Pilih status tujuan terlebih dahulu.' });
-      return;
-    }
+  const handleStatusChange = async (newStatus, confirmLabel) => {
+    if (!window.confirm(confirmLabel)) return;
 
+    setSubmitting(true);
+    setMessage({ type: '', text: '' });
     try {
-      const payload = {
-        status: chosenStatus,
-        catatan: catatanAdmin,
-      };
-      if (batasPengambilan) {
-        payload.batas_pengambilan = new Date(batasPengambilan).toISOString();
-      }
-
-      const res = await updatePinjam(id, payload);
-      setMessage({ type: 'success', text: res.message });
-      setStatusBaru('');
+      const res = await updatePinjam(id, { status: newStatus });
+      setMessage({ type: 'success', text: res.message || 'Status peminjaman berhasil diperbarui.' });
       fetchDetail();
     } catch (err) {
       setMessage({
         type: 'error',
         text: err.response?.data?.message || 'Gagal memperbarui status peminjaman.',
       });
+    } finally {
+      setSubmitting(false);
     }
   };
 
-  if (loading) return <p>Memuat detail transaksi...</p>;
-
-  if (!detail) {
+  if (loading) {
     return (
-      <div className="card">
-        <div className="alert alert-error">{message.text || 'Transaksi tidak ditemukan.'}</div>
-        <button className="btn btn-primary" onClick={() => navigate(backPath)}>
-          Kembali ke Daftar
+      <div className="pinjam-page" style={{ paddingTop: '20px' }}>
+        <p style={{ color: '#8C7A6B' }}>Memuat detail transaksi peminjaman...</p>
+      </div>
+    );
+  }
+
+  if (!data) {
+    return (
+      <div className="pinjam-page" style={{ paddingTop: '20px' }}>
+        <div className="pinjam-modal-error">{message.text || 'Data transaksi tidak ditemukan.'}</div>
+        <button type="button" className="btn-detail-mini" onClick={() => navigate(backPath)}>
+          ← Kembali ke Daftar Peminjaman
         </button>
       </div>
     );
   }
 
-  // Hitung keterlambatan & estimasi denda (misal Rp 2.000/hari)
-  let overdueDays = 0;
-  if (detail.status === 'dipinjam' && detail.tanggal_jatuh_tempo) {
+  const trxCode = `TRX-PIN-${String(data.id_peminjaman).padStart(4, '0')}`;
+  const book = data.daftar_buku?.[0];
+
+  const getDueInfo = () => {
+    if (!data.tanggal_jatuh_tempo) {
+      return {
+        overdueDays: 0,
+        label: 'Belum Berjalan',
+        sub: 'Menunggu pengambilan buku fisik',
+        color: '#8C7A6B',
+      };
+    }
+
     const today = new Date();
     today.setHours(0, 0, 0, 0);
-    const due = new Date(detail.tanggal_jatuh_tempo);
+    const due = new Date(data.tanggal_jatuh_tempo);
     due.setHours(0, 0, 0, 0);
-    const diff = Math.floor((today - due) / (1000 * 60 * 60 * 24));
-    if (diff > 0) overdueDays = diff;
-  }
+    const diffDays = Math.floor((due - today) / (1000 * 60 * 60 * 24));
 
-  const nextStatuses = STATUS_TRANSISI[detail.status] || [];
-  const canMemberCancel =
-    !isAdmin && ['menunggu', 'disetujui', 'siap_diambil'].includes(detail.status);
+    if (data.status === 'selesai') {
+      return {
+        overdueDays: 0,
+        label: 'Sudah Dikembalikan',
+        sub: 'Transaksi selesai & buku kembali',
+        color: '#2F6F44',
+      };
+    }
 
-  const initials = (detail.nama_anggota || 'AG')
-    .split(' ')
-    .slice(0, 2)
-    .map((n) => n[0])
-    .join('')
-    .toUpperCase();
+    if (diffDays < 0) {
+      const late = Math.abs(diffDays);
+      return {
+        overdueDays: late,
+        label: `Terlambat ${late} Hari`,
+        sub: 'Melewati batas jatuh tempo',
+        color: '#B42318',
+      };
+    }
+
+    return {
+      overdueDays: 0,
+      label: 'Tepat Waktu',
+      sub: diffDays === 0 ? 'Jatuh tempo hari ini' : `Sisa ${diffDays} hari lagi`,
+      color: '#2F6F44',
+    };
+  };
+
+  const dueInfo = getDueInfo();
+
+  const statusBadgeMap = {
+    menunggu: { label: 'MENUNGGU KONFIRMASI', bg: '#FDF6EC', color: '#9A6726' },
+    siap_diambil: { label: 'SIAP DIAMBIL', bg: '#EDF4FA', color: '#3B6E9C' },
+    dipinjam: { label: 'SEDANG BERJALAN • AKTIF', bg: '#EBF5EE', color: '#2F6F44' },
+    selesai: { label: 'SELESAI • DIKEMBALIKAN', bg: '#EBF5EE', color: '#2F6F44' },
+    ditolak: { label: 'DITOLAK', bg: '#FDECEC', color: '#B42318' },
+    dibatalkan: { label: 'DIBATALKAN', bg: '#F3EFEA', color: '#7D6B5D' },
+    kedaluwarsa: { label: 'KEDALUWARSA', bg: '#FDECEC', color: '#B42318' },
+  };
+
+  const currentBadge =
+    dueInfo.overdueDays > 0 && data.status === 'dipinjam'
+      ? { label: `TERLAMBAT ${dueInfo.overdueDays} HARI`, bg: '#FDECEC', color: '#B42318' }
+      : statusBadgeMap[data.status] || { label: data.status.toUpperCase(), bg: '#F5EFE4', color: '#5B4034' };
+
+  const getInitials = (name = '') =>
+    name
+      .split(' ')
+      .slice(0, 2)
+      .map((n) => n[0])
+      .join('')
+      .toUpperCase() || 'AG';
+
+  const formatTanggal = (dateStr) => {
+    if (!dateStr) return '—';
+    return new Date(dateStr).toLocaleDateString('id-ID', {
+      day: '2-digit',
+      month: 'short',
+      year: 'numeric',
+    });
+  };
+
+  const formatJam = (dateStr) => {
+    if (!dateStr) return '';
+    return (
+      'Pukul ' +
+      new Date(dateStr).toLocaleTimeString('id-ID', {
+        hour: '2-digit',
+        minute: '2-digit',
+      }) +
+      ' WIB'
+    );
+  };
+
+  const renderActionButtons = () => {
+    // USER / ANGGOTA: hanya bisa membatalkan saat menunggu atau siap_diambil
+    if (!isAdmin) {
+      if (['menunggu', 'siap_diambil'].includes(data.status)) {
+        return (
+          <button
+            type="button"
+            className="btn btn-danger"
+            disabled={submitting}
+            onClick={() =>
+              handleStatusChange(
+                'dibatalkan',
+                'Apakah Anda yakin ingin membatalkan pengajuan peminjaman ini?'
+              )
+            }
+          >
+            Batalkan Pinjaman
+          </button>
+        );
+      }
+      return null;
+    }
+
+    // ADMIN:
+    if (data.status === 'menunggu') {
+      return (
+        <>
+          <button
+            type="button"
+            className="btn btn-danger"
+            disabled={submitting}
+            onClick={() => handleStatusChange('ditolak', 'Tolak pengajuan peminjaman ini?')}
+          >
+            Tolak Pengajuan
+          </button>
+          <button
+            type="button"
+            className="btn btn-primary"
+            disabled={submitting}
+            onClick={() =>
+              handleStatusChange(
+                'siap_diambil',
+                'Konfirmasi buku sudah disiapkan dan ubah status menjadi Siap Diambil?'
+              )
+            }
+          >
+            Siap Diambil
+          </button>
+        </>
+      );
+    }
+
+    if (data.status === 'siap_diambil') {
+      return (
+        <>
+          <button
+            type="button"
+            className="btn btn-danger"
+            disabled={submitting}
+            onClick={() => handleStatusChange('dibatalkan', 'Batalkan transaksi peminjaman ini?')}
+          >
+            Batalkan
+          </button>
+          <button
+            type="button"
+            className="btn btn-primary"
+            disabled={submitting}
+            onClick={() =>
+              handleStatusChange(
+                'dipinjam',
+                'Konfirmasi buku fisik telah diserahkan ke anggota (Status: Dipinjam)?'
+              )
+            }
+          >
+            Serahkan Buku (Dipinjam)
+          </button>
+        </>
+      );
+    }
+
+    if (data.status === 'dipinjam') {
+      return (
+        <button
+          type="button"
+          className="btn btn-primary"
+          disabled={submitting}
+          onClick={() =>
+            handleStatusChange(
+              'selesai',
+              'Konfirmasi buku telah dikembalikan dan selesaikan transaksi ini?'
+            )
+          }
+        >
+          Selesaikan Pengembalian
+        </button>
+      );
+    }
+
+    return null;
+  };
 
   return (
-    <div>
-      {/* Breadcrumb */}
+    <div className="pinjam-page" style={{ paddingTop: '16px', paddingBottom: '32px' }}>
       <div className="detail-breadcrumb" onClick={() => navigate(backPath)}>
-        <span>← Daftar Sirkulasi</span>
-        <span>/</span>
-        <strong style={{ color: 'var(--text-primary)' }}>Detail Transaksi</strong>
+        <span>←</span>
+        <span>Kembali ke Daftar Peminjaman</span>
       </div>
 
-      {/* Header Transaksi & Badge Status */}
-      <div className="detail-header-row">
-        <h1 style={{ fontSize: '26px' }}>
-          TRX-PIN-{String(detail.id_peminjaman).padStart(4, '0')}
-        </h1>
-        <span
-          style={{
-            padding: '5px 14px',
-            borderRadius: '999px',
-            fontSize: '12px',
-            fontWeight: 700,
-            textTransform: 'uppercase',
-            background:
-              overdueDays > 0 || ['ditolak', 'dibatalkan', 'kedaluwarsa'].includes(detail.status)
-                ? 'var(--status-danger-text)'
-                : detail.status === 'selesai' || detail.status === 'disetujui'
-                ? 'var(--color-primary)'
-                : 'var(--color-dark)',
-            color: '#FFFFFF',
-          }}
-        >
-          {overdueDays > 0 ? `TERLAMBAT ${overdueDays} HARI` : detail.status.replace('_', ' ')}
-        </span>
+      <div className="detail-top-header">
+        <div>
+          <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '12px' }}>
+            <h1 style={{ margin: 0, fontSize: '26px', color: 'var(--color-walnut)' }}>
+              Detail Transaksi
+            </h1>
+            <span
+              className="status-pill-badge"
+              style={{
+                backgroundColor: currentBadge.bg,
+                color: currentBadge.color,
+                fontSize: '11px',
+                letterSpacing: '0.04em',
+              }}
+            >
+              {currentBadge.label}
+            </span>
+          </div>
+          <div style={{ fontSize: '13px', color: 'var(--color-walnut-muted)', marginTop: '6px' }}>
+            ID Sirkulasi: <strong>{trxCode}</strong> • Diajukan pada{' '}
+            {formatTanggal(data.tanggal_peminjaman)}
+          </div>
+        </div>
+
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '10px', alignItems: 'center' }}>
+          {renderActionButtons()}
+        </div>
       </div>
 
       {message.text && (
-        <div className={`alert ${message.type === 'error' ? 'alert-error' : 'alert-success'}`}>
+        <div
+          className={message.type === 'error' ? 'pinjam-modal-error' : 'alert alert-success'}
+          style={{ marginBottom: '18px' }}
+        >
           {message.text}
         </div>
       )}
 
-      {/* Banner Status / Keterlambatan */}
-      <div className={`detail-banner-alert ${overdueDays > 0 ? 'danger' : ''}`}>
-        <div>
-          <strong>
-            {overdueDays > 0
-              ? `Terlambat ${overdueDays} Hari`
-              : `Status Sirkulasi: ${detail.status.replace('_', ' ').toUpperCase()}`}
-          </strong>
-          {detail.tanggal_jatuh_tempo && (
-            <span style={{ marginLeft: '10px' }}>
-              • Batas Pengembalian:{' '}
-              <strong>
-                {new Date(detail.tanggal_jatuh_tempo).toLocaleDateString('id-ID', {
-                  day: '2-digit',
-                  month: 'short',
-                  year: 'numeric',
-                })}
-              </strong>
+      {/* CARD 1: IDENTITAS PEMINJAM */}
+      <div className="detail-section-card">
+        <div className="info-card-label">
+          <span
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '8px',
+              fontSize: '14px',
+              textTransform: 'none',
+              color: 'var(--color-walnut)',
+            }}
+          >
+            <span className="material-symbols-outlined" style={{ fontSize: '19px', color: 'var(--color-olive-dark)' }}>
+              badge
+            </span>
+            <strong>Identitas Peminjam</strong>
+          </span>
+          <span
+            style={{
+              fontSize: '10.5px',
+              color: '#2F6F44',
+              backgroundColor: '#EBF5EE',
+              padding: '4px 10px',
+              borderRadius: '999px',
+            }}
+          >
+            KEANGGOTAAN TERVERIFIKASI
+          </span>
+        </div>
+
+        <div className="detail-identity-grid">
+          <div className="user-cell">
+            <div className="avatar-circle" style={{ width: '44px', height: '44px', fontSize: '14px' }}>
+              {getInitials(data.nama_anggota)}
+            </div>
+            <div>
+              <div style={{ fontWeight: 700, fontSize: '15px', color: 'var(--color-walnut)' }}>
+                {data.nama_anggota}
+              </div>
+              <div className="trx-sub">
+                ID Anggota: {data.nomor_anggota || `USR-${data.id_pengguna}`}
+              </div>
+            </div>
+          </div>
+
+          <div>
+            <div style={{ fontSize: '11px', fontWeight: 700, color: 'var(--color-walnut-muted)', textTransform: 'uppercase' }}>
+              EMAIL TERDAFTAR
+            </div>
+            <div style={{ fontWeight: 600, fontSize: '13.5px', color: 'var(--color-walnut)', marginTop: '4px' }}>
+              {data.email || '—'}
+            </div>
+          </div>
+
+          <div>
+            <div style={{ fontSize: '11px', fontWeight: 700, color: 'var(--color-walnut-muted)', textTransform: 'uppercase' }}>
+              WAKTU TRANSAKSI MASUK
+            </div>
+            <div style={{ fontWeight: 600, fontSize: '13.5px', color: 'var(--color-walnut)', marginTop: '4px' }}>
+              {formatTanggal(data.tanggal_peminjaman)}
+            </div>
+            <div className="trx-sub">{formatJam(data.tanggal_peminjaman)}</div>
+          </div>
+        </div>
+      </div>
+
+      {/* CARD 2: BUKU YANG DIPINJAM */}
+      <div className="detail-section-card">
+        <div className="info-card-label">
+          <span
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '8px',
+              fontSize: '14px',
+              textTransform: 'none',
+              color: 'var(--color-walnut)',
+            }}
+          >
+            <span className="material-symbols-outlined" style={{ fontSize: '19px', color: 'var(--color-olive-dark)' }}>
+              menu_book
+            </span>
+            <strong>Buku yang Dipinjam</strong>
+          </span>
+          {book && (
+            <span
+              style={{
+                fontSize: '11px',
+                fontWeight: 700,
+                color: '#5B4034',
+                backgroundColor: '#F5EFE4',
+                padding: '4px 10px',
+                borderRadius: '8px',
+              }}
+            >
+              EKS-{String(book.id_eksemplar).padStart(4, '0')}
             </span>
           )}
         </div>
-        {overdueDays > 0 && (
-          <div>
-            Estimasi Denda:{' '}
-            <strong style={{ fontSize: '15px' }}>
-              Rp {(overdueDays * 2000).toLocaleString('id-ID')}
-            </strong>{' '}
-            <small>(Rp 2.000/hari)</small>
+
+        {book ? (
+          <div className="detail-book-layout">
+            <div className="detail-book-cover">
+              <span className="material-symbols-outlined" style={{ fontSize: '34px', color: '#8C7A6B' }}>
+                auto_stories
+              </span>
+            </div>
+
+            <div style={{ flex: 1, minWidth: 0 }}>
+              <div
+                style={{
+                  fontSize: '11px',
+                  fontWeight: 700,
+                  letterSpacing: '0.05em',
+                  color: 'var(--color-olive-dark)',
+                  textTransform: 'uppercase',
+                }}
+              >
+                KOLEKSI PERPUSTAKAAN • 1 EKSEMPLAR
+              </div>
+              <h3 style={{ margin: '4px 0', fontSize: '18px', color: 'var(--color-walnut)' }}>
+                {book.judul}
+              </h3>
+              <div style={{ fontSize: '13.5px', color: 'var(--color-walnut-muted)', marginBottom: '14px' }}>
+                Oleh {book.penulis}
+              </div>
+
+              <div className="detail-book-meta">
+                <div>
+                  <div style={{ fontSize: '11px', fontWeight: 700, color: 'var(--color-walnut-muted)' }}>
+                    ID BUKU
+                  </div>
+                  <div style={{ fontWeight: 600, fontSize: '13px', marginTop: '2px' }}>
+                    BK-{book.id_buku}
+                  </div>
+                </div>
+                <div>
+                  <div style={{ fontSize: '11px', fontWeight: 700, color: 'var(--color-walnut-muted)' }}>
+                    NO. URUT EKSEMPLAR
+                  </div>
+                  <div style={{ fontWeight: 600, fontSize: '13px', marginTop: '2px' }}>
+                    Eksemplar #{book.nomor_urut || 1}
+                  </div>
+                </div>
+                <div>
+                  <div style={{ fontSize: '11px', fontWeight: 700, color: 'var(--color-walnut-muted)' }}>
+                    STATUS EKSEMPLAR
+                  </div>
+                  <div
+                    style={{
+                      fontWeight: 600,
+                      fontSize: '13px',
+                      marginTop: '2px',
+                      textTransform: 'capitalize',
+                    }}
+                  >
+                    {book.status_eksemplar || 'Tercatat'}
+                  </div>
+                </div>
+                <div>
+                  <div style={{ fontSize: '11px', fontWeight: 700, color: 'var(--color-walnut-muted)' }}>
+                    JUMLAH PINJAM
+                  </div>
+                  <div style={{ fontWeight: 600, fontSize: '13px', marginTop: '2px' }}>
+                    1 Eksemplar Fisik
+                  </div>
+                </div>
+              </div>
+            </div>
           </div>
+        ) : (
+          <p style={{ color: '#8C7A6B', margin: 0 }}>Detail buku tidak tersedia.</p>
         )}
       </div>
 
-      {/* 2 KARTU UTAMA: INFORMASI PEMINJAM & BUKU DIPINJAM */}
-      <div className="detail-grid-2">
-        {/* Kartu Kiri: Informasi Peminjam */}
-        <div className="card">
-          <div className="info-card-label">
-            <span>INFORMASI PEMINJAM</span>
-            <span
-              style={{
-                background: 'var(--status-success-bg)',
-                color: 'var(--status-success-text)',
-                padding: '2px 10px',
-                borderRadius: '999px',
-                fontSize: '11px',
-              }}
-            >
-              • Aktif
-            </span>
-          </div>
-
-          <div style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
-            <div
-              className="avatar-circle"
-              style={{ width: '56px', height: '56px', fontSize: '18px' }}
-            >
-              {initials}
-            </div>
-            <div>
-              <h3 style={{ fontSize: '18px', marginBottom: '2px' }}>{detail.nama_anggota}</h3>
-              <p style={{ color: 'var(--text-secondary)', fontSize: '13px', marginBottom: '10px' }}>
-                {detail.nomor_anggota || `ID-${detail.id_pengguna}`} • Anggota Perpustakaan
-              </p>
-              {detail.email && (
-                <a
-                  href={`mailto:${detail.email}`}
-                  style={{
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    gap: '6px',
-                    padding: '5px 12px',
-                    borderRadius: '8px',
-                    border: 'var(--border-light)',
-                    background: 'var(--bg-main)',
-                    color: 'var(--text-primary)',
-                    textDecoration: 'none',
-                    fontSize: '12px',
-                    fontWeight: 600,
-                  }}
-                >
-                  ✉ {detail.email}
-                </a>
-              )}
-            </div>
-          </div>
-        </div>
-
-        {/* Kartu Kanan: Buku & Eksemplar Dipinjam */}
-        <div className="card">
-          <div className="info-card-label">
-            <span>BUKU DIPINJAM ({detail.daftar_buku?.length || 0} EKSEMPLAR)</span>
-            <span className="eks-code">
-              {detail.daftar_buku?.[0]
-                ? `EKS-${String(detail.daftar_buku[0].id_eksemplar).padStart(4, '0')}`
-                : '-'}
-            </span>
-          </div>
-
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-            {detail.daftar_buku?.map((buku) => (
-              <div
-                key={buku.id_detail_peminjaman}
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'space-between',
-                  gap: '12px',
-                  paddingBottom: '10px',
-                  borderBottom: '1px solid #F2ECE1',
-                }}
-              >
-                <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-                  <div className="book-thumb-mini" style={{ width: '42px', height: '56px' }}>
-                    <span className="material-symbols-outlined">menu_book</span>
-                  </div>
-                  <div>
-                    <div style={{ fontFamily: 'var(--font-heading)', fontWeight: 700, fontSize: '15px' }}>
-                      {buku.judul}
-                    </div>
-                    <div style={{ color: 'var(--text-secondary)', fontSize: '12.5px' }}>
-                      {buku.penulis} • Eksemplar #{buku.nomor_urut}
-                    </div>
-                  </div>
-                </div>
-                <span className="eks-code">
-                  EKS-{String(buku.id_eksemplar).padStart(4, '0')}
-                </span>
-              </div>
-            ))}
-          </div>
-        </div>
-      </div>
-
-      {/* 3 KARTU INFORMASI WAKTU & CATATAN */}
+      {/* BARIS 3 KOLOM SEJAJAR */}
       <div className="detail-grid-3">
-        <div className="card">
-          <div className="info-card-label">📅 TANGGAL PENGAJUAN</div>
-          <div style={{ fontSize: '17px', fontWeight: 700 }}>
-            {new Date(detail.tanggal_peminjaman).toLocaleDateString('id-ID', {
-              day: '2-digit',
-              month: 'short',
-              year: 'numeric',
-            })}
+        <div className="detail-section-card" style={{ marginBottom: 0 }}>
+          <div className="info-card-label">
+            <span>TANGGAL PINJAM / AMBIL</span>
+            <span className="material-symbols-outlined" style={{ fontSize: '18px' }}>
+              calendar_today
+            </span>
           </div>
-          <div className="trx-sub">
-            {new Date(detail.tanggal_peminjaman).toLocaleTimeString('id-ID', {
-              hour: '2-digit',
-              minute: '2-digit',
-            })}{' '}
-            WIB
+          <div style={{ fontSize: '19px', fontWeight: 700, color: 'var(--color-walnut)' }}>
+            {data.waktu_pengambilan
+              ? formatTanggal(data.waktu_pengambilan)
+              : formatTanggal(data.tanggal_peminjaman)}
           </div>
-        </div>
-
-        <div className="card">
-          <div
-            className="info-card-label"
-            style={{ color: overdueDays > 0 ? 'var(--status-danger-text)' : 'var(--text-secondary)' }}
-          >
-            🗓️ JATUH TEMPO / BATAS AMBIL
+          <div className="trx-sub" style={{ marginTop: '4px' }}>
+            {data.waktu_pengambilan
+              ? formatJam(data.waktu_pengambilan)
+              : 'Waktu pengajuan transaksi'}
           </div>
           <div
             style={{
-              fontSize: '17px',
-              fontWeight: 700,
-              color: overdueDays > 0 ? 'var(--status-danger-text)' : 'var(--text-primary)',
+              borderTop: '1px solid var(--border-light)',
+              marginTop: '14px',
+              paddingTop: '10px',
+              fontSize: '12px',
+              color: 'var(--color-walnut-muted)',
             }}
           >
-            {detail.tanggal_jatuh_tempo
-              ? new Date(detail.tanggal_jatuh_tempo).toLocaleDateString('id-ID', {
-                  day: '2-digit',
-                  month: 'short',
-                  year: 'numeric',
-                })
-              : detail.batas_pengambilan
-              ? new Date(detail.batas_pengambilan).toLocaleDateString('id-ID', {
-                  day: '2-digit',
-                  month: 'short',
-                  year: 'numeric',
-                })
-              : 'Menunggu Pengambilan'}
-          </div>
-          <div className="trx-sub">
-            {detail.waktu_pengambilan
-              ? `Diambil: ${new Date(detail.waktu_pengambilan).toLocaleDateString('id-ID')}`
-              : 'Durasi pinjam: 7 Hari'}
+            Durasi standar: 7 hari kalender
           </div>
         </div>
 
-        <div className="card">
-          <div className="info-card-label">📄 CATATAN PEMINJAMAN</div>
-          <div style={{ fontSize: '15px', fontWeight: 600 }}>
-            {detail.catatan || 'Tidak ada catatan khusus'}
+        <div className="detail-section-card" style={{ marginBottom: 0 }}>
+          <div className="info-card-label">
+            <span>BATAS JATUH TEMPO</span>
+            <span className="material-symbols-outlined" style={{ fontSize: '18px' }}>
+              event_available
+            </span>
           </div>
-          <div className="trx-sub" style={{ textTransform: 'capitalize' }}>
-            Status: {detail.status.replace('_', ' ')}
+          <div
+            style={{
+              fontSize: '19px',
+              fontWeight: 700,
+              color: dueInfo.overdueDays > 0 ? '#B42318' : 'var(--color-walnut)',
+            }}
+          >
+            {data.tanggal_jatuh_tempo ? formatTanggal(data.tanggal_jatuh_tempo) : 'Belum Ditentukan'}
+          </div>
+          <div className="trx-sub" style={{ marginTop: '4px' }}>
+            {data.tanggal_jatuh_tempo ? 'Pukul 23:59 WIB' : 'Aktif setelah buku diserahkan'}
+          </div>
+          <div
+            style={{
+              borderTop: '1px solid var(--border-light)',
+              marginTop: '14px',
+              paddingTop: '10px',
+              fontSize: '12px',
+              color: dueInfo.color,
+              fontWeight: 600,
+            }}
+          >
+            {dueInfo.sub}
           </div>
         </div>
       </div>
 
-      {/* PANEL FORM UPDATE ADMIN (Jika masih bisa diproses) */}
-      {isAdmin && nextStatuses.length > 0 && (
-        <div className="card" style={{ marginBottom: '20px' }}>
-          <div className="info-card-label">PROSES PERSYARATAN & STATUS (ADMIN)</div>
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '14px' }}>
-            <div>
-              <label style={{ fontSize: '12px', fontWeight: 600 }}>Status Berikutnya</label>
-              <select
-                className="input-field"
-                style={{ marginTop: '4px' }}
-                value={statusBaru}
-                onChange={(e) => setStatusBaru(e.target.value)}
-              >
-                <option value="">-- Pilih Status --</option>
-                {nextStatuses.map((st) => (
-                  <option key={st} value={st}>
-                    {st.replace('_', ' ').toUpperCase()}
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            <div>
-              <label style={{ fontSize: '12px', fontWeight: 600 }}>Batas Pengambilan (Opsional)</label>
-              <input
-                type="datetime-local"
-                className="input-field"
-                style={{ marginTop: '4px' }}
-                value={batasPengambilan}
-                onChange={(e) => setBatasPengambilan(e.target.value)}
-              />
-            </div>
-
-            <div>
-              <label style={{ fontSize: '12px', fontWeight: 600 }}>Catatan Petugas</label>
-              <input
-                type="text"
-                className="input-field"
-                style={{ marginTop: '4px' }}
-                value={catatanAdmin}
-                onChange={(e) => setCatatanAdmin(e.target.value)}
-                placeholder="Keterangan..."
-              />
-            </div>
-          </div>
+      {/* CARD 4: CATATAN & TUJUAN PEMINJAMAN */}
+      <div className="detail-section-card" style={{ marginTop: '18px' }}>
+        <div className="info-card-label">
+          <span
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '8px',
+              fontSize: '14px',
+              textTransform: 'none',
+              color: 'var(--color-walnut)',
+            }}
+          >
+            <span className="material-symbols-outlined" style={{ fontSize: '19px', color: 'var(--color-olive-dark)' }}>
+              description
+            </span>
+            <strong>Catatan & Tujuan Peminjaman</strong>
+          </span>
         </div>
-      )}
 
-      {/* BOTTOM ACTION BAR (Sesuai Referensi Gambar 2) */}
+        <div className="detail-note-quote">
+          {data.catatan
+            ? `"${data.catatan}"`
+            : 'Tidak ada catatan tambahan yang dilampirkan pada transaksi ini.'}
+        </div>
+      </div>
+
+
+      {/* BAR AKSI BAWAH */}
       <div className="detail-action-bar">
-        <button
-          type="button"
-          className="btn"
-          style={{ background: 'var(--bg-main)', color: 'var(--text-primary)' }}
-          onClick={() => navigate(backPath)}
-        >
-          ← Kembali
+        <button type="button" className="btn-detail-mini" onClick={() => navigate(backPath)}>
+          ← Kembali ke Daftar
         </button>
 
-        <div style={{ display: 'flex', gap: '10px' }}>
-          {canMemberCancel && (
-            <button
-              type="button"
-              className="btn btn-danger"
-              onClick={() => handleUpdate('dibatalkan')}
-            >
-              Batalkan Pengajuan
-            </button>
-          )}
-
-          {isAdmin && nextStatuses.length > 0 && (
-            <button
-              type="button"
-              className="btn btn-primary"
-              onClick={() => handleUpdate()}
-            >
-              ✓ Simpan & Proses Status
-            </button>
-          )}
-
-          {isAdmin && detail.status === 'dipinjam' && (
-            <button
-              type="button"
-              className="btn btn-primary"
-              onClick={() => navigate('/admin/pengembalian')}
-            >
-              ✓ Proses Pengembalian Buku
-            </button>
-          )}
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '10px', alignItems: 'center' }}>
+          {renderActionButtons()}
         </div>
       </div>
     </div>
