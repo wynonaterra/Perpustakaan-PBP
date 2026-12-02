@@ -7,6 +7,7 @@ export default function BukuDetail({
   onBack,
   onEdit,
   onOpenAddEksemplar,
+  onEditEksemplar,
 }) {
   const eksList = book.eksemplar || [];
   const eksTersedia = eksList.filter((e) => e.status === 'tersedia').length;
@@ -127,14 +128,18 @@ export default function BukuDetail({
             <thead>
               <tr>
                 <th>No. Eks</th>
-                <th>ID Eksemplar (Barcode)</th>
+                <th>ID Eksemplar</th>
+                <th>Lokasi Rak</th>
+                <th>Kondisi</th>
                 <th>Status Sirkulasi</th>
+                <th>Tgl Registrasi</th>
+                <th style={{ textAlign: 'right' }}>Aksi</th>
               </tr>
             </thead>
             <tbody>
               {eksList.length === 0 ? (
                 <tr>
-                  <td colSpan="3" style={{ textAlign: 'center', padding: '24px' }}>
+                  <td colSpan="7" style={{ textAlign: 'center', padding: '24px' }}>
                     Belum ada eksemplar terdaftar.
                   </td>
                 </tr>
@@ -143,7 +148,39 @@ export default function BukuDetail({
                   <tr key={eks.id_eksemplar}>
                     <td><strong>#{String(eks.nomor_urut).padStart(2, '0')}</strong></td>
                     <td><code>{eks.id_eksemplar}</code></td>
+                    <td>
+                      {eks.lokasi_lantai || eks.kode_rak ? (
+                        <span>
+                          {eks.lokasi_lantai || '-'} &bull; {eks.kode_rak || '-'}
+                        </span>
+                      ) : (
+                        <span style={{ color: 'var(--color-walnut-muted)' }}>Belum diatur</span>
+                      )}
+                    </td>
+                    <td>
+                      <span className="badge badge-warning">
+                        {eks.kondisi_buku || 'Mulus / Prima (Baru)'}
+                      </span>
+                    </td>
                     <td>{renderEksemplarStatus(eks.status)}</td>
+                    <td>
+                      {eks.tanggal_masuk
+                        ? new Date(eks.tanggal_masuk).toLocaleDateString('id-ID', {
+                            day: 'numeric',
+                            month: 'short',
+                            year: 'numeric',
+                          })
+                        : '-'}
+                    </td>
+                    <td style={{ textAlign: 'right' }}>
+                      <button
+                        type="button"
+                        className="btn btn-outline btn-sm"
+                        onClick={() => onEditEksemplar(eks)}
+                      >
+                        Edit
+                      </button>
+                    </td>
                   </tr>
                 ))
               )}

@@ -96,12 +96,23 @@ const createKategori = async (req, res, next) => {
   }
 };
 
+const updateEksemplar = async (req, res, next) => {
+  try {
+    const data = await bukuModel.updateEksemplar(req.params.id_eksemplar, req.body);
+    if (!data) return res.status(404).json({ message: 'Eksemplar tidak ditemukan.' });
+    res.json({ message: 'Data eksemplar berhasil diperbarui.', data });
+  } catch (err) {
+    res.status(400).json({ message: err.message });
+  }
+};
+
 module.exports = {
   getAllBuku,
   getBukuById,
   createBuku,
   updateBuku,
   deleteBuku,
+  updateEksemplar,
   getAllKategori,
   createKategori,
 };
