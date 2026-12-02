@@ -12,7 +12,7 @@ const ADMIN_MENUS = [
   ]},
   { section: 'Sirkulasi & Layanan', items: [
     { label: 'Peminjaman Buku', path: '/admin/pinjam', icon: 'swap_horiz' },
-    { label: 'Pengembalian', path: '/admin/pengembalian', icon: 'assignment_return' },
+    { label: 'Pengembalian', path: '/admin/kembali', icon: 'assignment_return' },
     { label: 'Booking Ruangan', path: '/admin/booking-ruang', icon: 'event_available' },
     { label: 'Data Denda', path: '/admin/denda', icon: 'payments' },
   ]},
@@ -45,7 +45,7 @@ export default function MainLayout() {
   const fotoProfil = storedUser.foto_profil;
 
   // Base URL server backend jika foto disimpan
-const SERVER_URL = (process.env.REACT_APP_API_URL || 'http://localhost:5000/api').replace(/\/api$/, '');
+const SERVER_URL = (process.env.REACT_APP_API_URL || 'http://localhost:5001/api').replace(/\/api$/, '');
   const avatarSrc = fotoProfil
     ? fotoProfil.startsWith('http')
       ? fotoProfil

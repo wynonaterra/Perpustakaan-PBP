@@ -327,16 +327,19 @@ const createPengembalian = async ({
 
             await client.query(
                 `
-                UPDATE buku
-                SET stok_tersedia = LEAST(stok_total, stok_tersedia + 1)
-                WHERE id_buku = $1
+                    UPDATE buku
+                    SET stok_tersedia = LEAST(stok_total, stok_tersedia + 1)
+                    WHERE id_buku = $1
                 `,
                 [detail.id_buku]
             );
         } else {
+            const statusEksemplar =
+                kondisiBuku === "rusak_berat" ? "rusak" : kondisiBuku;
+
             await client.query(
                 `UPDATE eksemplar_buku SET status = $1 WHERE id_eksemplar = $2`,
-                [kondisiBuku, detail.id_eksemplar]
+                [statusEksemplar, detail.id_eksemplar]
             );
         }
 

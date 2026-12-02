@@ -439,7 +439,7 @@ const Detail = () => {
             <button
               type="button"
               className="btn btn-primary"
-              onClick={() => navigate('/admin/pengembalian')}
+              onClick={() => navigate('/admin/kembali')}
             >
               ✓ Proses Pengembalian Buku
             </button>
