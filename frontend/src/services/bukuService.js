@@ -1,6 +1,6 @@
 import api from './api';
 
-const BACKEND_ORIGIN = 'http://127.0.0.1:5001';
+const BACKEND_ORIGIN = 'http://127.0.0.1:5000';
 
 export const resolveCoverUrl = (url) => {
   if (!url) return '';
