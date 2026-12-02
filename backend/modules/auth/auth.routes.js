@@ -66,8 +66,25 @@ router.get('/admin/list', verifyToken, isAdmin, authController.listAdmins);
 
 // Manajemen Akun Pengguna (Khusus Admin)
 router.get('/users', verifyToken, isAdmin, authController.getAllUsers);
-router.get('/users/:id/detail', verifyToken, isAdmin, authController.getUserDetail);
 router.post('/users', verifyToken, isAdmin, authController.createUserByAdmin);
 router.put('/users/:id', verifyToken, isAdmin, authController.updateUserByAdmin);
 
+// Middleware baru: izinkan jika admin ATAU pemilik akun itu sendiri
+const allowAdminOrOwner = (req, res, next) => {
+  const userRole = String(req.user?.peran || req.user?.role || '').toLowerCase();
+  const loggedInId = String(req.user?.id_pengguna || req.user?.id || '');
+  const targetId = String(req.params.id || '');
+
+  if (userRole === 'admin' || (loggedInId && loggedInId === targetId)) {
+    return next();
+  }
+
+  return res.status(403).json({
+    success: false,
+    message: 'Akses ditolak. Khusus administrator.',
+  });
+};
+
+// Ganti middleware pada route detail user dari isAdmin menjadi allowAdminOrOwner:
+router.get('/users/:id/detail', verifyToken, allowAdminOrOwner, authController.getUserDetail);
 module.exports = router;

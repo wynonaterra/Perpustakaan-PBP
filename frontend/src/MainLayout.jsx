@@ -5,33 +5,47 @@ const API_URL = process.env.REACT_APP_API_URL || 'http://localhost:5000/api';
 const SERVER_URL = API_URL.replace(/\/api$/, '');
 
 const ADMIN_MENUS = [
-  { section: 'Utama', items: [
-    { label: 'Dashboard', path: '/admin/dashboard', icon: 'dashboard' },
-  ]},
-  { section: 'Master Data', items: [
-    { label: 'Kelola Buku', path: '/admin/buku', icon: 'menu_book' },
-    { label: 'Data Anggota', path: '/admin/anggota', icon: 'group' },
-    { label: 'Kelola Ruangan', path: '/admin/ruangan', icon: 'meeting_room' },
-  ]},
-  { section: 'Sirkulasi & Layanan', items: [
-    { label: 'Peminjaman Buku', path: '/admin/pinjam', icon: 'swap_horiz' },
-    { label: 'Pengembalian', path: '/admin/pengembalian', icon: 'assignment_return' },
-    { label: 'Pengembalian', path: '/admin/kembali', icon: 'assignment_return' },
-    { label: 'Booking Ruangan', path: '/admin/booking-ruang', icon: 'event_available' },
-    { label: 'Data Denda', path: '/admin/denda', icon: 'payments' },
-  ]},
+  {
+    section: 'Utama',
+    items: [
+      { label: 'Dashboard', path: '/admin/dashboard', icon: 'dashboard' },
+    ],
+  },
+  {
+    section: 'Master Data',
+    items: [
+      { label: 'Kelola Buku', path: '/admin/buku', icon: 'menu_book' },
+      { label: 'Data Anggota', path: '/admin/akun', icon: 'group' },
+      { label: 'Kelola Ruangan', path: '/admin/ruangan', icon: 'meeting_room' },
+    ],
+  },
+  {
+    section: 'Sirkulasi & Layanan',
+    items: [
+      { label: 'Peminjaman Buku', path: '/admin/pinjam', icon: 'swap_horiz' },
+      { label: 'Pengembalian', path: '/admin/kembali', icon: 'assignment_return' },
+      { label: 'Booking Ruangan', path: '/admin/booking-ruang', icon: 'event_available' },
+      { label: 'Data Denda', path: '/admin/denda', icon: 'payments' },
+    ],
+  },
 ];
 
 const ANGGOTA_MENUS = [
-  { section: 'Eksplorasi', items: [
-    { label: 'Katalog Buku', path: '/katalog', icon: 'auto_stories' },
-    { label: 'Booking Ruangan', path: '/ruangan', icon: 'meeting_room' },
-  ]},
-  { section: 'Aktivitas Saya', items: [
-    { label: 'Pinjaman Saya', path: '/pinjaman', icon: 'bookmark_added' },
-    { label: 'Riwayat Booking', path: '/booking', icon: 'calendar_month' },
-    { label: 'Tagihan Denda', path: '/denda', icon: 'receipt_long' },
-  ]},
+  {
+    section: 'Eksplorasi',
+    items: [
+      { label: 'Katalog Buku', path: '/katalog', icon: 'auto_stories' },
+      { label: 'Booking Ruangan', path: '/ruangan', icon: 'meeting_room' },
+    ],
+  },
+  {
+    section: 'Aktivitas Saya',
+    items: [
+      { label: 'Pinjaman Saya', path: '/pinjaman', icon: 'bookmark_added' },
+      { label: 'Riwayat Booking', path: '/booking', icon: 'calendar_month' },
+      { label: 'Tagihan Denda', path: '/denda', icon: 'receipt_long' },
+    ],
+  },
 ];
 
 export default function MainLayout() {
@@ -40,8 +54,11 @@ export default function MainLayout() {
 
   // Ambil data user dari localStorage
   const storedUser = JSON.parse(localStorage.getItem('user') || '{}');
-  const role = storedUser.peran || storedUser.role || 'anggota'; // 'admin' atau 'anggota'
-  const namaLengkap = storedUser.nama || storedUser.nama_lengkap || (role === 'admin' ? 'Administrator' : 'Anggota Perpus');
+  const role = String(storedUser.peran || storedUser.role || 'anggota').toLowerCase();
+  const namaLengkap =
+    storedUser.nama ||
+    storedUser.nama_lengkap ||
+    (role === 'admin' ? 'Administrator' : 'Anggota Perpus');
   const nomorAnggota = storedUser.nomor_anggota;
 
   const avatarUrl = storedUser.foto_profil
@@ -52,14 +69,21 @@ export default function MainLayout() {
 
   const menuGroups = role === 'admin' ? ADMIN_MENUS : ANGGOTA_MENUS;
 
+  // Tentukan path profil sesuai role
+  const profilePath = role === 'admin' ? '/admin/profil' : '/profil';
+
   // Cari judul halaman aktif berdasarkan URL saat ini
   const allItems = menuGroups.flatMap((g) => g.items);
-  const currentMenu = allItems.find((item) => location.pathname.startsWith(item.path));
-  const pageTitle = location.pathname.startsWith('/profil')
-    ? 'Profil Saya'
-    : currentMenu
-    ? currentMenu.label
-    : 'Perpustakaan Digital';
+  const currentMenu = allItems.find((item) =>
+    location.pathname.startsWith(item.path)
+  );
+  const pageTitle =
+    location.pathname.startsWith('/profil') ||
+    location.pathname.startsWith('/admin/profil')
+      ? 'Profil Saya'
+      : currentMenu
+      ? currentMenu.label
+      : 'Perpustakaan Digital';
 
   const handleLogout = () => {
     localStorage.removeItem('token');
@@ -138,9 +162,9 @@ export default function MainLayout() {
               role="button"
               tabIndex={0}
               title="Lihat Profil Saya"
-              onClick={() => navigate('/profil')}
+              onClick={() => navigate(profilePath)}
               onKeyDown={(e) => {
-                if (e.key === 'Enter' || e.key === ' ') navigate('/profil');
+                if (e.key === 'Enter' || e.key === ' ') navigate(profilePath);
               }}
             >
               {avatarUrl ? (
@@ -157,7 +181,6 @@ export default function MainLayout() {
         </header>
 
         <main className="app-content">
-          {/* Halaman masing-masing anggota tim akan dirender di sini */}
           <Outlet />
         </main>
       </div>
