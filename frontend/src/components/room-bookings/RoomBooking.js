@@ -185,6 +185,27 @@ function RoomBooking() {
     }
   };
 
+  // MENGHAPUS RIWAYAT BOOKING (ADMIN)
+const handleDeleteBooking = async (id) => {
+  if (!isAdmin) return;
+
+  try {
+    await roomBookingApi.delete(
+      `/room-bookings/${id}`
+    );
+
+    setSelectedBooking(null);
+    await fetchBookings();
+
+    alert("Riwayat booking berhasil dihapus.");
+  } catch (err) {
+    alert(
+      err.response?.data?.message ||
+        "Gagal menghapus riwayat booking."
+    );
+  }
+};
+
   // MEMBATALKAN PENGAJUAN (ANGGOTA)
   const handleCancelBooking = async (id) => {
     if (isAdmin) return;
@@ -392,6 +413,7 @@ function RoomBooking() {
           onClose={() => setSelectedBooking(null)}
           onUpdateStatus={handleUpdateStatus}
           onCancel={handleCancelBooking}
+          onDelete={handleDeleteBooking}
           isAdmin={isAdmin}
         />
       )}

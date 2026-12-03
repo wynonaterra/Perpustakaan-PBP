@@ -69,6 +69,7 @@ const getBookingById = async (req, res, next) => {
   }
 };
 
+
 const createBooking = async (req, res, next) => {
   try {
     if (!['admin', 'anggota'].includes(req.user.peran)) {
@@ -86,23 +87,16 @@ const createBooking = async (req, res, next) => {
     const bookingData = {
       ...req.body,
       id_pengguna: req.user.id_pengguna,
-
-      // Admin boleh mengisi nama secara manual.
-      // Anggota akan menggunakan nama dari akun.
-      nama_pengguna:
-        req.user.peran === 'admin'
-          ? req.body.nama_pengguna
-          : undefined
+      peran: req.user.peran,
+      nama_pengguna: req.body.nama_pengguna
     };
 
-    const booking =
-      await bookingModel.createBooking(bookingData);
+    const booking = await bookingModel.createBooking(bookingData);
 
     return res.status(201).json({
       message: 'Reservasi berhasil dibuat.',
       data: booking
     });
-
   } catch (error) {
     if (error.statusCode) {
       return res.status(error.statusCode).json({
@@ -271,6 +265,39 @@ const completeBooking = async (req, res, next) => {
   }
 };
 
+// DELETE BOOKING OLEH ADMIN
+const deleteBooking = async (req, res, next) => {
+  try {
+    const { id } = req.params;
+
+    if (req.user.peran !== 'admin') {
+      return res.status(403).json({
+        message: 'Hanya admin yang dapat menghapus riwayat booking.'
+      });
+    }
+
+    if (!Number.isInteger(Number(id)) || Number(id) <= 0) {
+      return res.status(400).json({
+        message: 'ID peminjaman tidak valid.'
+      });
+    }
+
+    const booking = await bookingModel.deleteBooking(id);
+
+    if (!booking) {
+      return res.status(404).json({
+        message: 'Data booking tidak ditemukan.'
+      });
+    }
+
+    return res.status(200).json({
+      message: 'Riwayat booking berhasil dihapus.',
+      data: booking
+    });
+  } catch (error) {
+    next(error);
+  }
+};
 
 module.exports = {
   getAllBookings,
@@ -278,5 +305,6 @@ module.exports = {
   createBooking,
   updateBookingStatus,
   cancelBooking,
-  completeBooking
+  completeBooking,
+  deleteBooking
 };
