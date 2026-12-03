@@ -38,6 +38,7 @@ export default function Denda() {
     const storedUser = JSON.parse(localStorage.getItem('user') || '{}');
     const isAdmin =
         String(storedUser.peran || storedUser.role || '').toLowerCase() === 'admin';
+    const currentUserId = Number(storedUser.id_pengguna);
 
     // State utama
     const [dendaList, setDendaList] = useState([]);
@@ -45,7 +46,6 @@ export default function Denda() {
     const [message, setMessage] = useState({ type: '', text: '' });
 
     // State filter & pencarian
-    const [activeTab, setActiveTab] = useState('semua'); // 'semua' | 'belum_bayar' | 'lunas'
     const [searchQuery, setSearchQuery] = useState('');
     const [metodeFilter, setMetodeFilter] = useState('all'); // 'all' | 'tunai_kasir' | 'qris'
     const [showFilterDropdown, setShowFilterDropdown] = useState(false);
@@ -57,11 +57,13 @@ export default function Denda() {
     // State modal detail
     const [selectedDenda, setSelectedDenda] = useState(null);
 
+    useEffect(() => {
     const fetchDenda = async () => {
         setLoading(true);
         try {
             const res = await dendaService.getAllDenda();
-            const rows = Array.isArray(res?.data) ? res.data : Array.isArray(res) ? res : [];
+            const rawRows = Array.isArray(res?.data) ? res.data : Array.isArray(res) ? res : [];
+            const rows = isAdmin ? rawRows : rawRows.filter((item) => Number(item.id_pengguna) === currentUserId);
             setDendaList(rows);
         } catch (err) {
             setMessage({
@@ -73,9 +75,8 @@ export default function Denda() {
         }
     };
 
-    useEffect(() => {
         fetchDenda();
-    }, []);
+    }, [isAdmin, currentUserId]);
 
     // Statistik 3 kartu atas
     const stats = useMemo(() => {
@@ -114,11 +115,7 @@ export default function Denda() {
     // Penyaringan data tabel
     const filteredData = useMemo(() => {
         return dendaList.filter((item) => {
-            const status = String(item.status_pembayaran || 'lunas').toLowerCase();
-
-            if (activeTab === 'lunas' && status !== 'lunas') return false;
-            if (activeTab === 'belum_bayar' && status === 'lunas') return false;
-            if (metodeFilter !== 'all' && (item.metode_pembayaran || '') !== metodeFilter) {
+          if (metodeFilter !== 'all' && (item.metode_pembayaran || '') !== metodeFilter) {
                 return false;
             }
 
@@ -142,11 +139,11 @@ export default function Denda() {
 
             return true;
         });
-    }, [dendaList, activeTab, metodeFilter, searchQuery]);
+    }, [dendaList, metodeFilter, searchQuery]);
 
     useEffect(() => {
         setCurrentPage(1);
-    }, [activeTab, searchQuery, metodeFilter, pageSize]);
+    }, [searchQuery, metodeFilter, pageSize]);
 
     const totalPages = Math.max(1, Math.ceil(filteredData.length / pageSize));
     const paginatedData = useMemo(() => {
@@ -298,23 +295,6 @@ export default function Denda() {
 
             {/* BAR FILTER & PENCARIAN */}
             <div className="card denda-filter-bar">
-                <div className="denda-tabs">
-                    {[
-                        { key: 'semua', label: 'Semua Denda' },
-                        { key: 'belum_bayar', label: 'Menunggu Pembayaran' },
-                        { key: 'lunas', label: 'Lunas' },
-                    ].map((tab) => (
-                        <button
-                            key={tab.key}
-                            type="button"
-                            className={`denda-tab-btn ${activeTab === tab.key ? 'active' : ''}`}
-                            onClick={() => setActiveTab(tab.key)}
-                        >
-                            {tab.label}
-                        </button>
-                    ))}
-                </div>
-
                 <div className="denda-filter-controls">
                     <div className="denda-search-box">
                         <span className="material-symbols-outlined">search</span>

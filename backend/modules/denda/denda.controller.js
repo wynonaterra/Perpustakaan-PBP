@@ -2,7 +2,20 @@ const dendaModel = require("./denda.model");
 
 const ALLOWED_METODE = ["tunai_kasir", "qris"];
 
-// GET SEMUA DENDA (ADMIN)
+// Helper menentukan id_pengguna filter jika bukan admin
+const getFilterUserId = (req) => {
+    const user = req.user || {};
+    const role = String(user.peran || user.role || req.query.role || "").toLowerCase();
+
+    if (role === "admin") {
+        return null; // Admin melihat semua denda
+    }
+
+    const idUser = Number(user.id_pengguna || user.id || req.query.id_pengguna);
+    return Number.isInteger(idUser) && idUser > 0 ? idUser : -1;
+};
+
+// GET SEMUA DENDA
 const getAll = async (req, res, next) => {
     try {
         const { metode_pembayaran } = req.query;
@@ -17,7 +30,11 @@ const getAll = async (req, res, next) => {
             });
         }
 
-        const data = await dendaModel.getAllDenda({ metode_pembayaran });
+        const idPengguna = getFilterUserId(req);
+        const data = await dendaModel.getAllDenda({
+            metode_pembayaran,
+            idPengguna,
+        });
 
         res.status(200).json({
             message: "Data denda berhasil diambil.",
@@ -28,7 +45,7 @@ const getAll = async (req, res, next) => {
     }
 };
 
-// GET DENDA BERDASARKAN ID (ADMIN)
+// GET DENDA BERDASARKAN ID 
 const getById = async (req, res, next) => {
     try {
         const idDenda = Number(req.params.id);
@@ -39,7 +56,8 @@ const getById = async (req, res, next) => {
             });
         }
 
-        const data = await dendaModel.getDendaById(idDenda);
+        const idPengguna = getFilterUserId(req);
+        const data = await dendaModel.getDendaById(idDenda, idPengguna);
 
         if (!data) {
             return res.status(404).json({

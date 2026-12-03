@@ -1,14 +1,22 @@
 const pool = require("../../config/database");
 
-// GET SEMUA RIWAYAT PEMBAYARAN DENDA (ADMIN)
-const getAllDenda = async ({ metode_pembayaran } = {}) => {
+// GET SEMUA RIWAYAT PEMBAYARAN DENDA (ADMIN -> All, USER -> Own)
+const getAllDenda = async ({ metode_pembayaran, idPengguna = null } = {}) => {
     const params = [];
-    let whereClause = "";
+    const conditions = [];
 
     if (metode_pembayaran) {
         params.push(metode_pembayaran);
-        whereClause = `WHERE d.metode_pembayaran = $1`;
+        conditions.push(`d.metode_pembayaran = $${params.length}`);
     }
+
+    if (idPengguna !== null && idPengguna !== undefined) {
+        params.push(idPengguna);
+        conditions.push(`p.id_pengguna = $${params.length}`);
+    }
+
+    const whereClause =
+        conditions.length > 0 ? `WHERE ${conditions.join(" AND ")}` : "";
 
     const result = await pool.query(
         `
@@ -51,8 +59,16 @@ const getAllDenda = async ({ metode_pembayaran } = {}) => {
     return result.rows;
 };
 
-// GET DETAIL DENDA BERDASARKAN ID (ADMIN)
-const getDendaById = async (idDenda) => {
+// GET DETAIL DENDA BERDASARKAN ID
+const getDendaById = async (idDenda, idPengguna = null) => {
+    const params = [idDenda];
+    let userCondition = "";
+
+    if (idPengguna !== null && idPengguna !== undefined) {
+        params.push(idPengguna);
+        userCondition = `AND p.id_pengguna = $2`;
+    }
+
     const result = await pool.query(
         `
         SELECT
@@ -88,8 +104,9 @@ const getDendaById = async (idDenda) => {
         JOIN eksemplar_buku eb ON eb.id_eksemplar = dp.id_eksemplar
         JOIN buku b ON b.id_buku = eb.id_buku
         WHERE d.id_denda = $1
+        ${userCondition}
         `,
-        [idDenda]
+        params
     );
 
     return result.rows[0] || null;
