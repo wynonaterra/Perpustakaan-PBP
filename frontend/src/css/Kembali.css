@@ -1,0 +1,438 @@
+/* =========================================================
+   MODUL PENGEMBALIAN BUKU (Menggunakan token dari global.css)
+   ========================================================= */
+
+.kembali-page {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    padding-bottom: 32px;
+    font-family: var(--font-sans);
+}
+
+/* =========================================================
+   BANNER HIJAU (Select, Create, Detail)
+   ========================================================= */
+.kembali-banner {
+    background: linear-gradient(135deg, var(--color-olive) 0%, var(--color-olive-dark) 100%);
+    color: #FFFFFF;
+    border-radius: var(--radius-lg);
+    padding: 24px 28px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 16px;
+    box-shadow: var(--shadow-sm);
+}
+
+.kembali-banner-main {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    flex: 1 1 320px;
+}
+
+.kembali-banner-kicker {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: rgba(255, 255, 255, 0.85);
+}
+
+.kembali-banner-title-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+}
+
+.kembali-banner-title {
+    margin: 0;
+    font-family: var(--font-sans);
+    font-size: 25px;
+    font-weight: 700;
+    line-height: 1.25;
+    color: #FFFFFF;
+}
+
+.kembali-banner-sub {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    font-size: 13.5px;
+    color: rgba(255, 255, 255, 0.88);
+    margin: 0;
+}
+
+.kembali-banner-sub strong {
+    color: #FFFFFF;
+}
+
+.kembali-banner-pill {
+    padding: 5px 13px;
+    border-radius: var(--radius-full);
+    font-size: 11.5px;
+    font-weight: 700;
+    letter-spacing: 0.03em;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.12);
+}
+
+.kembali-banner-pill.sand {
+    background-color: var(--color-sand-soft);
+    color: var(--color-walnut);
+}
+
+.kembali-banner-pill.danger {
+    background-color: var(--color-danger-soft);
+    color: var(--color-danger);
+}
+
+.kembali-banner-pill.success {
+    background-color: var(--color-olive-soft);
+    color: var(--color-olive-dark);
+}
+
+.kembali-banner-actions {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-shrink: 0;
+}
+
+.btn-kembali-back {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 18px;
+    border-radius: var(--radius-md);
+    border: 1px solid rgba(255, 255, 255, 0.45);
+    background-color: rgba(255, 255, 255, 0.14);
+    color: #FFFFFF;
+    font-family: var(--font-sans);
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.18s ease;
+}
+
+.btn-kembali-back:hover:not(:disabled) {
+    background-color: rgba(255, 255, 255, 0.25);
+    border-color: #FFFFFF;
+}
+
+/* =========================================================
+   ALERT & KARTU SECTION
+   ========================================================= */
+.kembali-alert {
+    padding: 12px 16px;
+    border-radius: var(--radius-md);
+    font-size: 13.5px;
+    font-weight: 500;
+}
+
+.kembali-alert.success {
+    background-color: var(--color-olive-soft);
+    color: var(--color-olive-dark);
+}
+
+.kembali-alert.error {
+    background-color: var(--color-danger-soft);
+    color: var(--color-danger);
+}
+
+.kembali-card {
+    background-color: var(--bg-surface);
+    border: 1px solid var(--border-light);
+    border-radius: var(--radius-lg);
+    padding: 22px 26px;
+    box-shadow: var(--shadow-sm);
+}
+
+.kembali-card-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+    padding-bottom: 14px;
+    margin-bottom: 16px;
+    border-bottom: 1px solid var(--border-light);
+}
+
+.kembali-card-title {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    font-family: var(--font-sans);
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--color-walnut);
+    margin: 0;
+}
+
+.kembali-card-icon {
+    width: 32px;
+    height: 32px;
+    border-radius: 9px;
+    background-color: var(--color-sand-soft);
+    color: var(--color-olive-dark);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 18px;
+}
+
+.kembali-card-hint {
+    font-size: 12px;
+    color: var(--color-walnut-muted);
+}
+
+/* =========================================================
+   GRID & IDENTITAS ANGGOTA / BUKU
+   ========================================================= */
+.kembali-grid-2 {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+    gap: 18px;
+}
+
+.kembali-grid-3 {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 18px;
+}
+
+.kembali-member-info {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+}
+
+.kembali-avatar {
+    width: 52px;
+    height: 52px;
+    border-radius: var(--radius-full);
+    background-color: var(--color-sand-soft);
+    color: var(--color-walnut);
+    font-weight: 700;
+    font-size: 17px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.kembali-book-info {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+}
+
+.kembali-book-thumb {
+    width: 48px;
+    height: 64px;
+    border-radius: 10px;
+    background-color: var(--color-sand-soft);
+    color: var(--color-olive-dark);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.kembali-trx-id {
+    font-weight: 700;
+    color: var(--color-walnut);
+}
+
+.kembali-sub-text {
+    font-size: 12.5px;
+    color: var(--color-walnut-muted);
+    margin-top: 2px;
+}
+
+.kembali-eks-code {
+    font-size: 11.5px;
+    font-weight: 700;
+    color: var(--color-ocean-blue);
+    background-color: var(--color-ocean-soft);
+    padding: 4px 10px;
+    border-radius: var(--radius-full);
+}
+
+/* =========================================================
+   FORM CREATE (PILIH KONDISI & METODE PEMBAYARAN)
+   ========================================================= */
+.kembali-kondisi-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(185px, 1fr));
+    gap: 12px;
+    margin-bottom: 14px;
+}
+
+.kembali-kondisi-btn {
+    padding: 16px;
+    border-radius: var(--radius-md);
+    border: 1px solid var(--border-light);
+    background-color: var(--bg-surface);
+    text-align: left;
+    cursor: pointer;
+    transition: all 0.15s ease;
+}
+
+.kembali-kondisi-btn:hover {
+    border-color: var(--color-olive);
+}
+
+.kembali-kondisi-btn.selected {
+    border: 2px solid var(--color-olive-dark);
+    background-color: var(--color-olive-soft);
+}
+
+.kembali-kondisi-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 8px;
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--color-walnut);
+}
+
+.kembali-kondisi-fee {
+    font-size: 12.5px;
+    font-weight: 700;
+    color: var(--color-danger);
+}
+
+.kembali-kondisi-fee.free {
+    color: var(--color-walnut-muted);
+}
+
+.kembali-metode-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+}
+
+.kembali-metode-btn {
+    padding: 18px 12px;
+    border-radius: var(--radius-md);
+    border: 1px solid var(--border-light);
+    background-color: var(--color-white-stone);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    cursor: pointer;
+    font-family: var(--font-sans);
+    font-size: 13.5px;
+    font-weight: 600;
+    color: var(--color-walnut);
+    transition: all 0.15s ease;
+}
+
+.kembali-metode-btn.selected {
+    border: 2px solid var(--color-olive-dark);
+    background-color: var(--color-olive-soft);
+}
+
+.kembali-metode-btn:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+}
+
+/* =========================================================
+   RINCIAN TAGIHAN & ACTION BAR
+   ========================================================= */
+.kembali-bill-list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    font-size: 13.5px;
+}
+
+.kembali-bill-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.kembali-bill-total {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-top: 8px;
+    padding-top: 12px;
+    border-top: 1px solid var(--border-light);
+    font-size: 15px;
+    font-weight: 700;
+}
+
+.kembali-total-amount {
+    font-size: 22px;
+    font-weight: 700;
+    color: var(--color-olive-dark);
+}
+
+.kembali-total-amount.has-fine {
+    color: var(--color-danger);
+}
+
+.kembali-action-bar {
+    background-color: var(--bg-surface);
+    border: 1px solid var(--border-light);
+    border-radius: var(--radius-lg);
+    padding: 16px 24px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+    box-shadow: var(--shadow-sm);
+}
+
+.btn-kembali-confirm {
+    background-color: var(--color-olive-dark);
+    color: #FFFFFF;
+}
+
+.btn-kembali-confirm:hover:not(:disabled) {
+    background-color: var(--color-olive);
+}
+
+.btn-kembali-detail {
+    padding: 6px 14px;
+    border-radius: 8px;
+    border: 1px solid var(--border-light);
+    background-color: var(--color-white-stone);
+    color: var(--color-walnut);
+    font-family: var(--font-sans);
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.15s ease;
+}
+
+.btn-kembali-detail:hover {
+    background-color: var(--color-sand-soft);
+}
+
+.kembali-meta-label {
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--color-walnut-muted);
+    margin-bottom: 6px;
+}
+
+.kembali-meta-value {
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--color-walnut);
+}

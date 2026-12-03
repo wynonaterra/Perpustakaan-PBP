@@ -1,0 +1,493 @@
+/* =========================================================
+   HALAMAN DATA DENDA (Menggunakan variabel dari global.css)
+   ========================================================= */
+
+.denda-container {
+    display: flex;
+    flex-direction: column;
+    gap: 22px;
+}
+
+/* Header Banner Hijau Halaman Denda */
+.denda-header {
+    background: linear-gradient(135deg, var(--color-olive) 0%, var(--color-olive-dark) 100%);
+    color: #FFFFFF;
+    border-radius: var(--radius-lg);
+    padding: 24px 28px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 16px;
+}
+
+.denda-header-kicker {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: rgba(255, 255, 255, 0.85);
+    margin-bottom: 6px;
+}
+
+.denda-header h1 {
+    font-family: var(--font-serif);
+    font-size: 26px;
+    color: #FFFFFF;
+    margin-bottom: 6px;
+}
+
+.denda-header p {
+    font-size: 13.5px;
+    color: rgba(255, 255, 255, 0.88);
+}
+
+/* Alert Notifikasi */
+.denda-alert {
+    padding: 12px 16px;
+    border-radius: var(--radius-md);
+    font-size: 13.5px;
+    font-weight: 500;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.denda-alert.success {
+    background-color: var(--color-olive-soft);
+    color: var(--color-olive-dark);
+}
+
+.denda-alert.error {
+    background-color: var(--color-danger-soft);
+    color: var(--color-danger);
+}
+
+.denda-alert-close {
+    background: transparent;
+    border: none;
+    color: inherit;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+/* Grid 3 Kartu Statistik */
+.denda-stats-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+    gap: 20px;
+}
+
+.denda-stat-card {
+    background-color: var(--bg-surface);
+    border: 1px solid var(--border-light);
+    border-radius: var(--radius-lg);
+    padding: 20px 22px;
+    box-shadow: var(--shadow-sm);
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    min-height: 130px;
+    transition: transform 0.18s ease;
+}
+
+.denda-stat-card:hover {
+    transform: translateY(-2px);
+}
+
+.denda-stat-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 12px;
+}
+
+.denda-stat-label {
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--color-walnut-muted);
+    margin-bottom: 6px;
+}
+
+.denda-stat-value {
+    font-family: var(--font-serif);
+    font-size: 26px;
+    font-weight: 700;
+    color: var(--color-walnut);
+    line-height: 1.15;
+}
+
+.denda-stat-unit {
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--color-walnut-muted);
+    margin-left: 6px;
+}
+
+.denda-stat-icon {
+    width: 42px;
+    height: 42px;
+    border-radius: var(--radius-md);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.denda-stat-icon.olive {
+    background-color: var(--color-olive-soft);
+    color: var(--color-olive-dark);
+}
+
+.denda-stat-icon.sand {
+    background-color: var(--color-sand-soft);
+    color: var(--color-walnut);
+}
+
+.denda-stat-icon.ocean {
+    background-color: var(--color-ocean-soft);
+    color: #3F6077;
+}
+
+.denda-stat-sub {
+    font-size: 12px;
+    color: var(--color-walnut-muted);
+    margin-top: 12px;
+}
+
+.denda-stat-sub.positive {
+    color: var(--color-olive-dark);
+}
+
+/* Bar Filter & Pencarian */
+.denda-filter-bar {
+    padding: 12px 16px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+}
+
+.denda-tabs {
+    display: inline-flex;
+    background-color: var(--color-white-stone);
+    padding: 4px;
+    border-radius: var(--radius-md);
+    gap: 4px;
+}
+
+.denda-tab-btn {
+    padding: 8px 14px;
+    border-radius: 9px;
+    border: none;
+    background: transparent;
+    color: var(--color-walnut-muted);
+    font-family: var(--font-sans);
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.15s ease;
+}
+
+.denda-tab-btn.active {
+    background-color: var(--bg-surface);
+    color: var(--color-walnut);
+    font-weight: 600;
+    box-shadow: 0 1px 4px rgba(91, 64, 52, 0.08);
+}
+
+.denda-filter-controls {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+    flex: 1;
+    justify-content: flex-end;
+}
+
+.denda-search-box {
+    position: relative;
+    min-width: 240px;
+    flex: 0 1 320px;
+}
+
+.denda-search-box .material-symbols-outlined {
+    position: absolute;
+    left: 12px;
+    top: 50%;
+    transform: translateY(-50%);
+    font-size: 18px;
+    color: var(--color-walnut-muted);
+}
+
+.denda-search-input {
+    padding-left: 38px;
+    height: 40px;
+    font-size: 13px;
+}
+
+.denda-metode-wrapper {
+    position: relative;
+}
+
+.denda-filter-icon-btn {
+    width: 40px;
+    height: 40px;
+    padding: 0;
+}
+
+.denda-filter-icon-btn.filtered {
+    border-color: var(--color-olive);
+    background-color: var(--color-olive-soft);
+}
+
+.denda-dropdown-menu {
+    position: absolute;
+    right: 0;
+    top: 46px;
+    width: 195px;
+    background-color: var(--bg-surface);
+    border: 1px solid var(--border-light);
+    border-radius: var(--radius-md);
+    box-shadow: 0 8px 24px rgba(91, 64, 52, 0.12);
+    padding: 8px;
+    z-index: 30;
+}
+
+.denda-dropdown-title {
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--color-walnut-muted);
+    padding: 4px 8px;
+    text-transform: uppercase;
+}
+
+.denda-dropdown-item {
+    width: 100%;
+    text-align: left;
+    padding: 8px 10px;
+    border-radius: 8px;
+    border: none;
+    background: transparent;
+    color: var(--color-walnut);
+    font-family: var(--font-sans);
+    font-size: 13px;
+    cursor: pointer;
+}
+
+.denda-dropdown-item.active {
+    background-color: var(--color-olive-soft);
+    font-weight: 600;
+}
+
+/* Tabel Data Denda */
+.denda-table-card {
+    padding: 0;
+    overflow: hidden;
+}
+
+.denda-table-card thead {
+    background-color: #FAF8F5;
+}
+
+.denda-trx-code {
+    font-weight: 700;
+    font-size: 13.5px;
+}
+
+.denda-sub-text {
+    font-size: 11.5px;
+    color: var(--color-walnut-muted);
+    margin-top: 2px;
+}
+
+.denda-member-cell {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.denda-avatar {
+    width: 38px;
+    height: 38px;
+    border-radius: var(--radius-full);
+    font-weight: 700;
+    font-size: 12.5px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.denda-avatar.tone-0 { background-color: var(--color-olive-soft); color: var(--color-olive-dark); }
+.denda-avatar.tone-1 { background-color: var(--color-sand-soft); color: var(--color-walnut); }
+.denda-avatar.tone-2 { background-color: var(--color-ocean-soft); color: #3F6077; }
+.denda-avatar.tone-3 { background-color: var(--color-danger-soft); color: var(--color-danger); }
+
+.denda-book-title {
+    font-weight: 600;
+    font-size: 13.5px;
+    max-width: 210px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.denda-type-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 12px;
+    border-radius: var(--radius-full);
+    background-color: #FDECE8;
+    color: #9E3A26;
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 1.25;
+}
+
+.denda-status-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    margin-right: 6px;
+    background-color: currentColor;
+}
+
+.denda-detail-link {
+    background: transparent;
+    border: none;
+    color: #2E5A88;
+    font-family: var(--font-sans);
+    font-weight: 600;
+    font-size: 13px;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+}
+
+.denda-detail-link:hover {
+    text-decoration: underline;
+}
+
+/* Paginasi */
+.denda-pagination {
+    padding: 14px 24px;
+    border-top: 1px solid var(--border-light);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+    font-size: 13px;
+    color: var(--color-walnut-muted);
+}
+
+.denda-page-size,
+.denda-page-controls {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.denda-page-select {
+    width: auto;
+    padding: 4px 10px;
+    height: 32px;
+    font-size: 13px;
+}
+
+.denda-page-btn {
+    min-width: 32px;
+    height: 32px;
+    padding: 4px 8px;
+    border-radius: 8px;
+    border: 1px solid var(--border-light);
+    background-color: var(--bg-surface);
+    color: var(--color-walnut);
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.denda-page-btn.active {
+    background-color: var(--color-olive-dark);
+    color: #FFFFFF;
+    border-color: var(--color-olive-dark);
+}
+
+.denda-page-btn:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+}
+
+/* Modal Detail */
+.denda-modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background-color: rgba(35, 25, 20, 0.45);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    z-index: 100;
+}
+
+.denda-modal-card {
+    width: 100%;
+    max-width: 500px;
+}
+
+.denda-modal-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 16px;
+}
+
+.denda-modal-box {
+    background-color: var(--color-white-stone);
+    border-radius: var(--radius-md);
+    padding: 14px;
+    margin-bottom: 16px;
+    font-size: 13.5px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.denda-breakdown {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    font-size: 13.5px;
+    margin-bottom: 18px;
+}
+
+.denda-breakdown-row {
+    display: flex;
+    justify-content: space-between;
+}
+
+.denda-breakdown-total {
+    display: flex;
+    justify-content: space-between;
+    padding-top: 10px;
+    border-top: 1px solid var(--border-light);
+    font-size: 15px;
+    font-weight: 700;
+}
+
+.denda-breakdown-total span:last-child {
+    color: var(--color-danger);
+}
+
+.denda-modal-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+    margin-top: 18px;
+}

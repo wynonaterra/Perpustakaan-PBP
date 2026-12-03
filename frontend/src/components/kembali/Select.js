@@ -1,26 +1,14 @@
 import React, { useEffect, useState } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
-import axios from 'axios';
 import { getCurrentUser } from '../../services/auth';
-import '../../css/Pinjam.css';
-
-const API_URL = process.env.REACT_APP_API_URL || 'http://127.0.0.1:5001/api';
+import kembaliService from '../../services/kembaliService';
+import '../../css/Kembali.css';
 
 const LABEL_KONDISI = {
     baik: 'Baik / Normal',
     rusak_ringan: 'Rusak Ringan',
     rusak_berat: 'Rusak Berat',
     hilang: 'Hilang',
-};
-
-const getAuthConfig = () => {
-    const token = localStorage.getItem('token');
-    return {
-        headers: {
-            Authorization: `Bearer ${token}`,
-            'Content-Type': 'application/json',
-        },
-    };
 };
 
 const formatRupiah = (angka) => `Rp ${Number(angka || 0).toLocaleString('id-ID')}`;
@@ -51,18 +39,18 @@ const Select = () => {
     const fetchListData = async () => {
         setLoading(true);
         try {
-            const resKembali = await axios.get(`${API_URL}/kembali`, getAuthConfig());
-            const daftarKembali = resKembali.data.data || [];
+            const resKembali = await kembaliService.getAllPengembalian();
+            const daftarKembali = resKembali.data || [];
             setRiwayatKembali(daftarKembali);
 
             if (isAdmin) {
-                const resPinjam = await axios.get(`${API_URL}/pinjam`, getAuthConfig());
+                const resPinjam = await kembaliService.getAllPeminjaman();
                 const sudahKembaliSet = new Set(
                     daftarKembali.map((item) => Number(item.id_detail_peminjaman))
                 );
 
                 const aktifList = [];
-                (resPinjam.data.data || []).forEach((pinjam) => {
+                (resPinjam.data || []).forEach((pinjam) => {
                     if (pinjam.status === 'dipinjam' && Array.isArray(pinjam.daftar_buku)) {
                         pinjam.daftar_buku.forEach((buku) => {
                             if (!sudahKembaliSet.has(Number(buku.id_detail_peminjaman))) {
@@ -94,18 +82,40 @@ const Select = () => {
     }, [isAdmin]);
 
     return (
-        <div>
+        <div className="kembali-page">
+            {/* BANNER HIJAU HALAMAN PENGEMBALIAN */}
+            <div className="kembali-banner">
+                <div className="kembali-banner-main">
+                    <div className="kembali-banner-kicker">
+                        SIRKULASI PERPUSTAKAAN • PENGEMBALIAN KOLEKSI
+                    </div>
+                    <h1 className="kembali-banner-title">
+                        {isAdmin ? 'Pengembalian Buku' : 'Riwayat Pengembalian Buku Saya'}
+                    </h1>
+                    <p className="kembali-banner-sub">
+                        {isAdmin
+                            ? 'Verifikasi kondisi fisik koleksi yang dikembalikan, hitung denda keterlambatan, dan selesaikan transaksi sirkulasi.'
+                            : 'Pantau riwayat pengembalian buku dan status kondisi koleksi yang pernah Anda pinjam.'}
+                    </p>
+                </div>
+            </div>
+
             {message.text && (
-                <div className={`alert ${message.type === 'error' ? 'alert-error' : 'alert-success'}`}>
+                <div className={`kembali-alert ${message.type === 'error' ? 'error' : 'success'}`}>
                     {message.text}
                 </div>
             )}
 
-            {/* Daftar Buku Aktif Dipinjam (Khusus Admin -> navigasi ke Create.js) */}
+            {/* Daftar Buku Aktif Dipinjam (Khusus Admin) */}
             {isAdmin && (
-                <div className="card" style={{ marginBottom: '20px' }}>
-                    <div className="info-card-label">
-                        <span>BUKU AKTIF DIPINJAM (SIAP DIKEMBALIKAN)</span>
+                <div className="kembali-card">
+                    <div className="kembali-card-header">
+                        <h3 className="kembali-card-title">
+              <span className="kembali-card-icon">
+                <span className="material-symbols-outlined">assignment_return</span>
+              </span>
+                            Buku Aktif Dipinjam (Siap Dikembalikan)
+                        </h3>
                     </div>
 
                     <div className="table-wrapper">
@@ -126,7 +136,7 @@ const Select = () => {
                                 </tr>
                             ) : pinjamanAktif.length === 0 ? (
                                 <tr>
-                                    <td colSpan="5" style={{ color: 'var(--text-secondary)' }}>
+                                    <td colSpan="5" style={{ color: 'var(--color-walnut-muted)' }}>
                                         Tidak ada buku berstatus dipinjam yang menunggu pengembalian.
                                     </td>
                                 </tr>
@@ -134,25 +144,23 @@ const Select = () => {
                                 pinjamanAktif.map((item) => (
                                     <tr key={item.id_detail_peminjaman}>
                                         <td>
-                                            <strong>TRX-PIN-{String(item.id_peminjaman).padStart(4, '0')}</strong>
+                        <span className="kembali-trx-id">
+                          TRX-PIN-{String(item.id_peminjaman).padStart(4, '0')}
+                        </span>
                                         </td>
                                         <td>
                                             <div>{item.nama_anggota}</div>
-                                            <small style={{ color: 'var(--text-secondary)' }}>
-                                                {item.nomor_anggota}
-                                            </small>
+                                            <div className="kembali-sub-text">{item.nomor_anggota}</div>
                                         </td>
                                         <td>
                                             <div>{item.judul}</div>
-                                            <small style={{ color: 'var(--text-secondary)' }}>
-                                                {item.id_eksemplar}
-                                            </small>
+                                            <div className="kembali-sub-text">{item.id_eksemplar}</div>
                                         </td>
                                         <td>{formatTanggal(item.tanggal_jatuh_tempo)}</td>
                                         <td>
                                             <button
                                                 type="button"
-                                                className="btn btn-primary"
+                                                className="btn btn-kembali-confirm"
                                                 onClick={() =>
                                                     navigate(`/admin/kembali/create/${item.id_detail_peminjaman}`)
                                                 }
@@ -169,10 +177,15 @@ const Select = () => {
                 </div>
             )}
 
-            {/* Tabel Riwayat Pengembalian (Admin & Anggota -> tombol Detail ke Detail.js) */}
-            <div className="card">
-                <div className="info-card-label">
-                    <span>{isAdmin ? 'RIWAYAT PENGEMBALIAN BUKU' : 'RIWAYAT PENGEMBALIAN SAYA'}</span>
+            {/* Tabel Riwayat Pengembalian */}
+            <div className="kembali-card">
+                <div className="kembali-card-header">
+                    <h3 className="kembali-card-title">
+            <span className="kembali-card-icon">
+              <span className="material-symbols-outlined">history</span>
+            </span>
+                        {isAdmin ? 'Riwayat Pengembalian Buku' : 'Riwayat Pengembalian Saya'}
+                    </h3>
                 </div>
 
                 <div className="table-wrapper">
@@ -195,25 +208,25 @@ const Select = () => {
                             </tr>
                         ) : riwayatKembali.length === 0 ? (
                             <tr>
-                                <td colSpan={isAdmin ? 7 : 6} style={{ color: 'var(--text-secondary)' }}>
+                                <td colSpan={isAdmin ? 7 : 6} style={{ color: 'var(--color-walnut-muted)' }}>
                                     Belum ada riwayat pengembalian buku.
                                 </td>
                             </tr>
                         ) : (
                             riwayatKembali.map((row) => (
                                 <tr key={row.id_pengembalian}>
-                                    <td>#{row.id_pengembalian}</td>
+                                    <td>
+                                        <span className="kembali-trx-id">#{row.id_pengembalian}</span>
+                                    </td>
                                     {isAdmin && (
                                         <td>
                                             <div>{row.nama_anggota}</div>
-                                            <small style={{ color: 'var(--text-secondary)' }}>
-                                                {row.nomor_anggota}
-                                            </small>
+                                            <div className="kembali-sub-text">{row.nomor_anggota}</div>
                                         </td>
                                     )}
                                     <td>
                                         <div>{row.judul}</div>
-                                        <small style={{ color: 'var(--text-secondary)' }}>{row.id_eksemplar}</small>
+                                        <div className="kembali-sub-text">{row.id_eksemplar}</div>
                                     </td>
                                     <td>{formatTanggal(row.tanggal_pengembalian)}</td>
                                     <td>
@@ -235,13 +248,10 @@ const Select = () => {
                                     <td>
                                         <button
                                             type="button"
-                                            className="btn btn-outline"
-                                            style={{ padding: '6px 12px', fontSize: '12px' }}
+                                            className="btn-kembali-detail"
                                             onClick={() =>
                                                 navigate(
                                                     isAdmin
-                                                        ? `/admin/pengembalian/detail/${row.id_pengembalian}`
-                                                        : `/pengembalian/detail/${row.id_pengembalian}`
                                                         ? `/admin/kembali/detail/${row.id_pengembalian}`
                                                         : `/kembali/detail/${row.id_pengembalian}`
                                                 )

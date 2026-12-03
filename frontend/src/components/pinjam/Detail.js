@@ -260,25 +260,29 @@ const Detail = () => {
       );
     }
 
-    // 3. Dari 'dipinjam' -> 'Selesaikan Pengembalian'
-    if (data.status === 'dipinjam') {
-      return (
-        <button
-          type="button"
-          className={isBanner ? 'btn-detail-banner-primary' : 'btn-detail-primary'}
-          disabled={submitting}
-          onClick={() =>
-            handleStatusChange(
-              'selesai',
-              'Konfirmasi buku telah dikembalikan dan selesaikan transaksi ini?'
-            )
-          }
-        >
-          <span className="material-symbols-outlined">task_alt</span>
-          <span>Selesaikan Pengembalian</span>
-        </button>
-      );
-    }
+// 3. Dari 'dipinjam' -> Langsung arahkan ke halaman Create Pengembalian berdasarkan id_detail_peminjaman
+if (data.status === 'dipinjam') {
+  const daftarBuku = Array.isArray(data.daftar_buku) ? data.daftar_buku : [];
+  const idDetailPeminjaman = daftarBuku[0]?.id_detail_peminjaman;
+
+  return (
+    <button
+      type="button"
+      className={isBanner ? 'btn-detail-banner-primary' : 'btn-detail-primary'}
+      disabled={submitting}
+      onClick={() => {
+        if (idDetailPeminjaman) {
+          navigate(`/admin/kembali/create/${idDetailPeminjaman}`);
+        } else {
+          alert('ID detail peminjaman tidak ditemukan pada transaksi ini.');
+        }
+      }}
+    >
+      <span className="material-symbols-outlined">task_alt</span>
+      <span>Selesaikan Pengembalian</span>
+    </button>
+  );
+}
 
     return null;
   };

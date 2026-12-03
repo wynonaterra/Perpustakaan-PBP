@@ -1,10 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import axios from 'axios';
 import { getCurrentUser } from '../../services/auth';
-import '../../css/Pinjam.css';
-
-const API_URL = process.env.REACT_APP_API_URL || 'http://127.0.0.1:5001/api';
+import kembaliService from '../../services/kembaliService';
+import '../../css/Kembali.css';
 
 const KONDISI_OPTIONS = [
     { value: 'baik', label: 'Baik / Normal', feeText: 'Rp 0', isFree: true },
@@ -15,19 +13,9 @@ const KONDISI_OPTIONS = [
 
 const LABEL_KONDISI = {
     baik: 'Baik / Normal',
-    rusak_ringan: 'Rusak Ringan ',
+    rusak_ringan: 'Rusak Ringan',
     rusak_berat: 'Rusak Berat',
     hilang: 'Hilang',
-};
-
-const getAuthConfig = () => {
-    const token = localStorage.getItem('token');
-    return {
-        headers: {
-            Authorization: `Bearer ${token}`,
-            'Content-Type': 'application/json',
-        },
-    };
 };
 
 const formatRupiah = (angka) => `Rp ${Number(angka || 0).toLocaleString('id-ID')}`;
@@ -59,11 +47,8 @@ const Create = () => {
     const fetchPreview = async () => {
         setLoading(true);
         try {
-            const res = await axios.get(`${API_URL}/kembali/preview/${id}`, {
-                ...getAuthConfig(),
-                params: { kondisi_buku: kondisiBuku },
-            });
-            setPreview(res.data.data);
+            const res = await kembaliService.getPreviewTagihan(id, kondisiBuku);
+            setPreview(res.data);
         } catch (err) {
             setMessage({
                 type: 'error',
@@ -107,10 +92,10 @@ const Create = () => {
                 metode_pembayaran: adaTagihan ? metodePembayaran : null,
             };
 
-            const res = await axios.post(`${API_URL}/kembali`, payload, getAuthConfig());
+            const res = await kembaliService.createPengembalian(payload);
             navigate(backPath, {
                 state: {
-                    successMessage: res.data.message || 'Pengembalian buku berhasil dikonfirmasi.',
+                    successMessage: res.message || 'Pengembalian buku berhasil dikonfirmasi.',
                 },
             });
         } catch (err) {
@@ -127,8 +112,8 @@ const Create = () => {
 
     if (!preview) {
         return (
-            <div className="card">
-                <div className="alert alert-error">
+            <div className="kembali-card">
+                <div className="kembali-alert error" style={{ marginBottom: '16px' }}>
                     {message.text || 'Detail transaksi peminjaman tidak ditemukan.'}
                 </div>
                 <button className="btn btn-primary" onClick={() => navigate(backPath)}>
@@ -148,156 +133,128 @@ const Create = () => {
     const adaTagihan = Number(preview.total_tagihan || 0) > 0;
 
     return (
-        <form onSubmit={handleKonfirmasi}>
-            {/* Breadcrumb */}
-            <div className="detail-breadcrumb" onClick={() => navigate(backPath)}>
-                <span>← Kembali ke Daftar Pengembalian</span>
-                <span>•</span>
-                <strong style={{ color: 'var(--text-primary)' }}>SIRKULASI</strong>
-            </div>
+        <form onSubmit={handleKonfirmasi} className="kembali-page">
+            {/* BANNER HIJAU PROSES PENGEMBALIAN */}
+            <div className="kembali-banner">
+                <div className="kembali-banner-main">
+                    <div className="kembali-banner-kicker">
+                        SIRKULASI • PROSES PENGEMBALIAN KOLEKSI
+                    </div>
+                    <div className="kembali-banner-title-row">
+                        <h1 className="kembali-banner-title">Pengembalian Buku</h1>
+                        <span className="kembali-banner-pill sand">
+              TRX-PIN-{String(preview.id_peminjaman).padStart(4, '0')}
+            </span>
+                        {preview.hari_terlambat > 0 && (
+                            <span className="kembali-banner-pill danger">
+                • Terlambat {preview.hari_terlambat} Hari
+              </span>
+                        )}
+                    </div>
+                    <p className="kembali-banner-sub">
+            <span>
+              Jatuh Tempo: <strong>{formatTanggal(preview.tanggal_jatuh_tempo)}</strong>
+            </span>
+                        <span>•</span>
+                        <span>Periksa kondisi fisik buku dan konfirmasi penyelesaian transaksi.</span>
+                    </p>
+                </div>
 
-            {/* Header Transaksi & Badge Keterlambatan */}
-            <div className="detail-header-row">
-                <h1 style={{ fontSize: '26px' }}>Pengembalian Buku</h1>
-                <span
-                    style={{
-                        padding: '5px 14px',
-                        borderRadius: '999px',
-                        fontSize: '12px',
-                        fontWeight: 700,
-                        background: 'var(--color-sand-soft)',
-                        color: 'var(--color-walnut)',
-                    }}
-                >
-          TRX-PIN-{String(preview.id_peminjaman).padStart(4, '0')}
-        </span>
-                {preview.hari_terlambat > 0 && (
-                    <span
-                        style={{
-                            padding: '5px 14px',
-                            borderRadius: '999px',
-                            fontSize: '12px',
-                            fontWeight: 700,
-                            background: 'var(--color-danger-soft)',
-                            color: 'var(--color-danger)',
-                        }}
+                <div className="kembali-banner-actions">
+                    <button
+                        type="button"
+                        className="btn-kembali-back"
+                        onClick={() => navigate(backPath)}
+                        disabled={submitting}
                     >
-            • Terlambat {preview.hari_terlambat} Hari
-          </span>
-                )}
+                        ← Kembali ke Daftar
+                    </button>
+                </div>
             </div>
 
             {message.text && (
-                <div className={`alert ${message.type === 'error' ? 'alert-error' : 'alert-success'}`}>
+                <div className={`kembali-alert ${message.type === 'error' ? 'error' : 'success'}`}>
                     {message.text}
                 </div>
             )}
 
             {/* Kartu 1: Informasi Peminjam & Buku */}
-            <div className="detail-grid-2">
-                <div className="card">
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
-                        <div
-                            className="avatar-circle"
-                            style={{ width: '56px', height: '56px', fontSize: '18px' }}
-                        >
-                            {initials}
-                        </div>
+            <div className="kembali-grid-2">
+                <div className="kembali-card">
+                    <div className="kembali-card-header">
+                        <h3 className="kembali-card-title">
+              <span className="kembali-card-icon">
+                <span className="material-symbols-outlined">person</span>
+              </span>
+                            Informasi Peminjam
+                        </h3>
+                        <span className="badge badge-success">Aktif</span>
+                    </div>
+
+                    <div className="kembali-member-info">
+                        <div className="kembali-avatar">{initials}</div>
                         <div>
-                            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '2px' }}>
-                                <h3 style={{ fontSize: '18px' }}>{preview.nama_anggota}</h3>
-                                <span className="badge badge-success">Aktif</span>
-                            </div>
-                            <p style={{ color: 'var(--text-secondary)', fontSize: '13px' }}>
+                            <h3 style={{ fontSize: '17px', marginBottom: '2px' }}>{preview.nama_anggota}</h3>
+                            <div className="kembali-sub-text">
                                 {preview.nomor_anggota || `ID-${preview.id_pengguna}`}
-                            </p>
-                            <p style={{ color: 'var(--text-secondary)', fontSize: '12.5px' }}>
-                                {preview.email}
-                            </p>
+                            </div>
+                            <div className="kembali-sub-text">{preview.email}</div>
                         </div>
                     </div>
                 </div>
 
-                <div className="card">
-                    <div
-                        style={{
-                            display: 'flex',
-                            alignItems: 'center',
-                            justifyContent: 'space-between',
-                            gap: '12px',
-                        }}
-                    >
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '14px' }}>
-                            <div className="book-thumb-mini" style={{ width: '46px', height: '62px' }}>
-                                <span className="material-symbols-outlined">menu_book</span>
-                            </div>
-                            <div>
-                                <h3 style={{ fontSize: '16px', marginBottom: '3px' }}>{preview.judul}</h3>
-                                <p style={{ color: 'var(--text-secondary)', fontSize: '12.5px' }}>
-                                    {preview.penulis}
-                                </p>
-                                <p style={{ color: 'var(--text-secondary)', fontSize: '12px', marginTop: '4px' }}>
-                                    Pinjam: {formatTanggal(preview.tanggal_peminjaman)} • Jatuh Tempo:{' '}
-                                    {formatTanggal(preview.tanggal_jatuh_tempo)} •{' '}
-                                    <strong style={{ color: 'var(--color-danger)' }}>Kembali: Hari Ini</strong>
-                                </p>
+                <div className="kembali-card">
+                    <div className="kembali-card-header">
+                        <h3 className="kembali-card-title">
+              <span className="kembali-card-icon">
+                <span className="material-symbols-outlined">menu_book</span>
+              </span>
+                            Koleksi Dikembalikan
+                        </h3>
+                        <span className="kembali-eks-code">{preview.id_eksemplar}</span>
+                    </div>
+
+                    <div className="kembali-book-info">
+                        <div className="kembali-book-thumb">
+                            <span className="material-symbols-outlined">menu_book</span>
+                        </div>
+                        <div>
+                            <h3 style={{ fontSize: '16px', marginBottom: '3px' }}>{preview.judul}</h3>
+                            <div className="kembali-sub-text">{preview.penulis}</div>
+                            <div className="kembali-sub-text" style={{ marginTop: '4px' }}>
+                                Pinjam: {formatTanggal(preview.tanggal_peminjaman)} • Jatuh Tempo:{' '}
+                                {formatTanggal(preview.tanggal_jatuh_tempo)} •{' '}
+                                <strong style={{ color: 'var(--color-danger)' }}>Kembali: Hari Ini</strong>
                             </div>
                         </div>
-                        <span className="eks-code">{preview.id_eksemplar}</span>
                     </div>
                 </div>
             </div>
 
             {/* Kartu 2: Kondisi Fisik Koleksi */}
-            <div className="card" style={{ marginBottom: '20px' }}>
-                <div className="info-card-label">
-          <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
-            <span className="material-symbols-outlined" style={{ fontSize: '18px' }}>
-              fact_check
+            <div className="kembali-card">
+                <div className="kembali-card-header">
+                    <h3 className="kembali-card-title">
+            <span className="kembali-card-icon">
+              <span className="material-symbols-outlined">fact_check</span>
             </span>
-            KONDISI FISIK KOLEKSI
-          </span>
-                    <span style={{ fontWeight: 400 }}>Pilih kondisi saat diterima</span>
+                        Kondisi Fisik Koleksi
+                    </h3>
+                    <span className="kembali-card-hint">Pilih kondisi saat diterima</span>
                 </div>
 
-                <div
-                    style={{
-                        display: 'grid',
-                        gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))',
-                        gap: '12px',
-                        marginBottom: '14px',
-                    }}
-                >
+                <div className="kembali-kondisi-grid">
                     {KONDISI_OPTIONS.map((opt) => {
                         const selected = kondisiBuku === opt.value;
                         return (
                             <button
                                 key={opt.value}
                                 type="button"
+                                className={`kembali-kondisi-btn ${selected ? 'selected' : ''}`}
                                 onClick={() => setKondisiBuku(opt.value)}
-                                style={{
-                                    padding: '16px',
-                                    borderRadius: '12px',
-                                    border: selected
-                                        ? '2px solid var(--color-olive-dark)'
-                                        : '1px solid var(--border-light)',
-                                    background: selected ? 'var(--color-olive-soft)' : 'var(--bg-surface)',
-                                    textAlign: 'left',
-                                    cursor: 'pointer',
-                                    transition: 'all 0.15s ease',
-                                }}
                             >
-                                <div
-                                    style={{
-                                        display: 'flex',
-                                        justifyContent: 'space-between',
-                                        alignItems: 'center',
-                                        marginBottom: '8px',
-                                    }}
-                                >
-                                    <strong style={{ fontSize: '14px', color: 'var(--color-walnut)' }}>
-                                        {opt.label}
-                                    </strong>
+                                <div className="kembali-kondisi-top">
+                                    <span>{opt.label}</span>
                                     <span
                                         className="material-symbols-outlined"
                                         style={{
@@ -308,13 +265,7 @@ const Create = () => {
                     {selected ? 'check_circle' : 'radio_button_unchecked'}
                   </span>
                                 </div>
-                                <div
-                                    style={{
-                                        fontSize: '12.5px',
-                                        fontWeight: 700,
-                                        color: opt.isFree ? 'var(--color-walnut-muted)' : 'var(--color-danger)',
-                                    }}
-                                >
+                                <div className={`kembali-kondisi-fee ${opt.isFree ? 'free' : ''}`}>
                                     {opt.feeText}
                                 </div>
                             </button>
@@ -325,7 +276,7 @@ const Create = () => {
                 <input
                     type="text"
                     className="form-control"
-                    style={{ background: 'var(--color-white-stone)' }}
+                    style={{ backgroundColor: 'var(--color-white-stone)' }}
                     value={catatan}
                     onChange={(e) => setCatatan(e.target.value)}
                     placeholder="Catatan kondisi fisik buku (contoh: Ditemukan lipatan sudut cover dan coretan stabilo di bab 4...)"
@@ -333,112 +284,64 @@ const Create = () => {
             </div>
 
             {/* Kartu 3: Rincian Tagihan & Metode Pembayaran */}
-            <div className="card" style={{ marginBottom: '20px' }}>
-                <div className="detail-grid-2" style={{ marginBottom: 0 }}>
-                    {/* Kiri: Rincian Tagihan */}
+            <div className="kembali-card">
+                <div className="kembali-grid-2">
                     <div>
-                        <div className="info-card-label">
-              <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
-                <span className="material-symbols-outlined" style={{ fontSize: '18px' }}>
-                  receipt_long
+                        <div className="kembali-card-header">
+                            <h3 className="kembali-card-title">
+                <span className="kembali-card-icon">
+                  <span className="material-symbols-outlined">receipt_long</span>
                 </span>
-                RINCIAN TAGIHAN
-              </span>
+                                Rincian Tagihan
+                            </h3>
                         </div>
 
-                        <div
-                            style={{
-                                display: 'flex',
-                                justifyContent: 'space-between',
-                                padding: '8px 0',
-                                fontSize: '13.5px',
-                            }}
-                        >
-              <span>
-                Denda Keterlambatan{' '}
-                  <small style={{ color: 'var(--text-secondary)' }}>
-                  ({preview.hari_terlambat || 0} hari × Rp 2.000)
-                </small>
-              </span>
-                            <strong>{formatRupiah(preview.denda_keterlambatan)}</strong>
-                        </div>
+                        <div className="kembali-bill-list">
+                            <div className="kembali-bill-row">
+                <span>
+                  Denda Keterlambatan{' '}
+                    <small className="kembali-sub-text">
+                    ({preview.hari_terlambat || 0} hari × Rp 2.000)
+                  </small>
+                </span>
+                                <strong>{formatRupiah(preview.denda_keterlambatan)}</strong>
+                            </div>
 
-                        <div
-                            style={{
-                                display: 'flex',
-                                justifyContent: 'space-between',
-                                padding: '8px 0',
-                                fontSize: '13.5px',
-                            }}
-                        >
-              <span>
-                Denda Kondisi Fisik{' '}
-                  <small style={{ color: 'var(--text-secondary)' }}>
-                  ({LABEL_KONDISI[kondisiBuku]})
-                </small>
-              </span>
-                            <strong>{formatRupiah(preview.denda_kondisi)}</strong>
-                        </div>
+                            <div className="kembali-bill-row">
+                <span>
+                  Denda Kondisi Fisik{' '}
+                    <small className="kembali-sub-text">({LABEL_KONDISI[kondisiBuku]})</small>
+                </span>
+                                <strong>{formatRupiah(preview.denda_kondisi)}</strong>
+                            </div>
 
-                        <div
-                            style={{
-                                display: 'flex',
-                                justifyContent: 'space-between',
-                                alignItems: 'center',
-                                marginTop: '12px',
-                                paddingTop: '12px',
-                                borderTop: '1px solid var(--border-light)',
-                            }}
-                        >
-                            <strong style={{ fontSize: '15px' }}>Total Tagihan</strong>
-                            <span
-                                style={{
-                                    fontSize: '24px',
-                                    fontWeight: 700,
-                                    color: adaTagihan ? 'var(--color-danger)' : 'var(--color-olive-dark)',
-                                }}
-                            >
-                {formatRupiah(preview.total_tagihan)}
-              </span>
+                            <div className="kembali-bill-total">
+                                <span>Total Tagihan</span>
+                                <span className={`kembali-total-amount ${adaTagihan ? 'has-fine' : ''}`}>
+                  {formatRupiah(preview.total_tagihan)}
+                </span>
+                            </div>
                         </div>
                     </div>
 
-                    {/* Kanan: Metode Pembayaran */}
                     <div>
-                        <div className="info-card-label">
-              <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
-                <span className="material-symbols-outlined" style={{ fontSize: '18px' }}>
-                  payments
+                        <div className="kembali-card-header">
+                            <h3 className="kembali-card-title">
+                <span className="kembali-card-icon">
+                  <span className="material-symbols-outlined">payments</span>
                 </span>
-                METODE PEMBAYARAN
-              </span>
+                                Metode Pembayaran
+                            </h3>
                         </div>
 
-                        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
+                        <div className="kembali-metode-grid">
                             <button
                                 type="button"
                                 disabled={!adaTagihan}
+                                className={`kembali-metode-btn ${
+                                    adaTagihan && metodePembayaran === 'tunai_kasir' ? 'selected' : ''
+                                }`}
                                 onClick={() => setMetodePembayaran('tunai_kasir')}
-                                style={{
-                                    padding: '18px 12px',
-                                    borderRadius: '12px',
-                                    border:
-                                        adaTagihan && metodePembayaran === 'tunai_kasir'
-                                            ? '2px solid var(--color-olive-dark)'
-                                            : '1px solid var(--border-light)',
-                                    background:
-                                        adaTagihan && metodePembayaran === 'tunai_kasir'
-                                            ? 'var(--bg-surface)'
-                                            : 'var(--color-white-stone)',
-                                    display: 'flex',
-                                    flexDirection: 'column',
-                                    alignItems: 'center',
-                                    gap: '6px',
-                                    cursor: adaTagihan ? 'pointer' : 'not-allowed',
-                                    opacity: adaTagihan ? 1 : 0.45,
-                                    fontWeight: 600,
-                                    color: 'var(--color-walnut)',
-                                }}
                             >
                                 <span className="material-symbols-outlined">point_of_sale</span>
                                 <span>Tunai Kasir</span>
@@ -447,27 +350,10 @@ const Create = () => {
                             <button
                                 type="button"
                                 disabled={!adaTagihan}
+                                className={`kembali-metode-btn ${
+                                    adaTagihan && metodePembayaran === 'qris' ? 'selected' : ''
+                                }`}
                                 onClick={() => setMetodePembayaran('qris')}
-                                style={{
-                                    padding: '18px 12px',
-                                    borderRadius: '12px',
-                                    border:
-                                        adaTagihan && metodePembayaran === 'qris'
-                                            ? '2px solid var(--color-olive-dark)'
-                                            : '1px solid var(--border-light)',
-                                    background:
-                                        adaTagihan && metodePembayaran === 'qris'
-                                            ? 'var(--bg-surface)'
-                                            : 'var(--color-white-stone)',
-                                    display: 'flex',
-                                    flexDirection: 'column',
-                                    alignItems: 'center',
-                                    gap: '6px',
-                                    cursor: adaTagihan ? 'pointer' : 'not-allowed',
-                                    opacity: adaTagihan ? 1 : 0.45,
-                                    fontWeight: 600,
-                                    color: 'var(--color-walnut)',
-                                }}
                             >
                                 <span className="material-symbols-outlined">qr_code_2</span>
                                 <span>QRIS</span>
@@ -475,7 +361,7 @@ const Create = () => {
                         </div>
 
                         {!adaTagihan && (
-                            <p style={{ fontSize: '12px', color: 'var(--text-secondary)', marginTop: '10px' }}>
+                            <p className="kembali-sub-text" style={{ marginTop: '10px' }}>
                                 Tidak ada denda. Pengembalian dapat langsung dikonfirmasi.
                             </p>
                         )}
@@ -484,7 +370,7 @@ const Create = () => {
             </div>
 
             {/* Bottom Action Bar */}
-            <div className="detail-action-bar">
+            <div className="kembali-action-bar">
                 <button
                     type="button"
                     className="btn btn-outline"
@@ -496,8 +382,7 @@ const Create = () => {
 
                 <button
                     type="submit"
-                    className="btn btn-primary"
-                    style={{ background: 'var(--color-olive-dark)' }}
+                    className="btn btn-kembali-confirm"
                     disabled={submitting}
                 >
                     ✓ {submitting ? 'Memproses...' : 'Konfirmasi Pengembalian Buku'}
