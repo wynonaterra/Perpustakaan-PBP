@@ -5,6 +5,10 @@ const roomController = require('./room.controller');
 const validateRoom = require('./room.validation');
 const authorizeRoles = require('../../middleware/roleMiddleware');
 
+console.log("roomController:", roomController);
+console.log("authorizeRoles:", typeof authorizeRoles);
+console.log("validateRoom:", typeof validateRoom);
+
 // Admin dan anggota dapat melihat daftar ruangan
 router.get(
   '/',

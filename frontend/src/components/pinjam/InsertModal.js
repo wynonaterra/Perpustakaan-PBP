@@ -103,8 +103,7 @@ const InsertModal = ({ isOpen, onClose, onSuccess }) => {
         {/* Header Modal */}
         <div className="pinjam-modal-header">
           <div>
-            <h2>Peminjaman Buku Baru</h2>
-            <p>Ketentuan: Maksimal 1 buku (1 eksemplar) per transaksi peminjaman.</p>
+            <h2>Peminjaman Buku</h2>
           </div>
           <button type="button" className="pinjam-modal-close" onClick={onClose} title="Tutup">
             ×
@@ -117,11 +116,18 @@ const InsertModal = ({ isOpen, onClose, onSuccess }) => {
             {isAdmin ? 'Petugas:' : 'Peminjam:'} <strong>{user?.nama || 'Pengguna'}</strong>
           </span>
           <span>
-            Masa Pinjam: <strong>7 Hari</strong> • <strong>1 Eksemplar / Transaksi</strong>
+            Masa Pinjam: <strong>7 Hari</strong> 
           </span>
         </div>
 
-        {error && <div className="alert alert-error">{error}</div>}
+        {error && (
+          <div className="pinjam-modal-error">
+            <span className="material-symbols-outlined" style={{ fontSize: '18px', flexShrink: 0, marginTop: '1px' }}>
+              error
+            </span>
+            <span>{error}</span>
+          </div>
+        )}
 
         <form onSubmit={handleSubmit}>
           {/* Khusus Admin: Input Email Anggota */}
@@ -162,7 +168,7 @@ const InsertModal = ({ isOpen, onClose, onSuccess }) => {
             </select>
             <div className="pinjam-rule-note">
               <span>ℹ</span>
-              <span>1 transaksi hanya berlaku untuk 1 buku (1 eksemplar fisik).</span>
+              <span>1 transaksi hanya berlaku untuk 1 buku.</span>
             </div>
           </div>
 
