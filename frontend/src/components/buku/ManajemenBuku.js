@@ -123,7 +123,7 @@ export default function ManajemenBuku() {
   const handleDeleteBook = async (book) => {
     if (
       !window.confirm(
-        `Hapus buku "${book.judul}"?\n\nCatatan: Jika buku pernah dipinjam, buku akan dinonaktifkan (disembunyikan dari katalog) agar riwayat peminjaman tetap aman.`
+        `Hapus buku "${book.judul}"?\n\nCatatan: Jika buku pernah dipinjam, buku akan dinonaktifkan dan tidak terhapus.`
       )
     ) {
       return;
@@ -563,7 +563,7 @@ export default function ManajemenBuku() {
                                   className="btn btn-danger-outline btn-sm"
                                   onClick={() => handleDeleteBook(book)}
                                 >
-                                  Hapus
+                                  Nonaktifkan
                                 </button>
                               )}
                             </div>
