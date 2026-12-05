@@ -17,6 +17,7 @@ export default function ManajemenBuku() {
   const [searchQuery, setSearchQuery] = useState('');
   const [filterKategori, setFilterKategori] = useState('');
   const [filterStok, setFilterStok] = useState('semua'); // 'semua' | 'tersedia' | 'menipis' | 'habis'
+  const [filterStatus, setFilterStatus] = useState('semua'); // 'semua' | 'aktif' | 'nonaktif'
   const [currentPage, setCurrentPage] = useState(1);
   const itemsPerPage = 6;
 
@@ -118,20 +119,50 @@ export default function ManajemenBuku() {
     }
   };
 
-  // Hapus Buku
+  // Hapus / Nonaktifkan Buku
   const handleDeleteBook = async (book) => {
-    if (!window.confirm(`Hapus buku "${book.judul}" beserta seluruh eksemplarnya?`)) return;
+    if (
+      !window.confirm(
+        `Hapus buku "${book.judul}"?\n\nCatatan: Jika buku pernah dipinjam, buku akan dinonaktifkan (disembunyikan dari katalog) agar riwayat peminjaman tetap aman.`
+      )
+    ) {
+      return;
+    }
     try {
       const res = await bukuService.deleteBuku(book.id_buku);
       setNotif({ type: 'success', text: res.data?.message || 'Buku berhasil dihapus.' });
       if (detailBook && detailBook.id_buku === book.id_buku) {
-        setDetailBook(null);
+        if (res.data?.deactivated && res.data?.data) {
+          setDetailBook((prev) => ({ ...prev, status: res.data.data.status }));
+        } else {
+          setDetailBook(null);
+        }
       }
       fetchBooks();
     } catch (err) {
       setNotif({
         type: 'error',
         text: err.response?.data?.message || 'Buku gagal dihapus.',
+      });
+    }
+  };
+
+  // Aktifkan / Nonaktifkan Buku
+  const handleToggleStatusBuku = async (book, nextStatus) => {
+    try {
+      const res = await bukuService.updateStatusBuku(book.id_buku, nextStatus);
+      setNotif({
+        type: 'success',
+        text: res.data?.message || `Status buku diubah menjadi ${nextStatus}.`,
+      });
+      if (detailBook && detailBook.id_buku === book.id_buku) {
+        setDetailBook((prev) => ({ ...prev, status: nextStatus }));
+      }
+      fetchBooks();
+    } catch (err) {
+      setNotif({
+        type: 'error',
+        text: err.response?.data?.message || 'Gagal mengubah status buku.',
       });
     }
   };
@@ -215,8 +246,11 @@ export default function ManajemenBuku() {
   const totalDipinjam = Math.max(0, totalEksemplar - totalTersedia);
   const bukuMenipis = books.filter((b) => Number(b.stok_tersedia || 0) <= 1).length;
 
-  // Filter Status Stok & Pagination
+  // Filter Status Stok, Status Aktif/Nonaktif & Pagination
   const filteredBooks = books.filter((b) => {
+    const bookStatus = b.status || 'aktif';
+    if (filterStatus !== 'semua' && bookStatus !== filterStatus) return false;
+
     const avail = Number(b.stok_tersedia || 0);
     if (filterStok === 'tersedia') return avail > 0;
     if (filterStok === 'menipis') return avail > 0 && avail <= 2;
@@ -395,6 +429,19 @@ export default function ManajemenBuku() {
               <option value="habis">Stok Habis (0)</option>
             </select>
 
+            <select
+              className="form-control mb-filter-select"
+              value={filterStatus}
+              onChange={(e) => {
+                setFilterStatus(e.target.value);
+                setCurrentPage(1);
+              }}
+            >
+              <option value="semua">Semua Status Buku</option>
+              <option value="aktif">Aktif</option>
+              <option value="nonaktif">Nonaktif</option>
+            </select>
+
             <button type="submit" className="btn btn-primary">Cari</button>
           </form>
 
@@ -457,9 +504,14 @@ export default function ManajemenBuku() {
                           </td>
 
                           <td>
-                            <span className="badge badge-warning">
-                              {book.nama_kategori || 'Umum'}
-                            </span>
+                            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px' }}>
+                              <span className="badge badge-warning">
+                                {book.nama_kategori || 'Umum'}
+                              </span>
+                              {(book.status || 'aktif') === 'nonaktif' && (
+                                <span className="badge badge-danger">Nonaktif</span>
+                              )}
+                            </div>
                           </td>
 
                           <td>
@@ -497,13 +549,23 @@ export default function ManajemenBuku() {
                               >
                                 Edit
                               </button>
-                              <button
-                                type="button"
-                                className="btn btn-danger-outline btn-sm"
-                                onClick={() => handleDeleteBook(book)}
-                              >
-                                Hapus
-                              </button>
+                              {(book.status || 'aktif') === 'nonaktif' ? (
+                                <button
+                                  type="button"
+                                  className="btn btn-primary btn-sm"
+                                  onClick={() => handleToggleStatusBuku(book, 'aktif')}
+                                >
+                                  Aktifkan
+                                </button>
+                              ) : (
+                                <button
+                                  type="button"
+                                  className="btn btn-danger-outline btn-sm"
+                                  onClick={() => handleDeleteBook(book)}
+                                >
+                                  Hapus
+                                </button>
+                              )}
                             </div>
                           </td>
                         </tr>

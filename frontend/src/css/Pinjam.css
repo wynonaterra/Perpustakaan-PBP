@@ -802,7 +802,7 @@ html {
 
 .detail-book-specs-grid {
   display: grid;
-  grid-template-columns: repeat(3, minmax(120px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
   gap: 18px;
   margin-top: 16px;
   padding-top: 14px;

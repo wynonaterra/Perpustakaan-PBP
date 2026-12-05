@@ -2,7 +2,7 @@ import React, { useEffect, useState } from "react";
 import roomBookingApi from "../../services/roomBookingApi";
 import "../../css/RoomManagement.css";
 
-const IMAGE_URL = "http://localhost:5000";
+const IMAGE_URL = "http://localhost:5001";
 
 const initialForm = {
   nama_ruang: "",

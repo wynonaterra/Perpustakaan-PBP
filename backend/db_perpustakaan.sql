@@ -56,6 +56,8 @@ CREATE TABLE IF NOT EXISTS buku (
     gambar_sampul VARCHAR(255),
     stok_total INT DEFAULT 0,
     stok_tersedia INT DEFAULT 0,
+    status VARCHAR(10) DEFAULT 'aktif'
+        CHECK (status IN ('aktif', 'nonaktif')),
 
     CONSTRAINT fk_buku_kategori
         FOREIGN KEY (id_kategori)

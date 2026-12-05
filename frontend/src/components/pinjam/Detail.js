@@ -411,7 +411,7 @@ if (data.status === 'dipinjam') {
                   src={
                     book.gambar_sampul.startsWith('http')
                       ? book.gambar_sampul
-                      : `http://127.0.0.1:5000/${book.gambar_sampul.replace(/^\/+/, '')}`
+                      : `http://127.0.0.1:5001/${book.gambar_sampul.replace(/^\/+/, '')}`
                   }
                   alt={book.judul}
                   className="detail-book-cover-img"
@@ -457,7 +457,22 @@ if (data.status === 'dipinjam') {
                     className="detail-meta-value"
                     style={{ textTransform: 'capitalize' }}
                   >
-                    {book.status_eksemplar || 'Tercatat'}
+                    {book.status_buku === 'nonaktif'
+                      ? '-'
+                      : book.status_eksemplar || 'Tercatat'}
+                  </div>
+                </div>
+
+                <div>
+                  <div className="detail-meta-label">STATUS BUKU</div>
+                  <div
+                    className="detail-meta-value"
+                    style={{
+                      textTransform: 'capitalize',
+                      color: book.status_buku === 'nonaktif' ? '#C0392B' : '#4E6B48',
+                    }}
+                  >
+                    {book.status_buku === 'nonaktif' ? 'Nonaktif' : 'Aktif'}
                   </div>
                 </div>
               </div>

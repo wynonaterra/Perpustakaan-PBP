@@ -40,9 +40,14 @@ export default function BukuDetail({
       <div>
         <div className="mb-detail-title-row">
           <h1>Detail Informasi &amp; Sirkulasi Koleksi</h1>
-          <span className={`badge ${book.stok_tersedia > 0 ? 'badge-success' : 'badge-danger'}`}>
-            Tersedia ({book.stok_tersedia} dari {book.stok_total} Eksemplar)
-          </span>
+          <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
+            {(book.status || 'aktif') === 'nonaktif' && (
+              <span className="badge badge-danger">Nonaktif (Tidak Tampil di Katalog)</span>
+            )}
+            <span className={`badge ${book.stok_tersedia > 0 ? 'badge-success' : 'badge-danger'}`}>
+              Tersedia ({book.stok_tersedia} dari {book.stok_total} Eksemplar)
+            </span>
+          </div>
         </div>
         <p className="mb-subtitle">
           Metadata bibliografi lengkap, pelacakan ID eksemplar fisik, dan penambahan stok unit.

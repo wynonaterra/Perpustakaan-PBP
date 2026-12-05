@@ -1,6 +1,6 @@
 import api from './api';
 
-const BACKEND_ORIGIN = 'http://127.0.0.1:5000';
+const BACKEND_ORIGIN = 'http://127.0.0.1:5001';
 
 export const resolveCoverUrl = (url) => {
   if (!url) return '';
@@ -35,6 +35,8 @@ const bukuService = {
   },
 
   deleteBuku: (id) => api.delete(`/admin/buku/${id}`),
+
+  updateStatusBuku: (id, status) => api.patch(`/admin/buku/${id}/status`, { status }),
 
   updateEksemplar: (idEksemplar, data) =>
     api.put(`/admin/buku/eksemplar/${encodeURIComponent(idEksemplar)}`, data),
