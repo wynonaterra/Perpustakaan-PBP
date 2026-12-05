@@ -1,22 +1,23 @@
-import api from './api';
 
-const BACKEND_ORIGIN = 'http://127.0.0.1:5001';
+import api, { IMAGE_URL } from './api';
 
 export const resolveCoverUrl = (url) => {
   if (!url) return '';
-  if (url.startsWith('/uploads/')) return `${BACKEND_ORIGIN}${url}`;
+
+  if (url.startsWith('/uploads/')) {
+    return `${IMAGE_URL}${url}`;
+  }
+
   return url;
 };
 
 const bukuService = {
-  // ============================
   // ADMIN: MANAJEMEN BUKU
-  // ============================
   getAllBuku: (params = {}) => api.get('/admin/buku', { params }),
 
   getBukuById: (id) => api.get(`/admin/buku/${id}`),
 
-      createBuku: (data) => {
+  createBuku: (data) => {
     if (data instanceof FormData) {
       return api.post('/admin/buku', data, {
         headers: { 'Content-Type': undefined },
@@ -36,18 +37,20 @@ const bukuService = {
 
   deleteBuku: (id) => api.delete(`/admin/buku/${id}`),
 
-  updateStatusBuku: (id, status) => api.patch(`/admin/buku/${id}/status`, { status }),
+  updateStatusBuku: (id, status) =>
+    api.patch(`/admin/buku/${id}/status`, { status }),
 
   updateEksemplar: (idEksemplar, data) =>
-    api.put(`/admin/buku/eksemplar/${encodeURIComponent(idEksemplar)}`, data),
+    api.put(
+      `/admin/buku/eksemplar/${encodeURIComponent(idEksemplar)}`,
+      data
+    ),
 
   getAllKategori: () => api.get('/admin/buku/kategori'),
 
   createKategori: (data) => api.post('/admin/buku/kategori', data),
 
-  // ============================
   // ANGGOTA: KATALOG & PINJAM
-  // ============================
   getKatalogKategori: () => api.get('/katalog/kategori'),
 
   getKatalogBuku: (params = {}) => api.get('/katalog', { params }),

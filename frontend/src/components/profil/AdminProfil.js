@@ -1,12 +1,9 @@
 import React, { useEffect, useState } from 'react';
 import EditProfil from './EditProfil';
+import api, { IMAGE_URL } from '../../services/api';
 import '../../css/Profil.css';
 
-const API_URL = process.env.REACT_APP_API_URL || 'http://localhost:5001/api';
-const SERVER_URL = API_URL.replace(/\/api$/, '');
-
 export default function AdminProfil() {
-  const token = localStorage.getItem('token');
 
   const [profile, setProfile] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -16,17 +13,16 @@ export default function AdminProfil() {
   const fetchAdminData = async () => {
     setLoading(true);
     setErrorMsg('');
+
     try {
-      const res = await fetch(`${API_URL}/auth/profile`, {
-        headers: { Authorization: `Bearer ${token}` },
-      });
-      const json = await res.json();
-      if (!res.ok) {
-        throw new Error(json.message || 'Gagal memuat profil admin dari database.');
-      }
-      setProfile(json.data);
+      const res = await api.get('/auth/profile');
+      setProfile(res.data.data);
     } catch (err) {
-      setErrorMsg(err.message);
+      setErrorMsg(
+        err.response?.data?.message ||
+        err.message ||
+        'Gagal memuat profil admin dari database.'
+      );
     } finally {
       setLoading(false);
     }
@@ -76,7 +72,7 @@ export default function AdminProfil() {
   const avatarUrl = profile?.foto_profil
     ? profile.foto_profil.startsWith('http')
       ? profile.foto_profil
-      : `${SERVER_URL}${profile.foto_profil.startsWith('/') ? '' : '/'}${profile.foto_profil}`
+      : `${IMAGE_URL}${profile.foto_profil.startsWith('/') ? '' : '/'}${profile.foto_profil}`
     : null;
 
   const formatTanggal = (isoDate) => {

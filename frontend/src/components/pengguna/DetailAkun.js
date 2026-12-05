@@ -1,14 +1,12 @@
 import React, { useEffect, useState } from 'react';
+import api, { IMAGE_URL } from '../../services/api';
 import '../../css/Profil.css';
 import '../../css/ManajemenAkun.css';
 
-const API_URL = process.env.REACT_APP_API_URL || 'http://localhost:5001/api';
-const SERVER_URL = API_URL.replace(/\/api$/, '');
 const MAX_KUOTA_PINJAM = 3;
 const ROWS_PER_PAGE = 10;
 
 export default function DetailAkun({ userId, onClose, onEditClick }) {
-  const token = localStorage.getItem('token');
 
   const [loading, setLoading] = useState(true);
   const [errorMsg, setErrorMsg] = useState('');
@@ -18,38 +16,39 @@ export default function DetailAkun({ userId, onClose, onEditClick }) {
   const [pageBuku, setPageBuku] = useState(1);
   const [pageRuang, setPageRuang] = useState(1);
 
-  useEffect(() => {
-    if (!userId) return;
+useEffect(() => {
+  if (!userId) return;
 
-    const fetchDetail = async () => {
-      setLoading(true);
-      setErrorMsg('');
-      setPageBuku(1);
-      setPageRuang(1);
+  const fetchDetail = async () => {
+    setLoading(true);
+    setErrorMsg('');
+    setPageBuku(1);
+    setPageRuang(1);
 
-      try {
-        const res = await fetch(`${API_URL}/auth/users/${userId}/detail`, {
-          headers: { Authorization: `Bearer ${token}` },
-        });
-        const json = await res.json();
-        if (!res.ok) throw new Error(json.message || 'Gagal memuat detail pengguna.');
-        setDetailData(json.data);
-      } catch (err) {
-        setErrorMsg(err.message);
-      } finally {
-        setLoading(false);
-      }
-    };
-
-    fetchDetail();
-  }, [userId, token]);
-
-  const getAvatarUrl = (foto) => {
-    if (!foto) return null;
-    return foto.startsWith('http')
-      ? foto
-      : `${SERVER_URL}${foto.startsWith('/') ? '' : '/'}${foto}`;
+    try {
+      const response = await api.get(`/auth/users/${userId}/detail`);
+      setDetailData(response.data.data);
+    } catch (err) {
+      setErrorMsg(
+        err.response?.data?.message ||
+        err.message ||
+        'Gagal memuat detail pengguna.'
+      );
+    } finally {
+      setLoading(false);
+    }
   };
+
+  fetchDetail();
+}, [userId]);
+
+const getAvatarUrl = (foto) => {
+  if (!foto) return null;
+
+  return foto.startsWith('http')
+    ? foto
+    : `${IMAGE_URL}${foto.startsWith('/') ? '' : '/'}${foto}`;
+};
 
   const getInitials = (nama) =>
     (nama || 'U')

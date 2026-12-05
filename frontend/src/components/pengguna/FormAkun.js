@@ -1,8 +1,7 @@
 import React, { useEffect, useState } from 'react';
+import api from '../../services/api';
 import '../../css/Profil.css';
 import '../../css/ManajemenAkun.css';
-
-const API_URL = process.env.REACT_APP_API_URL || 'http://localhost:5001/api';
 
 export default function FormAkun({
   mode, // 'create' | 'edit'
@@ -12,7 +11,7 @@ export default function FormAkun({
   onClose,
   onSuccess,
 }) {
-  const token = localStorage.getItem('token');
+  
   const isCreate = mode === 'create';
   const isSelf = !isCreate && Number(initialUser?.id_pengguna) === Number(currentAdminId);
   const roleTarget = defaultRole === 'admin' ? 'admin' : 'anggota';
@@ -57,11 +56,6 @@ export default function FormAkun({
     setSubmitting(true);
 
     try {
-      const url = isCreate
-        ? `${API_URL}/auth/users`
-        : `${API_URL}/auth/users/${initialUser.id_pengguna}`;
-      const method = isCreate ? 'POST' : 'PUT';
-
       const payload = isCreate
         ? {
             nama: form.nama.trim(),
@@ -76,21 +70,26 @@ export default function FormAkun({
             status: form.status,
           };
 
-      const res = await fetch(url, {
-        method,
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${token}`,
-        },
-        body: JSON.stringify(payload),
-      });
+      let response;
 
-      const json = await res.json();
-      if (!res.ok) throw new Error(json.message || 'Gagal menyimpan data akun.');
+      if (isCreate) {
+        response = await api.post('/auth/users', payload);
+      } else {
+        response = await api.put(
+          `/auth/users/${initialUser.id_pengguna}`,
+          payload
+        );
+      }
 
-      onSuccess(json.message || 'Data akun berhasil diperbarui.');
+      const data = response.data;
+
+      onSuccess(data.message || 'Data akun berhasil disimpan.');
     } catch (err) {
-      setFormError(err.message);
+      setFormError(
+        err.response?.data?.message ||
+        err.message ||
+        'Gagal menyimpan data akun.'
+      );
     } finally {
       setSubmitting(false);
     }

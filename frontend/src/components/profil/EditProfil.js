@@ -1,11 +1,8 @@
 import React, { useState, useEffect, useRef } from 'react';
+import api, { IMAGE_URL } from '../../services/api';
 import '../../css/Profil.css';
 
-const API_URL = process.env.REACT_APP_API_URL || 'http://localhost:5001/api';
-const SERVER_URL = API_URL.replace(/\/api$/, '');
-
 export default function EditProfil({ profile, onClose, onSuccess }) {
-  const token = localStorage.getItem('token');
   const fileInputRef = useRef(null);
   const imgRef = useRef(null);
 
@@ -46,12 +43,12 @@ export default function EditProfil({ profile, onClose, onSuccess }) {
         konfirmasi_sandi: '',
       });
 
-      const fotoUrl = profile.foto_profil
-        ? profile.foto_profil.startsWith('http')
-          ? profile.foto_profil
-          : `${SERVER_URL}${profile.foto_profil.startsWith('/') ? '' : '/'}${profile.foto_profil}`
-        : null;
-      setPreviewSrc(fotoUrl);
+    const fotoUrl = profile.foto_profil
+      ? profile.foto_profil.startsWith('http')
+        ? profile.foto_profil
+        : `${IMAGE_URL}${profile.foto_profil.startsWith('/') ? '' : '/'}${profile.foto_profil}`
+      : null;
+    setPreviewSrc(fotoUrl);
     }
   }, [profile]);
 
@@ -157,6 +154,7 @@ export default function EditProfil({ profile, onClose, onSuccess }) {
         setErrorMsg('Kata sandi baru minimal 6 karakter.');
         return;
       }
+
       if (form.kata_sandi.trim() !== form.konfirmasi_sandi.trim()) {
         setErrorMsg('Konfirmasi kata sandi baru tidak cocok.');
         return;
@@ -164,9 +162,10 @@ export default function EditProfil({ profile, onClose, onSuccess }) {
     }
 
     setSubmitting(true);
+
     try {
       const formData = new FormData();
-      // Tetap kirim nilai yang sudah terisi dari DB jika tidak diubah user
+
       formData.append('nama', (form.nama || profile?.nama || '').trim());
       formData.append('no_telepon', (form.no_telepon ?? '').trim());
       formData.append('alamat', (form.alamat ?? '').trim());
@@ -177,29 +176,31 @@ export default function EditProfil({ profile, onClose, onSuccess }) {
 
       if (hasNewFile && previewSrc) {
         const croppedBlob = await generateCroppedBlob();
+
         if (croppedBlob) {
-          formData.append('foto_profil', croppedBlob, `profil_${Date.now()}.jpg`);
+          formData.append(
+            'foto_profil',
+            croppedBlob,
+            `profil_${Date.now()}.jpg`
+          );
         }
       } else if (hapusFoto) {
         formData.append('hapus_foto', 'true');
       }
 
-      const res = await fetch(`${API_URL}/auth/profile`, {
-        method: 'PUT',
+      const res = await api.put('/auth/profile', formData, {
         headers: {
-          Authorization: `Bearer ${token}`,
+          'Content-Type': 'multipart/form-data',
         },
-        body: formData,
       });
 
-      const result = await res.json();
-      if (!res.ok) {
-        throw new Error(result.message || 'Gagal memperbarui profil.');
-      }
-
-      onSuccess(result.data);
+      onSuccess(res.data.data);
     } catch (err) {
-      setErrorMsg(err.message);
+      setErrorMsg(
+        err.response?.data?.message ||
+        err.message ||
+        'Gagal memperbarui profil.'
+      );
     } finally {
       setSubmitting(false);
     }

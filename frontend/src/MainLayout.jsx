@@ -1,8 +1,7 @@
 import React from 'react';
 import { NavLink, Outlet, useNavigate, useLocation } from 'react-router-dom';
+import { IMAGE_URL } from "./services/api";
 
-const API_URL = process.env.REACT_APP_API_URL || 'http://localhost:5001/api';
-const SERVER_URL = API_URL.replace(/\/api$/, '');
 
 const ADMIN_MENUS = [
   {
@@ -64,7 +63,7 @@ export default function MainLayout() {
   const avatarUrl = storedUser.foto_profil
     ? storedUser.foto_profil.startsWith('http')
       ? storedUser.foto_profil
-      : `${SERVER_URL}${storedUser.foto_profil.startsWith('/') ? '' : '/'}${storedUser.foto_profil}`
+      : `${IMAGE_URL}${storedUser.foto_profil.startsWith('/') ? '' : '/'}${storedUser.foto_profil}`
     : null;
 
   const menuGroups = role === 'admin' ? ADMIN_MENUS : ANGGOTA_MENUS;

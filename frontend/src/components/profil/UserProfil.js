@@ -1,14 +1,12 @@
 import React, { useEffect, useState } from 'react';
 import EditProfil from './EditProfil';
+import api, { IMAGE_URL } from '../../services/api';
 import '../../css/Profil.css';
 
-const API_URL = process.env.REACT_APP_API_URL || 'http://localhost:5001/api';
-const SERVER_URL = API_URL.replace(/\/api$/, '');
 const MAX_KUOTA_PINJAM = 3;
 const ITEMS_PER_PAGE = 10;
 
 export default function UserProfil() {
-  const token = localStorage.getItem('token');
   const currentUser = JSON.parse(localStorage.getItem('user') || '{}');
   const userId = currentUser.id_pengguna || currentUser.id;
 
@@ -32,26 +30,26 @@ export default function UserProfil() {
   const fetchUserData = async () => {
     setLoading(true);
     setErrorMsg('');
+
     try {
       if (!userId) {
         throw new Error('ID pengguna tidak ditemukan. Silakan login ulang.');
       }
 
-      const res = await fetch(`${API_URL}/auth/users/${userId}/detail`, {
-        headers: { Authorization: `Bearer ${token}` },
-      });
-      const json = await res.json();
-      if (!res.ok) {
-        throw new Error(json.message || 'Gagal memuat profil pengguna.');
-      }
+      const res = await api.get(`/auth/users/${userId}/detail`);
 
-      const detail = json.data || {};
+      const detail = res.data.data || {};
+
       setProfile(detail.user || null);
       setRiwayatBuku(detail.riwayat_buku || []);
       setRiwayatRuang(detail.riwayat_ruang || []);
       setTotalDendaAktif(Number(detail.total_denda_aktif || 0));
     } catch (err) {
-      setErrorMsg(err.message);
+      setErrorMsg(
+        err.response?.data?.message ||
+        err.message ||
+        'Gagal memuat profil pengguna.'
+      );
     } finally {
       setLoading(false);
     }
@@ -101,7 +99,7 @@ export default function UserProfil() {
   const avatarUrl = profile?.foto_profil
     ? profile.foto_profil.startsWith('http')
       ? profile.foto_profil
-      : `${SERVER_URL}${profile.foto_profil.startsWith('/') ? '' : '/'}${profile.foto_profil}`
+      : `${IMAGE_URL}${profile.foto_profil.startsWith('/') ? '' : '/'}${profile.foto_profil}`
     : null;
 
   // Hitung statistik riil dari data database (sama seperti DetailAkun.js)
