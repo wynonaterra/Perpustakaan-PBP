@@ -78,17 +78,61 @@ const createBooking = async (req, res, next) => {
       });
     }
 
-    if (!req.user.id_pengguna) {
-      return res.status(403).json({
-        message: 'ID pengguna tidak ditemukan pada token.'
+    const { nama_pengguna, email_pengguna } = req.body;
+    console.log("DATA BOOKING DARI FRONTEND:", req.body);
+    console.log("EMAIL YANG DITERIMA:", email_pengguna);
+
+    if (!nama_pengguna?.trim()) {
+      return res.status(400).json({
+        message: 'Nama pemesan wajib diisi.'
       });
+    }
+
+    let idPengguna;
+
+    if (req.user.peran === 'admin') {
+      if (!email_pengguna?.trim()) {
+        return res.status(400).json({
+          message: 'Email pengguna wajib diisi.'
+        });
+      }
+
+      // Cari akun anggota berdasarkan email
+      const targetUser =
+        await bookingModel.getActiveUserByEmail(
+          email_pengguna.trim()
+        );
+
+      if (!targetUser) {
+        return res.status(404).json({
+          message: 'Email tidak ditemukan atau akun tidak aktif.'
+        });
+      }
+
+      if (targetUser.peran !== 'anggota') {
+        return res.status(400).json({
+          message: 'Email tersebut bukan akun anggota.'
+        });
+      }
+
+      idPengguna = targetUser.id_pengguna;
+
+    } else {
+      // Anggota menggunakan identitas dari token login
+      if (!req.user.id_pengguna) {
+        return res.status(403).json({
+          message: 'ID pengguna tidak ditemukan pada token.'
+        });
+      }
+
+      idPengguna = req.user.id_pengguna;
     }
 
     const bookingData = {
       ...req.body,
-      id_pengguna: req.user.id_pengguna,
-      peran: req.user.peran,
-      nama_pengguna: req.body.nama_pengguna
+      id_pengguna: idPengguna,
+      nama_pengguna: nama_pengguna.trim(),
+      peran: req.user.peran
     };
 
     const booking = await bookingModel.createBooking(bookingData);
@@ -97,6 +141,7 @@ const createBooking = async (req, res, next) => {
       message: 'Reservasi berhasil dibuat.',
       data: booking
     });
+
   } catch (error) {
     if (error.statusCode) {
       return res.status(error.statusCode).json({
@@ -107,7 +152,6 @@ const createBooking = async (req, res, next) => {
     next(error);
   }
 };
-
 
  
 // UPDATE STATUS OLEH ADMIN

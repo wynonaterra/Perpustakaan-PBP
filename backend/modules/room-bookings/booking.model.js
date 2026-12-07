@@ -104,6 +104,28 @@ const getBookingById = async (id) => {
   return result.rows[0] || null;
 };
 
+// MENCARI PENGGUNA AKTIF BERDASARKAN EMAIL
+const getActiveUserByEmail = async (email) => {
+  const result = await db.query(
+    `
+    SELECT
+      id_pengguna,
+      nama,
+      email,
+      nomor_anggota,
+      peran,
+      status
+    FROM pengguna
+    WHERE LOWER(TRIM(email)) = LOWER(TRIM($1))
+      AND LOWER(TRIM(status)) = 'aktif'
+    LIMIT 1
+    `,
+    [email]
+  );
+
+  return result.rows[0] || null;
+};
+
 // CREATE BOOKING
 const createBooking = async (data) => {
   const {
@@ -213,38 +235,17 @@ const createBooking = async (data) => {
       throw error;
     }
 
-    // 5. Validasi nama/email pemesan
+    // 5. Validasi nama pemesan
     const namaInput = String(nama_pengguna || '').trim();
 
     if (!namaInput) {
-      const error = new Error(
-        'Nama pemesan wajib diisi.'
-      );
+      const error = new Error('Nama pemesan wajib diisi.');
       error.statusCode = 400;
       throw error;
     }
 
-    let namaPenggunaFinal;
-
-    if (user.peran === 'anggota') {
-      // Email harus cocok dengan email akun yang sedang login
-      if (
-        namaInput.toLowerCase() !==
-        String(user.email).trim().toLowerCase()
-      ) {
-        const error = new Error(
-          'Email yang dimasukkan tidak sesuai dengan email akun Anda.'
-        );
-        error.statusCode = 403;
-        throw error;
-      }
-
-      // Simpan email resmi dari database
-      namaPenggunaFinal = user.email;
-    } else {
-      // Admin tetap dapat mengisi nama pemesan
-      namaPenggunaFinal = namaInput;
-    }
+    // Nama yang dimasukkan menjadi nama pemesan reservasi
+    const namaPenggunaFinal = namaInput;
 
     // 6. Cek bentrok jadwal
     const conflictResult = await client.query(
@@ -384,5 +385,6 @@ module.exports = {
   updateBookingStatus,
   cancelBooking,
   completeBooking,
-  deleteBooking
+  deleteBooking,
+  getActiveUserByEmail
 };

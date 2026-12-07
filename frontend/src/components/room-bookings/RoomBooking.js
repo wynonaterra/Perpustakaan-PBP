@@ -1,3 +1,4 @@
+
 import React, {
   useState,
   useEffect,
@@ -13,19 +14,16 @@ import roomBookingApi from "../../services/roomBookingApi";
 // MEMBACA ROLE USER
 const getUserRole = () => {
   try {
-    // Prioritas pertama: data user dari MainLayout
     const storedUser = JSON.parse(
       localStorage.getItem("user") || "{}"
     );
 
-    const userRole =
-      storedUser.peran || storedUser.role;
+    const userRole = storedUser.peran || storedUser.role;
 
     if (userRole) {
       return String(userRole).toLowerCase();
     }
 
-    // Alternatif jika role disimpan terpisah
     const savedRole =
       localStorage.getItem("peran") ||
       localStorage.getItem("role");
@@ -34,7 +32,6 @@ const getUserRole = () => {
       return savedRole.toLowerCase();
     }
 
-    // Alternatif membaca role dari token
     const token = localStorage.getItem("token");
 
     if (!token) return "";
@@ -60,13 +57,8 @@ const getUserRole = () => {
 const formatBooking = (item) => {
   const id = item.id_peminjaman_ruang;
 
-  const jamMulai = String(
-    item.jam_mulai || ""
-  ).slice(0, 5);
-
-  const jamSelesai = String(
-    item.jam_selesai || ""
-  ).slice(0, 5);
+  const jamMulai = String(item.jam_mulai || "").slice(0, 5);
+  const jamSelesai = String(item.jam_selesai || "").slice(0, 5);
 
   const statusMap = {
     menunggu: "Menunggu",
@@ -79,15 +71,15 @@ const formatBooking = (item) => {
   return {
     id,
     kode: `RSV-${String(id).padStart(3, "0")}`,
-    nama: item.nama_pengguna || "-",
+    nama: item.nama_pengguna || item.nama_akun || "-",
+    email: item.email_pengguna || "-",
     ruangan: item.nama_ruang || "-",
     jumlah_orang: item.jumlah_orang || 0,
     tanggal: item.tanggal_peminjaman
       ? String(item.tanggal_peminjaman).slice(0, 10)
       : "-",
     sesi: `${jamMulai} - ${jamSelesai}`,
-    status:
-      statusMap[item.status] || item.status,
+    status: statusMap[item.status] || item.status,
     keperluan: item.catatan || "-",
   };
 };
@@ -95,8 +87,7 @@ const formatBooking = (item) => {
 function RoomBooking() {
   const [bookings, setBookings] = useState([]);
   const [showForm, setShowForm] = useState(false);
-  const [selectedBooking, setSelectedBooking] =
-    useState(null);
+  const [selectedBooking, setSelectedBooking] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
@@ -109,22 +100,23 @@ function RoomBooking() {
       setLoading(true);
       setError("");
 
-      const response = await roomBookingApi.get(
-        "/room-bookings"
-      );
-
+      const response = await roomBookingApi.get("/room-bookings");
       const data = response.data.data || [];
+        const formattedData = data.map(formatBooking);
 
-      setBookings(data.map(formatBooking));
-    } catch (err) {
-      setError(
-        err.response?.data?.message ||
-          "Gagal mengambil data peminjaman. Periksa koneksi backend."
-      );
-    } finally {
-      setLoading(false);
-    }
-  }, []);
+        // Urutkan berdasarkan ID booking dari terkecil ke terbesar
+        formattedData.sort((a, b) => Number(a.id) - Number(b.id));
+
+        setBookings(formattedData);
+        } catch (err) {
+          setError(
+            err.response?.data?.message ||
+              "Gagal mengambil data peminjaman. Periksa koneksi backend."
+          );
+        } finally {
+          setLoading(false);
+        }
+      }, []);
 
   useEffect(() => {
     fetchBookings();
@@ -148,10 +140,7 @@ function RoomBooking() {
   // MENAMBAH PENGAJUAN PEMINJAMAN
   const handleAddBooking = async (formData) => {
     try {
-      await roomBookingApi.post(
-        "/room-bookings",
-        formData
-      );
+      await roomBookingApi.post("/room-bookings", formData);
 
       setShowForm(false);
       await fetchBookings();
@@ -186,25 +175,23 @@ function RoomBooking() {
   };
 
   // MENGHAPUS RIWAYAT BOOKING (ADMIN)
-const handleDeleteBooking = async (id) => {
-  if (!isAdmin) return;
+  const handleDeleteBooking = async (id) => {
+    if (!isAdmin) return;
 
-  try {
-    await roomBookingApi.delete(
-      `/room-bookings/${id}`
-    );
+    try {
+      await roomBookingApi.delete(`/room-bookings/${id}`);
 
-    setSelectedBooking(null);
-    await fetchBookings();
+      setSelectedBooking(null);
+      await fetchBookings();
 
-    alert("Riwayat booking berhasil dihapus.");
-  } catch (err) {
-    alert(
-      err.response?.data?.message ||
-        "Gagal menghapus riwayat booking."
-    );
-  }
-};
+      alert("Riwayat booking berhasil dihapus.");
+    } catch (err) {
+      alert(
+        err.response?.data?.message ||
+          "Gagal menghapus riwayat booking."
+      );
+    }
+  };
 
   // MEMBATALKAN PENGAJUAN (ANGGOTA)
   const handleCancelBooking = async (id) => {
@@ -234,7 +221,7 @@ const handleDeleteBooking = async (id) => {
   return (
     <div className="room-booking-page">
 
-      {/* HEADER */}
+      {/* HEADER HALAMAN */}
       <div className="room-booking-header">
         <div>
           <h1>
@@ -303,6 +290,8 @@ const handleDeleteBooking = async (id) => {
 
       {/* TABEL PEMINJAMAN */}
       <div className="rb-booking-table-section">
+
+        {/* JUDUL TABEL DAN TOMBOL REFRESH */}
         <div className="rb-table-header">
           <div>
             <h2>
@@ -317,8 +306,20 @@ const handleDeleteBooking = async (id) => {
                 : "Daftar pengajuan peminjaman ruangan yang telah kamu lakukan."}
             </p>
           </div>
+
+          {isAdmin && (
+            <button
+              type="button"
+              className="rb-refresh-button"
+              onClick={fetchBookings}
+              disabled={loading}
+            >
+              ↻ {loading ? "Memuat..." : "Perbarui"}
+            </button>
+          )}
         </div>
 
+        {/* KONDISI DATA */}
         {loading ? (
           <p className="rb-empty-state">
             Memuat data peminjaman...
@@ -339,7 +340,10 @@ const handleDeleteBooking = async (id) => {
                   <th>Kode Peminjaman</th>
 
                   {isAdmin && (
-                    <th>Nama Pemesan</th>
+                    <>
+                      <th>Nama Pemesan</th>
+                      <th>Email Pengguna</th>
+                    </>
                   )}
 
                   <th>Ruangan</th>
@@ -356,14 +360,15 @@ const handleDeleteBooking = async (id) => {
                     <td>{booking.kode}</td>
 
                     {isAdmin && (
-                      <td>{booking.nama}</td>
+                      <>
+                        <td>{booking.nama}</td>
+                        <td>{booking.email}</td>
+                      </>
                     )}
 
                     <td>{booking.ruangan}</td>
 
-                    <td>
-                      {booking.jumlah_orang} orang
-                    </td>
+                    <td>{booking.jumlah_orang} orang</td>
 
                     <td>
                       <div>{booking.tanggal}</div>
@@ -382,9 +387,7 @@ const handleDeleteBooking = async (id) => {
                       <button
                         type="button"
                         className="rb-manage-button"
-                        onClick={() =>
-                          setSelectedBooking(booking)
-                        }
+                        onClick={() => setSelectedBooking(booking)}
                       >
                         {isAdmin ? "Kelola" : "Detail"}
                       </button>
