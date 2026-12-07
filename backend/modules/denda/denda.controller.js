@@ -2,7 +2,20 @@ const dendaModel = require("./denda.model");
 
 const ALLOWED_METODE = ["tunai_kasir", "qris"];
 
-// GET SEMUA DENDA (ADMIN)
+// Helper menentukan id_pengguna filter jika bukan admin
+const getFilterUserId = (req) => {
+    const user = req.user || {};
+    const role = String(user.peran || user.role || req.query.role || "").toLowerCase();
+
+    if (role === "admin") {
+        return null; // Admin melihat semua denda
+    }
+
+    const idUser = Number(user.id_pengguna || req.query.id_pengguna);
+    return Number.isInteger(idUser) && idUser > 0 ? idUser : -1;
+};
+
+// GET SEMUA DENDA
 const getAll = async (req, res, next) => {
     try {
         const { metode_pembayaran } = req.query;
@@ -28,7 +41,7 @@ const getAll = async (req, res, next) => {
     }
 };
 
-// GET DENDA BERDASARKAN ID (ADMIN)
+// GET DENDA BERDASARKAN ID
 const getById = async (req, res, next) => {
     try {
         const idDenda = Number(req.params.id);

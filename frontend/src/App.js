@@ -19,10 +19,11 @@ import PinjamSelect from './components/pinjam/Select';
 import PinjamInsert from './components/pinjam/Insert';
 import PinjamDetail from './components/pinjam/Detail';
 
-// Pengembalian buku
+// Pengembalian buku dan denda
 import KembaliCreate from './components/kembali/Create';
 import KembaliDetail from './components/kembali/Detail';
 import KembaliSelect from './components/kembali/Select';
+import Denda from "./components/denda/Denda";
 
 // Manajemen ruangan dan booking
 import RoomManagement from './components/rooms/RoomManagement';
@@ -97,10 +98,11 @@ function App() {
             <Route path="/admin/pinjam" element={<PinjamSelect />} />
             <Route path="/admin/pinjam/:id" element={<PinjamDetail />} />
 
-            {/* Pengembalian buku */}
+            {/* Pengembalian buku dan denda */}
             <Route path="/admin/kembali" element={<KembaliSelect />} />
             <Route path="/admin/kembali/create/:id" element={<KembaliCreate />} />
             <Route path="/admin/kembali/detail/:id" element={<KembaliDetail />} />
+            <Route path="/admin/denda" element={<Denda />} />
 
             {/* Manajemen ruangan dan booking */}
             <Route path="/admin/ruangan" element={<RoomManagement />} />
@@ -123,8 +125,9 @@ function App() {
             <Route path="/pinjaman/tambah" element={<PinjamInsert />} />
             <Route path="/pinjaman/:id" element={<PinjamDetail />} />
 
-            {/* Pengembalian buku */}
+            {/* Pengembalian buku dan denda */}
             <Route path="/kembali/detail/:id" element={<KembaliDetail />} />
+            <Route path="/denda" element={<Denda />} />
 
             {/* Booking ruangan */}
             <Route path="/ruangan" element={<RoomCatalog />} />
