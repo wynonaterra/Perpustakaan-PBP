@@ -10,6 +10,18 @@ const getDendaById = async (idDenda) => {
     return response.data;
 };
 
+const updateMetodeDenda = async (idDenda, metodePembayaran) => {
+    const response = await api.put(`/denda/${idDenda}`, {
+        metode_pembayaran: metodePembayaran,
+    });
+    return response.data;
+};
+
+const createDendaManual = async (payload) => {
+    const response = await api.post('/denda', payload);
+    return response.data;
+};
+
 const getPengembalianList = async () => {
     const response = await api.get('/kembali');
     return response.data;
