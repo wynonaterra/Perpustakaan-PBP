@@ -16,7 +16,6 @@ function BookingForm({
 
   const [formData, setFormData] = useState({
     nama_pengguna: "",
-    email_pengguna: "",
     id_ruang: initialRoomId ? String(initialRoomId) : "",
     jumlah_orang: "",
     tanggal_peminjaman: "",
@@ -121,23 +120,20 @@ function BookingForm({
     if (!validasiJam()) return;
 
     const namaInput = formData.nama_pengguna.trim();
-    const emailInput = formData.email_pengguna.trim();
 
     if (!namaInput) {
-      setSubmitError("Nama pemesan wajib diisi.");
+      setSubmitError("Nama Pemesan wajib diisi.");
       return;
     }
 
-    if (isAdmin) {
-      if (!emailInput) {
-        setSubmitError("Email pemesan wajib diisi.");
-        return;
-      }
-
-      const emailValid = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailInput);
+    // Anggota wajib memasukkan email yang valid
+    if (!isAdmin) {
+      const emailValid = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(
+        namaInput
+      );
 
       if (!emailValid) {
-        setSubmitError("Masukkan format email yang valid.");
+        setSubmitError("Masukkan email yang valid.");
         return;
       }
     }
@@ -162,11 +158,6 @@ function BookingForm({
 
     const dataReservasi = {
       nama_pengguna: namaInput,
-
-      ...(isAdmin
-        ? { email_pengguna: emailInput }
-        : {}),
-
       id_ruang: Number(formData.id_ruang),
       tanggal_peminjaman: formData.tanggal_peminjaman,
       jam_mulai: formData.jam_mulai,
@@ -174,8 +165,6 @@ function BookingForm({
       jumlah_orang: Number(formData.jumlah_orang),
       catatan: formData.catatan,
     };
-
-    console.log("DATA RESERVASI:", dataReservasi);
 
     try {
       setSubmitting(true);
@@ -216,47 +205,33 @@ function BookingForm({
 
         <form onSubmit={handleSubmit}>
           {/* Nama Pemesan untuk Admin dan Anggota */}
-          {/* INPUT PEMESAN BERDASARKAN ROLE */}
           <div className="form-group">
             <label className="form-label">
               Nama Pemesan
             </label>
 
             <input
-              type="text"
+              type={isAdmin ? "text" : "email"}
               name="nama_pengguna"
               className="form-control"
               value={formData.nama_pengguna}
               onChange={handleChange}
-              placeholder="Masukkan nama pemesan"
+              placeholder={
+                isAdmin
+                  ? "Masukkan nama pemesan"
+                  : "Masukkan email yang terdaftar"
+              }
               maxLength="150"
               required
             />
-          </div>
 
-          {/* Email Pemesan khusus Admin */}
-          {isAdmin && (
-            <div className="form-group">
-              <label className="form-label">
-                Email Pemesan
-              </label>
-
-              <input
-                type="email"
-                name="email_pengguna"
-                className="form-control"
-                value={formData.email_pengguna}
-                onChange={handleChange}
-                placeholder="Masukkan email anggota yang terdaftar"
-                maxLength="150"
-                required
-              />
-
+            {!isAdmin && (
               <small>
-                Email akan dicocokkan dengan data profil anggota yang terdaftar.
+                Masukkan email yang terdaftar pada akun
+                perpustakaan kamu.
               </small>
-            </div>
-          )}
+            )}
+          </div>
 
           {/* Pilihan Ruangan */}
           <div className="form-group">
@@ -442,4 +417,3 @@ function BookingForm({
 }
 
 export default BookingForm;
-			

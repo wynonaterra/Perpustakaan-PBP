@@ -42,8 +42,7 @@ function BookingList({
           <thead>
             <tr>
               <th>Kode Reservasi</th>
-              <th>Nama Pemesan</th>
-              <th>Email Pengguna</th>
+              <th>Nama Pengguna</th>
               <th>Ruangan</th>
               <th>Jumlah Orang</th>
               <th>Jadwal</th>
@@ -55,7 +54,7 @@ function BookingList({
           <tbody>
             {loading ? (
               <tr>
-                <td colSpan="8" className="rb-empty">
+                <td colSpan="7" className="rb-empty">
                   Memuat data reservasi...
                 </td>
               </tr>
@@ -66,20 +65,26 @@ function BookingList({
 
                   <td>{booking.nama}</td>
 
-                  <td>{booking.email || "-"}</td>
-
                   <td>{booking.ruangan}</td>
 
-                  <td>{booking.jumlah_orang} orang</td>
+                  <td>
+                    {booking.jumlah_orang} orang
+                  </td>
 
                   <td>
                     {booking.tanggal}
                     <br />
-                    <small>{booking.sesi}</small>
+                    <small>
+                      {booking.sesi}
+                    </small>
                   </td>
 
                   <td>
-                    <span className={`badge ${getBadgeClass(booking.status)}`}>
+                    <span
+                      className={`badge ${getBadgeClass(
+                        booking.status
+                      )}`}
+                    >
                       {booking.status}
                     </span>
                   </td>
@@ -88,7 +93,9 @@ function BookingList({
                     <button
                       type="button"
                       className="btn btn-outline"
-                      onClick={() => onDetail(booking)}
+                      onClick={() =>
+                        onDetail(booking)
+                      }
                     >
                       Kelola
                     </button>
@@ -97,7 +104,7 @@ function BookingList({
               ))
             ) : (
               <tr>
-                <td colSpan="8" className="rb-empty">
+                <td colSpan="7" className="rb-empty">
                   Belum ada data reservasi.
                 </td>
               </tr>
