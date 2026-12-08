@@ -3,6 +3,7 @@ import { useParams, useNavigate } from 'react-router-dom';
 import { getPinjamById, updatePinjam } from '../../services/pinjamService';
 import { getCurrentUser } from '../../services/auth';
 import '../../css/Pinjam.css';
+import { IMAGE_URL } from '../../services/api';
 
 const Detail = () => {
   const { id } = useParams();
@@ -18,13 +19,17 @@ const Detail = () => {
 
   const fetchDetail = async () => {
     setLoading(true);
+
     try {
       const res = await getPinjamById(id);
-      setData(res.data);
+      setData(res.data || res);
     } catch (err) {
       setMessage({
         type: 'error',
-        text: err.response?.data?.message || 'Gagal memuat detail peminjaman.',
+        text:
+          err.response?.data?.message ||
+          err.message ||
+          'Gagal memuat detail peminjaman.',
       });
     } finally {
       setLoading(false);
@@ -40,14 +45,25 @@ const Detail = () => {
 
     setSubmitting(true);
     setMessage({ type: '', text: '' });
+
     try {
       const res = await updatePinjam(id, { status: newStatus });
-      setMessage({ type: 'success', text: res.message || 'Status peminjaman berhasil diperbarui.' });
-      fetchDetail();
+
+      setMessage({
+        type: 'success',
+        text: res.message || 'Status peminjaman berhasil diperbarui.',
+      });
+
+      await fetchDetail();
+
+      await fetchDetail();
     } catch (err) {
       setMessage({
         type: 'error',
-        text: err.response?.data?.message || 'Gagal memperbarui status peminjaman.',
+        text:
+          err.response?.data?.message ||
+          err.message ||
+          'Gagal memperbarui status peminjaman.',
       });
     } finally {
       setSubmitting(false);
@@ -404,15 +420,14 @@ if (data.status === 'dipinjam') {
         {book ? (
           <div className="detail-book-rich">
             {/* Sampul Buku (Gambar Asli + Fallback Ikon) */}
-            {/* Sampul Buku (Gambar Asli + Fallback Ikon) */}
             <div className="detail-book-cover-box">
               {book.gambar_sampul ? (
                 <img
                   src={
-                    book.gambar_sampul.startsWith('http')
-                      ? book.gambar_sampul
-                      : `http://127.0.0.1:5000/${book.gambar_sampul.replace(/^\/+/, '')}`
-                  }
+                      book.gambar_sampul.startsWith('http')
+                        ? book.gambar_sampul
+                        : `${IMAGE_URL}/${book.gambar_sampul.replace(/^\/+/, '')}`
+                    }
                   alt={book.judul}
                   className="detail-book-cover-img"
                   onError={(e) => {
@@ -457,7 +472,22 @@ if (data.status === 'dipinjam') {
                     className="detail-meta-value"
                     style={{ textTransform: 'capitalize' }}
                   >
-                    {book.status_eksemplar || 'Tercatat'}
+                    {book.status_buku === 'nonaktif'
+                      ? '-'
+                      : book.status_eksemplar || 'Tercatat'}
+                  </div>
+                </div>
+
+                <div>
+                  <div className="detail-meta-label">STATUS BUKU</div>
+                  <div
+                    className="detail-meta-value"
+                    style={{
+                      textTransform: 'capitalize',
+                      color: book.status_buku === 'nonaktif' ? '#C0392B' : '#4E6B48',
+                    }}
+                  >
+                    {book.status_buku === 'nonaktif' ? 'Nonaktif' : 'Aktif'}
                   </div>
                 </div>
               </div>

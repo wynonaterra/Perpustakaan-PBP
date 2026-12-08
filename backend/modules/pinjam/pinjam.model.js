@@ -38,6 +38,7 @@ const getAllPeminjaman = async () => {
                         'penulis', b.penulis,
                         'nomor_urut', eb.nomor_urut,
                         'status_eksemplar', eb.status,
+                        'status_buku', COALESCE(b.status, 'aktif'),
                         'jumlah', 1
                     )
                 ) FILTER (WHERE dp.id_detail_peminjaman IS NOT NULL),
@@ -104,6 +105,7 @@ const getPeminjamanById = async (idPeminjaman) => {
                         'gambar_sampul', b.gambar_sampul,
                         'nomor_urut', eb.nomor_urut,
                         'status_eksemplar', eb.status,
+                        'status_buku', COALESCE(b.status, 'aktif'),
                         'jumlah', 1
                     )
                 ) FILTER (WHERE dp.id_detail_peminjaman IS NOT NULL),
@@ -171,6 +173,7 @@ const getPeminjamanByUser = async (idPengguna) => {
                         'penulis', b.penulis,
                         'nomor_urut', eb.nomor_urut,
                         'status_eksemplar', eb.status,
+                        'status_buku', COALESCE(b.status, 'aktif'),
                         'jumlah', 1
                     )
                 ) FILTER (WHERE dp.id_detail_peminjaman IS NOT NULL),

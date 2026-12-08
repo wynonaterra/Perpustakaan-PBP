@@ -1,15 +1,13 @@
 import React, { useEffect, useState } from 'react';
 import DetailAkun from './DetailAkun';
 import FormAkun from './FormAkun';
+import api, { IMAGE_URL } from '../../services/api';
 import '../../css/Profil.css';
 import '../../css/ManajemenAkun.css';
 
-const API_URL = process.env.REACT_APP_API_URL || 'http://localhost:5000/api';
-const SERVER_URL = API_URL.replace(/\/api$/, '');
 const ROWS_PER_PAGE = 10;
 
 export default function ManajemenAkun() {
-  const token = localStorage.getItem('token');
   const [currentUser, setCurrentUser] = useState(() =>
     JSON.parse(localStorage.getItem('user') || '{}')
   );
@@ -43,16 +41,19 @@ export default function ManajemenAkun() {
   const fetchUsers = async () => {
     setLoading(true);
     setErrorMsg('');
+
     try {
-      const res = await fetch(`${API_URL}/auth/users`, {
-        headers: { Authorization: `Bearer ${token}` },
-      });
-      const json = await res.json();
-      if (!res.ok) throw new Error(json.message || 'Gagal memuat daftar pengguna.');
-      setUsers(json.data || []);
+      const response = await api.get('/auth/users');
+      const data = response.data;
+
+      setUsers(data.data || []);
       setBrokenImages({});
     } catch (err) {
-      setErrorMsg(err.message);
+      setErrorMsg(
+        err.response?.data?.message ||
+        err.message ||
+        'Gagal memuat daftar pengguna.'
+      );
     } finally {
       setLoading(false);
     }
@@ -133,9 +134,11 @@ export default function ManajemenAkun() {
     const foto = (isSelf && currentUser?.foto_profil) || userObj.foto_profil;
 
     if (!foto) return null;
+
     const baseUrl = foto.startsWith('http')
       ? foto
-      : `${SERVER_URL}${foto.startsWith('/') ? '' : '/'}${foto}`;
+      : `${IMAGE_URL}${foto.startsWith('/') ? '' : '/'}${foto}`;
+
     return `${baseUrl}?t=${encodeURIComponent(foto)}`;
   };
 

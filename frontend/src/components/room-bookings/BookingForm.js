@@ -16,6 +16,7 @@ function BookingForm({
 
   const [formData, setFormData] = useState({
     nama_pengguna: "",
+    email_pengguna: "",
     id_ruang: initialRoomId ? String(initialRoomId) : "",
     jumlah_orang: "",
     tanggal_peminjaman: "",
@@ -36,7 +37,8 @@ function BookingForm({
         const response = await roomBookingApi.get("/rooms");
 
         const activeRooms = (response.data.data || []).filter(
-          (room) => room.status === "aktif"
+          (room) =>
+            String(room.status).trim().toLowerCase() === "aktif"
         );
 
         setRooms(activeRooms);
@@ -51,13 +53,12 @@ function BookingForm({
             ? String(selectedRoom.id_ruang)
             : "",
         }));
-
       } catch (error) {
         console.error("Gagal mengambil daftar ruangan:", error);
 
         setErrorRooms(
           error.response?.data?.message ||
-          "Gagal mengambil daftar ruangan."
+            "Gagal mengambil daftar ruangan."
         );
       } finally {
         setLoadingRooms(false);
@@ -103,9 +104,7 @@ function BookingForm({
     }
 
     if (jam_selesai <= jam_mulai) {
-      setJamError(
-        "Jam selesai harus lebih besar dari jam mulai."
-      );
+      setJamError("Jam selesai harus lebih besar dari jam mulai.");
       return false;
     }
 
@@ -121,17 +120,53 @@ function BookingForm({
 
     if (!validasiJam()) return;
 
+    const namaInput = formData.nama_pengguna.trim();
+    const emailInput = formData.email_pengguna.trim();
+
+    if (!namaInput) {
+      setSubmitError("Nama pemesan wajib diisi.");
+      return;
+    }
+
+    if (isAdmin) {
+      if (!emailInput) {
+        setSubmitError("Email pemesan wajib diisi.");
+        return;
+      }
+
+      const emailValid = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailInput);
+
+      if (!emailValid) {
+        setSubmitError("Masukkan format email yang valid.");
+        return;
+      }
+    }
+
     if (!formData.id_ruang) {
       setSubmitError("Silakan pilih ruangan terlebih dahulu.");
       return;
     }
 
-    if (Number(formData.jumlah_orang) < 1) {
+    if (
+      !formData.jumlah_orang ||
+      Number(formData.jumlah_orang) < 1
+    ) {
       setSubmitError("Jumlah orang minimal 1.");
       return;
     }
 
+    if (!formData.tanggal_peminjaman) {
+      setSubmitError("Tanggal reservasi wajib diisi.");
+      return;
+    }
+
     const dataReservasi = {
+      nama_pengguna: namaInput,
+
+      ...(isAdmin
+        ? { email_pengguna: emailInput }
+        : {}),
+
       id_ruang: Number(formData.id_ruang),
       tanggal_peminjaman: formData.tanggal_peminjaman,
       jam_mulai: formData.jam_mulai,
@@ -140,23 +175,18 @@ function BookingForm({
       catatan: formData.catatan,
     };
 
-    // Nama pengguna hanya dikirim jika admin membuat reservasi
-    if (isAdmin) {
-      dataReservasi.nama_pengguna = formData.nama_pengguna.trim();
-    }
+    console.log("DATA RESERVASI:", dataReservasi);
 
     try {
       setSubmitting(true);
 
-      // Memanggil fungsi submit dari komponen induk
       await onSubmit(dataReservasi);
-
     } catch (error) {
       console.error("Pengajuan gagal:", error);
 
       setSubmitError(
         error.response?.data?.message ||
-        "Pengajuan gagal dikirim. Silakan coba lagi."
+          "Pengajuan gagal dikirim. Silakan coba lagi."
       );
     } finally {
       setSubmitting(false);
@@ -166,16 +196,13 @@ function BookingForm({
   return (
     <div className="rb-modal-overlay">
       <div className="rb-modal">
-
         <div className="rb-modal-header">
           <div>
             <h2>
               {isAdmin ? "Tambah Reservasi" : "Ajukan Peminjaman"}
             </h2>
 
-            <p>
-              Masukkan informasi pemesanan ruangan.
-            </p>
+            <p>Masukkan informasi pemesanan ruangan.</p>
           </div>
 
           <button
@@ -188,26 +215,50 @@ function BookingForm({
         </div>
 
         <form onSubmit={handleSubmit}>
+          {/* Nama Pemesan untuk Admin dan Anggota */}
+          {/* INPUT PEMESAN BERDASARKAN ROLE */}
+          <div className="form-group">
+            <label className="form-label">
+              Nama Pemesan
+            </label>
 
+            <input
+              type="text"
+              name="nama_pengguna"
+              className="form-control"
+              value={formData.nama_pengguna}
+              onChange={handleChange}
+              placeholder="Masukkan nama pemesan"
+              maxLength="150"
+              required
+            />
+          </div>
+
+          {/* Email Pemesan khusus Admin */}
           {isAdmin && (
             <div className="form-group">
               <label className="form-label">
-                Nama Pengguna
+                Email Pemesan
               </label>
 
               <input
-                type="text"
-                name="nama_pengguna"
+                type="email"
+                name="email_pengguna"
                 className="form-control"
-                value={formData.nama_pengguna}
+                value={formData.email_pengguna}
                 onChange={handleChange}
-                placeholder="Masukkan nama pengguna"
+                placeholder="Masukkan email anggota yang terdaftar"
                 maxLength="150"
                 required
               />
+
+              <small>
+                Email akan dicocokkan dengan data profil anggota yang terdaftar.
+              </small>
             </div>
           )}
 
+          {/* Pilihan Ruangan */}
           <div className="form-group">
             <label className="form-label">
               Ruangan
@@ -238,18 +289,19 @@ function BookingForm({
             </select>
 
             {errorRooms && (
-              <p className="rb-time-error">
-                {errorRooms}
-              </p>
+              <p className="rb-time-error">{errorRooms}</p>
             )}
 
-            {!loadingRooms && !errorRooms && rooms.length === 0 && (
-              <p className="rb-time-error">
-                Belum ada ruangan aktif yang tersedia.
-              </p>
-            )}
+            {!loadingRooms &&
+              !errorRooms &&
+              rooms.length === 0 && (
+                <p className="rb-time-error">
+                  Belum ada ruangan aktif yang tersedia.
+                </p>
+              )}
           </div>
 
+          {/* Jumlah Orang */}
           <div className="form-group">
             <label className="form-label">
               Jumlah Orang
@@ -267,6 +319,7 @@ function BookingForm({
             />
           </div>
 
+          {/* Tanggal Reservasi */}
           <div className="form-group">
             <label className="form-label">
               Tanggal Reservasi
@@ -283,6 +336,7 @@ function BookingForm({
             />
           </div>
 
+          {/* Sesi Waktu */}
           <div className="form-group">
             <label className="form-label">
               Sesi Waktu Reservasi
@@ -329,12 +383,11 @@ function BookingForm({
             </p>
 
             {jamError && (
-              <p className="rb-time-error">
-                {jamError}
-              </p>
+              <p className="rb-time-error">{jamError}</p>
             )}
           </div>
 
+          {/* Keperluan */}
           <div className="form-group">
             <label className="form-label">
               Keperluan
@@ -350,12 +403,14 @@ function BookingForm({
             />
           </div>
 
+          {/* Pesan Error */}
           {submitError && (
             <p className="rb-time-error">
               {submitError}
             </p>
           )}
 
+          {/* Tombol */}
           <div className="rb-form-actions">
             <button
               type="button"
@@ -380,7 +435,6 @@ function BookingForm({
                 : "Ajukan Peminjaman"}
             </button>
           </div>
-
         </form>
       </div>
     </div>
@@ -388,3 +442,4 @@ function BookingForm({
 }
 
 export default BookingForm;
+			

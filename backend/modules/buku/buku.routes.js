@@ -39,6 +39,7 @@ router.get('/', bukuController.getAllBuku);
 router.get('/:id', bukuController.getBukuById);
 router.post('/', upload.single('gambar_sampul_file'), bukuController.createBuku);
 router.put('/:id', upload.single('gambar_sampul_file'), bukuController.updateBuku);
+router.patch('/:id/status', bukuController.updateStatusBuku);
 router.delete('/:id', bukuController.deleteBuku);
 
 module.exports = router;

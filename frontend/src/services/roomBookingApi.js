@@ -1,12 +1,6 @@
-import axios from "axios";
+import api from './api';
 
-const roomBookingApi = axios.create({
-  baseURL: "http://localhost:5000/api",
-  headers: {
-    "Content-Type": "application/json",
-    Accept: "application/json",
-  },
-});
+const roomBookingApi = api;
 
 roomBookingApi.interceptors.request.use((config) => {
   const token = localStorage.getItem("token");

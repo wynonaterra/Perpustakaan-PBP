@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import AuthVisualPanel from './AuthVisualPanel';
 import '../../css/Auth.css';
+import api from '../../services/api';
 
 export default function Register() {
   const navigate = useNavigate();
@@ -49,26 +50,24 @@ export default function Register() {
     setLoading(true);
 
     try {
-      const response = await fetch('http://localhost:5000/api/auth/register', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify(payload),
-      });
+      const response = await api.post('/auth/register', payload);
 
-      const data = await response.json();
+      const data = response.data;
 
-      if (!response.ok) {
-        throw new Error(data.message || 'Registrasi gagal dilakukan.');
-      }
+      setSuccessMsg(
+        `${data.message || 'Registrasi berhasil!'} Mengalihkan ke halaman masuk...`
+      );
 
-      setSuccessMsg(`${data.message || 'Registrasi berhasil!'} Mengalihkan ke halaman masuk...`);
       setTimeout(() => {
         navigate('/login');
       }, 1500);
+
     } catch (err) {
-      setErrorMsg(err.message || 'Gagal terhubung ke server.');
+      setErrorMsg(
+        err.response?.data?.message ||
+        err.message ||
+        'Gagal terhubung ke server.'
+      );
     } finally {
       setLoading(false);
     }

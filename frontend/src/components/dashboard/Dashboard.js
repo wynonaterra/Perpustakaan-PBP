@@ -1,8 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import api from '../../services/api';
 import '../../css/Dashboard.css';
-
-const API_URL = process.env.REACT_APP_API_URL || 'http://localhost:5000/api';
 
 export default function Dashboard() {
   const navigate = useNavigate();
@@ -21,44 +20,44 @@ export default function Dashboard() {
   const [errorMsg, setErrorMsg] = useState('');
 
   useEffect(() => {
-    const fetchDashboard = async () => {
-      setLoading(true);
-      setErrorMsg('');
-      try {
-        const token = localStorage.getItem('token');
-        const res = await fetch(`${API_URL}/admin/dashboard`, {
-          headers: {
-            Authorization: `Bearer ${token}`,
-          },
-        });
+  const fetchDashboard = async () => {
+    setLoading(true);
+    setErrorMsg('');
 
-        const contentType = res.headers.get('content-type') || '';
-        if (!contentType.includes('application/json')) {
-          throw new Error('Server mengembalikan respons tidak valid. Pastikan backend aktif.');
-        }
+    try {
+      const response = await api.get('/admin/dashboard');
+      const data = response.data;
 
-        const data = await res.json();
-        if (!res.ok) {
-          throw new Error(data.message || 'Gagal mengambil data dashboard.');
-        }
+      setStats({
+        totalBuku: Number(data.stats?.totalBuku || 0),
+        totalAnggota: Number(data.stats?.totalAnggota || 0),
+        sedangDipinjam: Number(data.stats?.sedangDipinjam || 0),
+        totalDendaBelumLunas: Number(
+          data.stats?.totalDendaBelumLunas || 0
+        ),
+      });
 
-        setStats({
-          totalBuku: Number(data.stats?.totalBuku || 0),
-          totalAnggota: Number(data.stats?.totalAnggota || 0),
-          sedangDipinjam: Number(data.stats?.sedangDipinjam || 0),
-          totalDendaBelumLunas: Number(data.stats?.totalDendaBelumLunas || 0),
-        });
-        setRecentLoans(Array.isArray(data.recentLoans) ? data.recentLoans : []);
-        setRoomBookings(Array.isArray(data.roomBookings) ? data.roomBookings : []);
-      } catch (err) {
-        setErrorMsg(err.message);
-      } finally {
-        setLoading(false);
-      }
-    };
+      setRecentLoans(
+        Array.isArray(data.recentLoans) ? data.recentLoans : []
+      );
 
-    fetchDashboard();
-  }, []);
+      setRoomBookings(
+        Array.isArray(data.roomBookings) ? data.roomBookings : []
+      );
+
+    } catch (err) {
+      setErrorMsg(
+        err.response?.data?.message ||
+        err.message ||
+        'Gagal mengambil data dashboard.'
+      );
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  fetchDashboard();
+}, []);
 
   const renderStatusBadge = (status) => {
     const s = String(status || '').toLowerCase();

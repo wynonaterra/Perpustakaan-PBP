@@ -1,7 +1,23 @@
 const pool = require('../../config/database');
 
+let statusColumnEnsured = false;
+
+const ensureBukuStatusColumn = async () => {
+  if (statusColumnEnsured) return;
+  await pool.query(`
+    ALTER TABLE buku
+    ADD COLUMN IF NOT EXISTS status VARCHAR(10) DEFAULT 'aktif'
+  `);
+  await pool.query(`
+    UPDATE buku SET status = 'aktif' WHERE status IS NULL
+  `);
+  statusColumnEnsured = true;
+};
+
 // Ambil semua buku beserta kategori
-const getAllBuku = async ({ search, id_kategori }) => {
+const getAllBuku = async ({ search, id_kategori, status, onlyActive = false }) => {
+  await ensureBukuStatusColumn();
+
   const params = [];
   const conditions = [];
 
@@ -15,10 +31,17 @@ const getAllBuku = async ({ search, id_kategori }) => {
     conditions.push(`b.id_kategori = $${params.length}`);
   }
 
+  if (onlyActive) {
+    conditions.push(`COALESCE(b.status, 'aktif') = 'aktif'`);
+  } else if (status === 'aktif' || status === 'nonaktif') {
+    params.push(status);
+    conditions.push(`COALESCE(b.status, 'aktif') = $${params.length}`);
+  }
+
   const whereClause = conditions.length > 0 ? `WHERE ${conditions.join(' AND ')}` : '';
 
   const query = `
-    SELECT b.*, k.nama_kategori
+    SELECT b.*, COALESCE(b.status, 'aktif') AS status, k.nama_kategori
     FROM buku b
     LEFT JOIN kategori k ON b.id_kategori = k.id_kategori
     ${whereClause}
@@ -29,12 +52,19 @@ const getAllBuku = async ({ search, id_kategori }) => {
 };
 
 // Ambil detail 1 buku + daftar eksemplarnya
-const getBukuById = async (id_buku) => {
+const getBukuById = async (id_buku, { onlyActive = false } = {}) => {
+  await ensureBukuStatusColumn();
+
+  const conditions = ['b.id_buku = $1'];
+  if (onlyActive) {
+    conditions.push(`COALESCE(b.status, 'aktif') = 'aktif'`);
+  }
+
   const bukuRes = await pool.query(
-    `SELECT b.*, k.nama_kategori
+    `SELECT b.*, COALESCE(b.status, 'aktif') AS status, k.nama_kategori
      FROM buku b
      LEFT JOIN kategori k ON b.id_kategori = k.id_kategori
-     WHERE b.id_buku = $1`,
+     WHERE ${conditions.join(' AND ')}`,
     [id_buku]
   );
 
@@ -206,10 +236,42 @@ const updateBuku = async (id_buku, data) => {
   }
 };
 
-// Hapus buku (eksemplar otomatis ikut terhapus karena ON DELETE CASCADE)
+// Hapus buku jika belum pernah dipinjam; jika sudah tercatat di peminjaman, nonaktifkan saja (soft delete)
 const deleteBuku = async (id_buku) => {
-  const result = await pool.query('DELETE FROM buku WHERE id_buku = $1 RETURNING *', [id_buku]);
-  return result.rows[0];
+  await ensureBukuStatusColumn();
+
+  const existing = await pool.query('SELECT * FROM buku WHERE id_buku = $1', [id_buku]);
+  if (existing.rows.length === 0) return null;
+
+  const usedInLoan = await pool.query(
+    `SELECT 1
+     FROM detail_peminjaman dp
+     JOIN eksemplar_buku eb ON eb.id_eksemplar = dp.id_eksemplar
+     WHERE eb.id_buku = $1
+     LIMIT 1`,
+    [id_buku]
+  );
+
+  if (usedInLoan.rows.length > 0) {
+    const deactivatedRes = await pool.query(
+      `UPDATE buku SET status = 'nonaktif' WHERE id_buku = $1 RETURNING *`,
+      [id_buku]
+    );
+    return { action: 'deactivated', data: deactivatedRes.rows[0] };
+  }
+
+  const deletedRes = await pool.query('DELETE FROM buku WHERE id_buku = $1 RETURNING *', [id_buku]);
+  return { action: 'deleted', data: deletedRes.rows[0] };
+};
+
+// Ubah status aktif/nonaktif buku secara eksplisit
+const updateStatusBuku = async (id_buku, status) => {
+  await ensureBukuStatusColumn();
+  const result = await pool.query(
+    `UPDATE buku SET status = $1 WHERE id_buku = $2 RETURNING *`,
+    [status, id_buku]
+  );
+  return result.rows[0] || null;
 };
 
 // CRUD Kategori
@@ -253,6 +315,7 @@ module.exports = {
   createBuku,
   updateBuku,
   deleteBuku,
+  updateStatusBuku,
   updateEksemplar,
   getAllKategori,
   createKategori,

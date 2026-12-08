@@ -1,6 +1,5 @@
 import React from "react";
-
-const IMAGE_URL = "http://localhost:5000";
+import { IMAGE_URL } from "../../services/api";
 
 const getImageUrl = (foto) => {
   if (!foto) return null;

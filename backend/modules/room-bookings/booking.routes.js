@@ -75,5 +75,11 @@ router.patch(
   bookingController.completeBooking
 );
 
+// ADMIN MENGHAPUS RIWAYAT BOOKING
+router.delete(
+  '/:id',
+  authorizeRoles('admin'),
+  bookingController.deleteBooking
+);
 
 module.exports = router;

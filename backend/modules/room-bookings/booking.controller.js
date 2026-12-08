@@ -69,6 +69,7 @@ const getBookingById = async (req, res, next) => {
   }
 };
 
+
 const createBooking = async (req, res, next) => {
   try {
     if (!['admin', 'anggota'].includes(req.user.peran)) {
@@ -77,26 +78,64 @@ const createBooking = async (req, res, next) => {
       });
     }
 
-    if (!req.user.id_pengguna) {
-      return res.status(403).json({
-        message: 'ID pengguna tidak ditemukan pada token.'
+    const { nama_pengguna, email_pengguna } = req.body;
+    console.log("DATA BOOKING DARI FRONTEND:", req.body);
+    console.log("EMAIL YANG DITERIMA:", email_pengguna);
+
+    if (!nama_pengguna?.trim()) {
+      return res.status(400).json({
+        message: 'Nama pemesan wajib diisi.'
       });
+    }
+
+    let idPengguna;
+
+    if (req.user.peran === 'admin') {
+      if (!email_pengguna?.trim()) {
+        return res.status(400).json({
+          message: 'Email pengguna wajib diisi.'
+        });
+      }
+
+      // Cari akun anggota berdasarkan email
+      const targetUser =
+        await bookingModel.getActiveUserByEmail(
+          email_pengguna.trim()
+        );
+
+      if (!targetUser) {
+        return res.status(404).json({
+          message: 'Email tidak ditemukan atau akun tidak aktif.'
+        });
+      }
+
+      if (targetUser.peran !== 'anggota') {
+        return res.status(400).json({
+          message: 'Email tersebut bukan akun anggota.'
+        });
+      }
+
+      idPengguna = targetUser.id_pengguna;
+
+    } else {
+      // Anggota menggunakan identitas dari token login
+      if (!req.user.id_pengguna) {
+        return res.status(403).json({
+          message: 'ID pengguna tidak ditemukan pada token.'
+        });
+      }
+
+      idPengguna = req.user.id_pengguna;
     }
 
     const bookingData = {
       ...req.body,
-      id_pengguna: req.user.id_pengguna,
-
-      // Admin boleh mengisi nama secara manual.
-      // Anggota akan menggunakan nama dari akun.
-      nama_pengguna:
-        req.user.peran === 'admin'
-          ? req.body.nama_pengguna
-          : undefined
+      id_pengguna: idPengguna,
+      nama_pengguna: nama_pengguna.trim(),
+      peran: req.user.peran
     };
 
-    const booking =
-      await bookingModel.createBooking(bookingData);
+    const booking = await bookingModel.createBooking(bookingData);
 
     return res.status(201).json({
       message: 'Reservasi berhasil dibuat.',
@@ -113,7 +152,6 @@ const createBooking = async (req, res, next) => {
     next(error);
   }
 };
-
 
  
 // UPDATE STATUS OLEH ADMIN
@@ -271,6 +309,39 @@ const completeBooking = async (req, res, next) => {
   }
 };
 
+// DELETE BOOKING OLEH ADMIN
+const deleteBooking = async (req, res, next) => {
+  try {
+    const { id } = req.params;
+
+    if (req.user.peran !== 'admin') {
+      return res.status(403).json({
+        message: 'Hanya admin yang dapat menghapus riwayat booking.'
+      });
+    }
+
+    if (!Number.isInteger(Number(id)) || Number(id) <= 0) {
+      return res.status(400).json({
+        message: 'ID peminjaman tidak valid.'
+      });
+    }
+
+    const booking = await bookingModel.deleteBooking(id);
+
+    if (!booking) {
+      return res.status(404).json({
+        message: 'Data booking tidak ditemukan.'
+      });
+    }
+
+    return res.status(200).json({
+      message: 'Riwayat booking berhasil dihapus.',
+      data: booking
+    });
+  } catch (error) {
+    next(error);
+  }
+};
 
 module.exports = {
   getAllBookings,
@@ -278,5 +349,6 @@ module.exports = {
   createBooking,
   updateBookingStatus,
   cancelBooking,
-  completeBooking
+  completeBooking,
+  deleteBooking
 };

@@ -1,8 +1,7 @@
+
 const db = require('../../config/database');
 
- 
 // GET SEMUA BOOKING
- 
 const getAllBookings = async () => {
   const result = await db.query(`
     SELECT
@@ -14,6 +13,8 @@ const getAllBookings = async () => {
       r.fasilitas,
       p.id_pengguna,
       p.nama_pengguna,
+      u.nama AS nama_akun,
+      u.email AS email_pengguna,
       u.nomor_anggota,
       p.tanggal_peminjaman,
       p.jam_mulai,
@@ -22,10 +23,8 @@ const getAllBookings = async () => {
       p.status,
       p.catatan
     FROM peminjaman_ruang p
-    JOIN ruang r
-      ON p.id_ruang = r.id_ruang
-    LEFT JOIN pengguna u
-      ON p.id_pengguna = u.id_pengguna
+    JOIN ruang r ON p.id_ruang = r.id_ruang
+    LEFT JOIN pengguna u ON p.id_pengguna = u.id_pengguna
     ORDER BY
       p.tanggal_peminjaman ASC,
       p.jam_mulai ASC,
@@ -35,10 +34,7 @@ const getAllBookings = async () => {
   return result.rows;
 };
 
-
- 
 // GET BOOKING MILIK ANGGOTA
- 
 const getBookingsByMember = async (id_pengguna) => {
   const result = await db.query(
     `
@@ -51,6 +47,8 @@ const getBookingsByMember = async (id_pengguna) => {
       r.fasilitas,
       p.id_pengguna,
       p.nama_pengguna,
+      u.nama AS nama_akun,
+      u.email AS email_pengguna,
       u.nomor_anggota,
       p.tanggal_peminjaman,
       p.jam_mulai,
@@ -59,10 +57,8 @@ const getBookingsByMember = async (id_pengguna) => {
       p.status,
       p.catatan
     FROM peminjaman_ruang p
-    JOIN ruang r
-      ON p.id_ruang = r.id_ruang
-    LEFT JOIN pengguna u
-      ON p.id_pengguna = u.id_pengguna
+    JOIN ruang r ON p.id_ruang = r.id_ruang
+    LEFT JOIN pengguna u ON p.id_pengguna = u.id_pengguna
     WHERE p.id_pengguna = $1
     ORDER BY
       p.tanggal_peminjaman ASC,
@@ -75,10 +71,7 @@ const getBookingsByMember = async (id_pengguna) => {
   return result.rows;
 };
 
-
- 
 // GET DETAIL BOOKING
- 
 const getBookingById = async (id) => {
   const result = await db.query(
     `
@@ -91,6 +84,8 @@ const getBookingById = async (id) => {
       r.fasilitas,
       p.id_pengguna,
       p.nama_pengguna,
+      u.nama AS nama_akun,
+      u.email AS email_pengguna,
       u.nomor_anggota,
       p.tanggal_peminjaman,
       p.jam_mulai,
@@ -99,10 +94,8 @@ const getBookingById = async (id) => {
       p.status,
       p.catatan
     FROM peminjaman_ruang p
-    JOIN ruang r
-      ON p.id_ruang = r.id_ruang
-    LEFT JOIN pengguna u
-      ON p.id_pengguna = u.id_pengguna
+    JOIN ruang r ON p.id_ruang = r.id_ruang
+    LEFT JOIN pengguna u ON p.id_pengguna = u.id_pengguna
     WHERE p.id_peminjaman_ruang = $1
     `,
     [id]
@@ -111,14 +104,34 @@ const getBookingById = async (id) => {
   return result.rows[0] || null;
 };
 
+// MENCARI PENGGUNA AKTIF BERDASARKAN EMAIL
+const getActiveUserByEmail = async (email) => {
+  const result = await db.query(
+    `
+    SELECT
+      id_pengguna,
+      nama,
+      email,
+      nomor_anggota,
+      peran,
+      status
+    FROM pengguna
+    WHERE LOWER(TRIM(email)) = LOWER(TRIM($1))
+      AND LOWER(TRIM(status)) = 'aktif'
+    LIMIT 1
+    `,
+    [email]
+  );
 
- 
+  return result.rows[0] || null;
+};
+
 // CREATE BOOKING
- 
 const createBooking = async (data) => {
   const {
     id_ruang,
     id_pengguna,
+    peran,
     nama_pengguna,
     tanggal_peminjaman,
     jam_mulai,
@@ -127,31 +140,50 @@ const createBooking = async (data) => {
     catatan
   } = data;
 
-  const today = new Date().toISOString().slice(0, 10);
-
-  if (tanggal_peminjaman < today) {
-    const error = new Error(
-      'Tanggal peminjaman tidak boleh kurang dari hari ini.'
-    );
-
-    error.statusCode = 400;
-    throw error;
-  }
-
   const client = await db.connect();
 
   try {
     await client.query('BEGIN');
 
-    // =======================================================
-    // 1. Pastikan ruangan aktif
-    // =======================================================
+    // 1. Validasi tanggal dan jam berdasarkan waktu WIB
+    const scheduleValidation = await client.query(
+      `
+      SELECT
+        $1::date < (NOW() AT TIME ZONE 'Asia/Jakarta')::date
+          AS tanggal_terlewat,
+
+        $1::date = (NOW() AT TIME ZONE 'Asia/Jakarta')::date
+        AND $2::time <= (NOW() AT TIME ZONE 'Asia/Jakarta')::time
+          AS jam_terlewat
+      `,
+      [tanggal_peminjaman, jam_mulai]
+    );
+
+    const jadwal = scheduleValidation.rows[0];
+
+    if (jadwal.tanggal_terlewat) {
+      const error = new Error(
+        'Tanggal peminjaman tidak boleh kurang dari hari ini.'
+      );
+      error.statusCode = 400;
+      throw error;
+    }
+
+    if (jadwal.jam_terlewat) {
+      const error = new Error(
+        'Jam yang Anda pilih sudah terlewat. Silakan pilih jam lain yang masih tersedia.'
+      );
+      error.statusCode = 400;
+      throw error;
+    }
+
+    // 2. Pastikan ruangan aktif
     const roomResult = await client.query(
       `
       SELECT *
       FROM ruang
       WHERE id_ruang = $1
-        AND status = 'aktif'
+        AND LOWER(TRIM(status)) = 'aktif'
       FOR UPDATE
       `,
       [id_ruang]
@@ -163,37 +195,32 @@ const createBooking = async (data) => {
       const error = new Error(
         'Ruangan tidak ditemukan atau tidak aktif.'
       );
-
       error.statusCode = 404;
       throw error;
     }
 
-    // =======================================================
-    // 2. Cek kapasitas ruangan
-    // =======================================================
+    // 3. Cek kapasitas
     if (Number(jumlah_orang) > Number(room.kapasitas)) {
       const error = new Error(
         'Jumlah orang melebihi kapasitas ruangan.'
       );
-
       error.statusCode = 400;
       throw error;
     }
 
-    // =======================================================
-    // 3. Pastikan pengguna aktif
-    // =======================================================
+    // 4. Ambil identitas dan status akun dari database
     const userResult = await client.query(
       `
       SELECT
         id_pengguna,
         nama,
+        email,
         nomor_anggota,
         peran,
         status
       FROM pengguna
       WHERE id_pengguna = $1
-        AND status = 'aktif'
+        AND LOWER(TRIM(status)) = 'aktif'
       `,
       [id_pengguna]
     );
@@ -202,22 +229,25 @@ const createBooking = async (data) => {
 
     if (!user) {
       const error = new Error(
-        'Pengguna tidak ditemukan atau tidak aktif.'
+        'Akun Anda tidak aktif atau tidak ditemukan. Silakan hubungi administrator.'
       );
-
       error.statusCode = 403;
       throw error;
     }
 
-    // =======================================================
-    // 4. Tentukan nama pengguna
-    // =======================================================
-    const namaPenggunaFinal =
-      nama_pengguna?.trim() || user.nama;
+    // 5. Validasi nama pemesan
+    const namaInput = String(nama_pengguna || '').trim();
 
-    // =======================================================
-    // 5. Cek bentrok jadwal
-    // =======================================================
+    if (!namaInput) {
+      const error = new Error('Nama pemesan wajib diisi.');
+      error.statusCode = 400;
+      throw error;
+    }
+
+    // Nama yang dimasukkan menjadi nama pemesan reservasi
+    const namaPenggunaFinal = namaInput;
+
+    // 6. Cek bentrok jadwal
     const conflictResult = await client.query(
       `
       SELECT id_peminjaman_ruang
@@ -238,16 +268,13 @@ const createBooking = async (data) => {
 
     if (conflictResult.rows.length > 0) {
       const error = new Error(
-        'Ruangan sudah memiliki pengajuan pada jam tersebut.'
+        'Jadwal tersebut sudah diajukan oleh pengguna lain. Silakan pilih jadwal lain.'
       );
-
       error.statusCode = 409;
       throw error;
     }
 
-    // =======================================================
-    // 6. Simpan booking
-    // =======================================================
+    // 7. Simpan booking
     const insertResult = await client.query(
       `
       INSERT INTO peminjaman_ruang (
@@ -261,17 +288,7 @@ const createBooking = async (data) => {
         status,
         catatan
       )
-      VALUES (
-        $1,
-        $2,
-        $3,
-        $4,
-        $5,
-        $6,
-        $7,
-        'menunggu',
-        $8
-      )
+      VALUES ($1, $2, $3, $4, $5, $6, $7, 'menunggu', $8)
       RETURNING *
       `,
       [
@@ -289,7 +306,6 @@ const createBooking = async (data) => {
     await client.query('COMMIT');
 
     return insertResult.rows[0];
-
   } catch (error) {
     await client.query('ROLLBACK');
     throw error;
@@ -298,10 +314,7 @@ const createBooking = async (data) => {
   }
 };
 
-
- 
 // UPDATE STATUS OLEH ADMIN
- 
 const updateBookingStatus = async (id, status) => {
   const result = await db.query(
     `
@@ -317,10 +330,7 @@ const updateBookingStatus = async (id, status) => {
   return result.rows[0] || null;
 };
 
-
- 
 // CANCEL BOOKING OLEH ANGGOTA
- 
 const cancelBooking = async (id, id_pengguna) => {
   const result = await db.query(
     `
@@ -337,10 +347,7 @@ const cancelBooking = async (id, id_pengguna) => {
   return result.rows[0] || null;
 };
 
-
- 
 // COMPLETE BOOKING OLEH ADMIN
- 
 const completeBooking = async (id) => {
   const result = await db.query(
     `
@@ -356,10 +363,20 @@ const completeBooking = async (id) => {
   return result.rows[0] || null;
 };
 
+// DELETE BOOKING OLEH ADMIN
+const deleteBooking = async (id) => {
+  const result = await db.query(
+    `
+    DELETE FROM peminjaman_ruang
+    WHERE id_peminjaman_ruang = $1
+    RETURNING *
+    `,
+    [id]
+  );
 
- 
-// EXPORT
- 
+  return result.rows[0] || null;
+};
+
 module.exports = {
   getAllBookings,
   getBookingsByMember,
@@ -367,5 +384,7 @@ module.exports = {
   createBooking,
   updateBookingStatus,
   cancelBooking,
-  completeBooking
+  completeBooking,
+  deleteBooking,
+  getActiveUserByEmail
 };

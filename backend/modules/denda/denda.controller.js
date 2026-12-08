@@ -11,7 +11,11 @@ const getFilterUserId = (req) => {
         return null; // Admin melihat semua denda
     }
 
+<<<<<<< HEAD
     const idUser = Number(user.id_pengguna || user.id || req.query.id_pengguna);
+=======
+    const idUser = Number(user.id_pengguna || req.query.id_pengguna);
+>>>>>>> 917297be71323bedc81d9b81daf4c7ed44a21374
     return Number.isInteger(idUser) && idUser > 0 ? idUser : -1;
 };
 
@@ -45,7 +49,11 @@ const getAll = async (req, res, next) => {
     }
 };
 
+<<<<<<< HEAD
 // GET DENDA BERDASARKAN ID 
+=======
+// GET DENDA BERDASARKAN ID
+>>>>>>> 917297be71323bedc81d9b81daf4c7ed44a21374
 const getById = async (req, res, next) => {
     try {
         const idDenda = Number(req.params.id);

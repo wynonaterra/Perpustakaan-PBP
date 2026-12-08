@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import AuthVisualPanel from './AuthVisualPanel';
 import '../../css/Auth.css';
+import api from '../../services/api';
 
 export default function Login() {
   const navigate = useNavigate();
@@ -27,45 +28,42 @@ export default function Login() {
     setLoading(true);
 
     try {
-      const response = await fetch('http://localhost:5000/api/auth/login', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          email: finalEmail,
-          kata_sandi: finalKataSandi,
-        }),
+      const response = await api.post('/auth/login', {
+        email: finalEmail,
+        kata_sandi: finalKataSandi,
       });
 
-      const data = await response.json();
+      const data = response.data;
 
-      if (!response.ok) {
-        throw new Error(data.message || 'Email atau kata sandi salah.');
-      }
-
-      // Normalisasi data user agar kompatibel dengan backend (nama, peran) & layout (nama_lengkap, role)
+      // Normalisasi data user
       const normalizedUser = {
         ...data.user,
         nama_lengkap: data.user.nama,
         role: data.user.peran,
       };
 
+      // Simpan token dan data user
       localStorage.setItem('token', data.token);
       localStorage.setItem('user', JSON.stringify(normalizedUser));
 
-      // Redirect berdasarkan 'peran' dari backend
+      // Redirect berdasarkan role
       if (data.user.peran === 'admin') {
         navigate('/admin/dashboard');
       } else {
         navigate('/katalog');
       }
+
     } catch (err) {
-      setErrorMsg(err.message || 'Gagal terhubung ke server backend.');
+      setErrorMsg(
+        err.response?.data?.message ||
+        err.message ||
+        'Gagal terhubung ke server backend.'
+      );
     } finally {
       setLoading(false);
     }
   };
+
 
   return (
     <div className="auth-page">

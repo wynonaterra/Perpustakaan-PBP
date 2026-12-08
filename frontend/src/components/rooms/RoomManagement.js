@@ -1,8 +1,7 @@
 import React, { useEffect, useState } from "react";
 import roomBookingApi from "../../services/roomBookingApi";
+import { IMAGE_URL } from "../../services/api";
 import "../../css/RoomManagement.css";
-
-const IMAGE_URL = "http://localhost:5000";
 
 const initialForm = {
   nama_ruang: "",
@@ -126,12 +125,14 @@ function RoomManagement() {
   };
 
   // Mengubah alamat foto menjadi URL
+// Mengubah alamat foto menjadi URL
   const getImageUrl = (foto) => {
     if (!foto) return "";
 
     if (
       foto.startsWith("data:image/") ||
-      foto.startsWith("http")
+      foto.startsWith("http://") ||
+      foto.startsWith("https://")
     ) {
       return foto;
     }

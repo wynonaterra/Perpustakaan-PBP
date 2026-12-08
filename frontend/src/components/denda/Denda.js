@@ -58,6 +58,7 @@ export default function Denda() {
     const [selectedDenda, setSelectedDenda] = useState(null);
 
     useEffect(() => {
+<<<<<<< HEAD
     const fetchDenda = async () => {
         setLoading(true);
         try {
@@ -74,6 +75,24 @@ export default function Denda() {
             setLoading(false);
         }
     };
+=======
+        const fetchDenda = async () => {
+            setLoading(true);
+            try {
+                const res = await dendaService.getAllDenda();
+                const rawRows = Array.isArray(res?.data) ? res.data : Array.isArray(res) ? res : [];
+                const rows = isAdmin ? rawRows : rawRows.filter((item) => Number(item.id_pengguna) === currentUserId);
+                setDendaList(rows);
+            } catch (err) {
+                setMessage({
+                    type: 'error',
+                    text: err.response?.data?.message || 'Gagal memuat data denda perpustakaan.',
+                });
+            } finally {
+                setLoading(false);
+            }
+        };
+>>>>>>> 917297be71323bedc81d9b81daf4c7ed44a21374
 
         fetchDenda();
     }, [isAdmin, currentUserId]);
@@ -115,7 +134,11 @@ export default function Denda() {
     // Penyaringan data tabel
     const filteredData = useMemo(() => {
         return dendaList.filter((item) => {
+<<<<<<< HEAD
           if (metodeFilter !== 'all' && (item.metode_pembayaran || '') !== metodeFilter) {
+=======
+            if (metodeFilter !== 'all' && (item.metode_pembayaran || '') !== metodeFilter) {
+>>>>>>> 917297be71323bedc81d9b81daf4c7ed44a21374
                 return false;
             }
 
@@ -255,23 +278,6 @@ export default function Denda() {
                         </div>
                     </div>
                     <div className="denda-stat-sub positive">Pembayaran berstatus lunas</div>
-                </div>
-
-                <div className="denda-stat-card">
-                    <div className="denda-stat-top">
-                        <div>
-                            <div className="denda-stat-label">Belum Dibayar / Tertunda</div>
-                            <div className="denda-stat-value">
-                                {formatRupiah(stats.totalTertunda)}
-                            </div>
-                        </div>
-                        <div className="denda-stat-icon sand">
-                            <span className="material-symbols-outlined">pending_actions</span>
-                        </div>
-                    </div>
-                    <div className="denda-stat-sub">
-                        {stats.jumlahAnggotaTertunda} anggota aktif memiliki tunggakan
-                    </div>
                 </div>
 
                 <div className="denda-stat-card">
