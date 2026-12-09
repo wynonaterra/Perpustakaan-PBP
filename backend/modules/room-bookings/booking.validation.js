@@ -1,13 +1,25 @@
 const validateBooking = (req, res, next) => {
   const {
+    email,
     id_ruang,
-    nama_pengguna,
     tanggal_peminjaman,
     jam_mulai,
     jam_selesai,
     jumlah_orang,
     catatan
   } = req.body;
+
+  // =========================================================
+  // VALIDASI ID RUANGAN
+  // =========================================================
+  if (
+    typeof email !== 'string' ||
+    !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())
+  ) {
+    return res.status(400).json({
+      message: 'Email anggota wajib diisi dengan format yang valid.'
+    });
+  }
 
   if (
     !Number.isInteger(Number(id_ruang)) ||
@@ -18,58 +30,39 @@ const validateBooking = (req, res, next) => {
     });
   }
 
-  if (req.user?.peran === 'admin') {
-    if (
-      typeof nama_pengguna !== 'string' ||
-      !nama_pengguna.trim()
-    ) {
-      return res.status(400).json({
-        message: 'Nama pengguna wajib diisi untuk booking admin.'
-      });
-    }
-
-    if (nama_pengguna.trim().length > 150) {
-      return res.status(400).json({
-        message: 'Nama pengguna maksimal 150 karakter.'
-      });
-    }
-  }
-
+  // =========================================================
+  // VALIDASI TANGGAL
+  // Format YYYY-MM-DD dan harus merupakan tanggal valid
+  // =========================================================
   if (
     typeof tanggal_peminjaman !== 'string' ||
     !/^\d{4}-\d{2}-\d{2}$/.test(tanggal_peminjaman)
   ) {
     return res.status(400).json({
-      message:
-        'Tanggal peminjaman harus menggunakan format YYYY-MM-DD.'
+      message: 'Tanggal peminjaman harus menggunakan format YYYY-MM-DD.'
     });
   }
 
+  const [tahun, bulan, hari] = tanggal_peminjaman
+    .split('-')
+    .map(Number);
 
-  const date =
-    new Date(`${tanggal_peminjaman}T00:00:00Z`);
+  const date = new Date(Date.UTC(tahun, bulan - 1, hari));
 
   if (
-    Number.isNaN(date.getTime()) ||
-    date.toISOString().slice(0, 10) !== tanggal_peminjaman
+    date.getUTCFullYear() !== tahun ||
+    date.getUTCMonth() !== bulan - 1 ||
+    date.getUTCDate() !== hari
   ) {
     return res.status(400).json({
       message: 'Tanggal peminjaman tidak valid.'
     });
   }
 
-  const today =
-    new Date().toISOString().slice(0, 10);
-
-  if (tanggal_peminjaman < today) {
-    return res.status(400).json({
-      message:
-        'Tanggal peminjaman tidak boleh kurang dari hari ini.'
-    });
-  }
-
-  const timeRegex =
-    /^([01]\d|2[0-3]):[0-5]\d(:[0-5]\d)?$/;
+  // =========================================================
+  // VALIDASI FORMAT JAM
+  // =========================================================
+  const timeRegex = /^([01]\d|2[0-3]):[0-5]\d(:[0-5]\d)?$/;
 
   if (
     typeof jam_mulai !== 'string' ||
@@ -78,60 +71,60 @@ const validateBooking = (req, res, next) => {
     !timeRegex.test(jam_selesai)
   ) {
     return res.status(400).json({
-      message:
-        'Jam harus menggunakan format HH:MM atau HH:MM:SS.'
+      message: 'Jam harus menggunakan format HH:MM atau HH:MM:SS.'
     });
   }
 
   const toSeconds = (time) => {
-    const parts = time.split(':').map(Number);
+    const [hours, minutes, seconds = 0] = time
+      .split(':')
+      .map(Number);
 
-    return (
-      parts[0] * 3600 +
-      parts[1] * 60 +
-      (parts[2] || 0)
-    );
+    return hours * 3600 + minutes * 60 + seconds;
   };
 
   const mulai = toSeconds(jam_mulai);
   const selesai = toSeconds(jam_selesai);
 
-  const JAM_MULAI_MIN = 7 * 3600;
-  const JAM_SELESAI_MAX = 19 * 3600;
+  // =========================================================
+  // VALIDASI JAM OPERASIONAL: 07:00 - 19:00
+  // =========================================================
+  const JAM_BUKA = 7 * 3600;
+  const JAM_TUTUP = 19 * 3600;
 
-
-  if (mulai < JAM_MULAI_MIN) {
+  if (mulai < JAM_BUKA) {
     return res.status(400).json({
-      message:
-        'Peminjaman hanya dapat dilakukan mulai pukul 07:00.'
+      message: 'Peminjaman hanya dapat dimulai pukul 07:00.'
     });
   }
 
-
-  if (selesai > JAM_SELESAI_MAX) {
+  if (selesai > JAM_TUTUP) {
     return res.status(400).json({
-      message:
-        'Peminjaman hanya dapat dilakukan sampai pukul 19:00.'
+      message: 'Peminjaman hanya dapat dilakukan sampai pukul 19:00.'
     });
   }
 
   if (selesai <= mulai) {
     return res.status(400).json({
-      message:
-        'Jam selesai harus lebih besar dari jam mulai.'
+      message: 'Jam selesai harus lebih besar dari jam mulai.'
     });
   }
 
+  // =========================================================
+  // VALIDASI JUMLAH ORANG
+  // =========================================================
   if (
     !Number.isInteger(Number(jumlah_orang)) ||
     Number(jumlah_orang) <= 0
   ) {
     return res.status(400).json({
-      message:
-        'Jumlah orang harus berupa bilangan bulat lebih dari 0.'
+      message: 'Jumlah orang harus berupa bilangan bulat lebih dari 0.'
     });
   }
 
+  // =========================================================
+  // VALIDASI CATATAN
+  // =========================================================
   if (
     catatan !== undefined &&
     catatan !== null &&
@@ -142,17 +135,25 @@ const validateBooking = (req, res, next) => {
     });
   }
 
+  if (typeof catatan === 'string' && catatan.length > 500) {
+    return res.status(400).json({
+      message: 'Catatan maksimal 500 karakter.'
+    });
+  }
 
   next();
 };
 
+
+// =========================================================
+// VALIDASI STATUS BOOKING OLEH ADMIN
+// =========================================================
 const validateBookingStatus = (req, res, next) => {
   const { status } = req.body;
 
   if (!['disetujui', 'ditolak'].includes(status)) {
     return res.status(400).json({
-      message:
-        'Status hanya boleh disetujui atau ditolak.'
+      message: 'Status hanya boleh disetujui atau ditolak.'
     });
   }
 

@@ -6,6 +6,17 @@ import '../../css/Dashboard.css';
 const LOAN_ROWS_PER_PAGE = 10;
 const ROOM_ROWS_PER_PAGE = 5;
 
+const ALLOWED_LOAN_STATUSES = ['menunggu', 'disetujui', 'siap_diambil'];
+const EXCLUDED_LOAN_STATUSES = [
+  'dipinjam',
+  'terlambat',
+  'selesai',
+  'dikembalikan',
+  'ditolak',
+  'dibatalkan',
+  'kedaluwarsa',
+];
+
 export default function Dashboard() {
   const navigate = useNavigate();
   const storedUser = JSON.parse(localStorage.getItem('user') || '{}');
@@ -22,7 +33,6 @@ export default function Dashboard() {
   const [loading, setLoading] = useState(true);
   const [errorMsg, setErrorMsg] = useState('');
 
-  // Pagination (buku 10 data / halaman, ruangan 5 data / halaman)
   const [loanPage, setLoanPage] = useState(1);
   const [roomPage, setRoomPage] = useState(1);
 
@@ -81,22 +91,26 @@ export default function Dashboard() {
     return match ? Number(match[0]) : 0;
   };
 
-  // Sirkulasi Peminjaman Terbaru -> sort by newest
-  const sortedLoans = [...recentLoans].sort((a, b) => {
+  const pendingApprovalLoans = recentLoans.filter((loan) => {
+    const s = String(loan.status || '').toLowerCase().trim();
+    if (EXCLUDED_LOAN_STATUSES.includes(s)) return false;
+    return ALLOWED_LOAN_STATUSES.includes(s);
+  });
+
+  const sortedLoans = [...pendingApprovalLoans].sort((a, b) => {
+    const numA = extractNumericId(a.raw_id ?? a.id_peminjaman ?? a.kode ?? a.id);
+    const numB = extractNumericId(b.raw_id ?? b.id_peminjaman ?? b.kode ?? b.id);
+    if (numA !== numB) return numB - numA;
+
     const dateA = parseTimestamp(
       a.dibuat_pada || a.created_at || a.tanggal_peminjaman || a.tgl_pinjam
     );
     const dateB = parseTimestamp(
       b.dibuat_pada || b.created_at || b.tanggal_peminjaman || b.tgl_pinjam
     );
-    if (dateA !== dateB) return dateB - dateA;
-
-    const numA = extractNumericId(a.raw_id ?? a.id_peminjaman ?? a.kode ?? a.id);
-    const numB = extractNumericId(b.raw_id ?? b.id_peminjaman ?? b.kode ?? b.id);
-    return numB - numA;
+    return dateB - dateA;
   });
 
-  // Parse datetime jadwal reservasi ruangan (tanggal + jam mulai)
   const getRoomDatetime = (room) => {
     const rawDate = String(room.tanggal_peminjaman || room.tanggal || '');
     const dateMatch = rawDate.match(/^(\d{4})-(\d{2})-(\d{2})/);
@@ -115,7 +129,6 @@ export default function Dashboard() {
     return Number.MAX_SAFE_INTEGER;
   };
 
-  // Reservasi Ruangan Aktif -> sembunyikan yang sudah disetujui / selesai / ditolak / dibatalkan, lalu sort by datetime terdekat di atas
   const activeRoomBookings = roomBookings
     .filter((room) => {
       const s = String(room.status || '').toLowerCase().trim();
@@ -123,14 +136,12 @@ export default function Dashboard() {
     })
     .sort((a, b) => getRoomDatetime(a) - getRoomDatetime(b));
 
-  // Pagination Sirkulasi (10 data / halaman)
   const totalLoanPages = Math.max(1, Math.ceil(sortedLoans.length / LOAN_ROWS_PER_PAGE));
   const paginatedLoans = sortedLoans.slice(
     (loanPage - 1) * LOAN_ROWS_PER_PAGE,
     loanPage * LOAN_ROWS_PER_PAGE
   );
 
-  // Pagination Reservasi Ruangan (5 data / halaman)
   const totalRoomPages = Math.max(
     1,
     Math.ceil(activeRoomBookings.length / ROOM_ROWS_PER_PAGE)
@@ -156,14 +167,12 @@ export default function Dashboard() {
 
   return (
     <div className="dashboard-container">
-      {/* BANNER UTAMA */}
       <div className="dashboard-banner">
         <div className="dashboard-banner-copy">
           <span className="dashboard-eyebrow">Pusat Kendali Digilib</span>
           <h1>Halo, {storedUser.nama || storedUser.nama_lengkap || 'Admin Pustakawan'}!</h1>
           <p>
-            Semua detak jantung perpustakaan ada di satu layar: pantau koleksi buku,
-            sapa anggota aktif, hingga atur jadwal ruang diskusi tanpa ribet.
+            Cek stok buku, status peminjaman anggota, hingga jadwal ruang diskusi langsung dari satu halaman.
           </p>
         </div>
 
@@ -194,7 +203,6 @@ export default function Dashboard() {
         </div>
       )}
 
-      {/* 4 KARTU STATISTIK */}
       <div className="stats-grid">
         <div className="stat-card">
           <div className="stat-icon olive">
@@ -249,13 +257,12 @@ export default function Dashboard() {
         </div>
       </div>
 
-      {/* TABEL SIRKULASI TERBARU & JADWAL RUANGAN */}
       <div className="dashboard-main-grid">
         <div className="card">
           <div className="card-header">
             <div>
               <h3 className="card-title">Sirkulasi Peminjaman Terbaru</h3>
-              <p className="card-subtitle">Jejak buku yang baru saja keluar-masuk rak perpustakaan</p>
+              <p className="card-subtitle">Pengajuan dan antrean peminjaman yang menunggu proses admin</p>
             </div>
             <button
               type="button"
@@ -287,7 +294,7 @@ export default function Dashboard() {
                 ) : paginatedLoans.length === 0 ? (
                   <tr>
                     <td colSpan="5" className="table-empty-cell">
-                      Rak masih tenang: belum ada transaksi peminjaman terbaru.
+                      Tidak ada pengajuan peminjaman yang menunggu proses admin.
                     </td>
                   </tr>
                 ) : (

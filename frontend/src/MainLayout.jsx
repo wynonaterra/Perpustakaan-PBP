@@ -1,7 +1,6 @@
 import React from 'react';
 import { NavLink, Outlet, useNavigate, useLocation } from 'react-router-dom';
-import { IMAGE_URL } from "./services/api";
-
+import { IMAGE_URL } from './services/api';
 
 const ADMIN_MENUS = [
   {
@@ -51,7 +50,6 @@ export default function MainLayout() {
   const navigate = useNavigate();
   const location = useLocation();
 
-  // Ambil data user dari localStorage
   const storedUser = JSON.parse(localStorage.getItem('user') || '{}');
   const role = String(storedUser.peran || storedUser.role || 'anggota').toLowerCase();
   const namaLengkap =
@@ -67,11 +65,8 @@ export default function MainLayout() {
     : null;
 
   const menuGroups = role === 'admin' ? ADMIN_MENUS : ANGGOTA_MENUS;
-
-  // Tentukan path profil sesuai role
   const profilePath = role === 'admin' ? '/admin/profil' : '/profil';
 
-  // Cari judul halaman aktif berdasarkan URL saat ini
   const allItems = menuGroups.flatMap((g) => g.items);
   const currentMenu = allItems.find((item) =>
     location.pathname.startsWith(item.path)
@@ -90,7 +85,6 @@ export default function MainLayout() {
     navigate('/login');
   };
 
-  // Inisial nama untuk avatar
   const initials = namaLengkap
     .split(' ')
     .slice(0, 2)
@@ -100,15 +94,25 @@ export default function MainLayout() {
 
   return (
     <div className="app-layout">
-      {/* SIDEBAR */}
       <aside className="app-sidebar">
         <div>
           <div className="sidebar-brand">
             <div className="sidebar-brand-icon">
-              <span className="material-symbols-outlined">local_library</span>
+              <svg
+                width="22"
+                height="22"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              >
+                <path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20" />
+              </svg>
             </div>
             <div>
-              <div className="sidebar-brand-title">Digilib</div>
+              <div className="sidebar-brand-title">DigiLib</div>
               <div className="sidebar-brand-sub">
                 {role === 'admin' ? 'Panel Pustakawan' : 'Portal Anggota'}
               </div>
@@ -144,7 +148,6 @@ export default function MainLayout() {
         </div>
       </aside>
 
-      {/* MAIN AREA (NAVBAR + CONTENT) */}
       <div className="app-main-wrapper">
         <header className="app-navbar">
           <div className="navbar-left">

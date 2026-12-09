@@ -1,6 +1,7 @@
 const express = require('express');
 const router = express.Router();
 
+
 const bookingController = require('./booking.controller');
 
 const {
@@ -11,11 +12,11 @@ const {
 const authorizeRoles = require('../../middleware/roleMiddleware');
 
 
- 
-// GET SEMUA BOOKING
-// Admin    : melihat semua booking
-// Anggota  : melihat booking sendiri
- 
+// =========================================================
+// GET BOOKING
+// Admin: semua booking
+// Anggota: booking miliknya
+// =========================================================
 router.get(
   '/',
   authorizeRoles('admin', 'anggota'),
@@ -23,9 +24,9 @@ router.get(
 );
 
 
- 
+// =========================================================
 // GET DETAIL BOOKING
- 
+// =========================================================
 router.get(
   '/:id',
   authorizeRoles('admin', 'anggota'),
@@ -33,10 +34,10 @@ router.get(
 );
 
 
- 
+// =========================================================
 // CREATE BOOKING
-// Admin dan anggota dapat membuat booking
- 
+// Hanya anggota
+// =========================================================
 router.post(
   '/',
   authorizeRoles('admin', 'anggota'),
@@ -44,10 +45,9 @@ router.post(
   bookingController.createBooking
 );
 
-
- 
+// =========================================================
 // ADMIN MENYETUJUI / MENOLAK
- 
+// =========================================================
 router.patch(
   '/:id/status',
   authorizeRoles('admin'),
@@ -56,9 +56,9 @@ router.patch(
 );
 
 
- 
+// =========================================================
 // ANGGOTA MEMBATALKAN BOOKING
- 
+// =========================================================
 router.patch(
   '/:id/cancel',
   authorizeRoles('anggota'),
@@ -66,20 +66,13 @@ router.patch(
 );
 
 
- 
+// =========================================================
 // ADMIN MENYELESAIKAN BOOKING
- 
+// =========================================================
 router.patch(
   '/:id/complete',
   authorizeRoles('admin'),
   bookingController.completeBooking
-);
-
-// ADMIN MENGHAPUS RIWAYAT BOOKING
-router.delete(
-  '/:id',
-  authorizeRoles('admin'),
-  bookingController.deleteBooking
 );
 
 

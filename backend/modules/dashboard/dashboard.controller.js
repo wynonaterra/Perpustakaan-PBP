@@ -1,6 +1,5 @@
 const pool = require('../../config/database');
 
-
 const extractDateParts = (rawVal) => {
   if (!rawVal) return null;
 
@@ -44,10 +43,8 @@ const formatFullDateLocal = (rawVal) => {
   });
 };
 
-
 const getDashboardData = async (req, res) => {
   try {
-    // 1. Statistik Utama (4 Kartu)
     const statsQuery = `
       SELECT
         COALESCE((SELECT SUM(stok_total) FROM public.buku), 0)::int AS total_buku,
@@ -65,15 +62,11 @@ const getDashboardData = async (req, res) => {
       totalDenda: Number(rawStats.total_denda || 0),
     };
 
-    // 2. Sirkulasi Peminjaman Terbaru (diurutkan dari terbaru)
     const recentLoansQuery = `
       SELECT
         p.id_peminjaman,
-        p.tanggal_peminjaman,
         TO_CHAR(p.tanggal_peminjaman, 'YYYY-MM-DD') AS tanggal_peminjaman,
-
-        u.nama AS nama_anggota,
-        u.email AS email_anggota,
+        u.email AS akun,
         COALESCE(
           STRING_AGG(DISTINCT b.judul, ', '),
           'Koleksi Buku'
@@ -85,54 +78,40 @@ const getDashboardData = async (req, res) => {
       LEFT JOIN public.detail_peminjaman dp ON p.id_peminjaman = dp.id_peminjaman
       LEFT JOIN public.eksemplar_buku eb ON dp.id_eksemplar = eb.id_eksemplar
       LEFT JOIN public.buku b ON eb.id_buku = b.id_buku
-      GROUP BY p.id_peminjaman, u.nama, u.email, p.tanggal_jatuh_tempo, p.status, p.tanggal_peminjaman
-      ORDER BY p.tanggal_peminjaman DESC, p.id_peminjaman DESC
+      WHERE LOWER(TRIM(p.status)) IN ('menunggu', 'disetujui', 'siap_diambil')
+      GROUP BY p.id_peminjaman, u.email, p.tanggal_jatuh_tempo, p.status, p.tanggal_peminjaman
+      ORDER BY p.id_peminjaman DESC, p.tanggal_peminjaman DESC
     `;
     const recentLoansResult = await pool.query(recentLoansQuery);
 
-    const now = new Date();
-    const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-
     const recentLoans = recentLoansResult.rows.map((row) => {
-      const dueParts = extractDateParts(row.tanggal_jatuh_tempo);
-      const due = dueParts
-        ? new Date(dueParts.year, dueParts.month - 1, dueParts.day)
-        : null;
-
+      const rawStatus = String(row.status || '').toLowerCase().trim();
       let displayStatus = row.status;
-      if (row.status === 'dipinjam' && due && due < today) {
-        displayStatus = 'Terlambat';
-      } else if (row.status === 'selesai') {
-        displayStatus = 'Dikembalikan';
-      } else if (row.status === 'dipinjam') {
-        displayStatus = 'Dipinjam';
-      } else if (row.status === 'siap_diambil') {
-        displayStatus = 'Siap Diambil';
-      } else if (row.status === 'menunggu') {
+
+      if (rawStatus === 'menunggu') {
         displayStatus = 'Menunggu';
-      } else if (row.status === 'disetujui') {
+      } else if (rawStatus === 'disetujui') {
         displayStatus = 'Disetujui';
+      } else if (rawStatus === 'siap_diambil') {
+        displayStatus = 'Siap Diambil';
       }
 
       return {
         id: `PJM-${String(row.id_peminjaman).padStart(3, '0')}`,
         raw_id: row.id_peminjaman,
         tanggal_peminjaman: row.tanggal_peminjaman,
-        nama_anggota: row.nama_anggota,
-        email_anggota: row.email_anggota || '',
+        akun: row.akun || '-',
         judul_buku: row.judul_buku,
         tgl_kembali: formatFullDateLocal(row.tanggal_jatuh_tempo),
         status: displayStatus,
       };
     });
 
-    // 3. Reservasi Ruangan Aktif (yang belum disetujui, diurutkan by datetime terdekat)
     const roomBookingsQuery = `
       SELECT
         pr.id_peminjaman_ruang AS id,
         r.nama_ruang,
-        COALESCE(NULLIF(u.email, ''), u.nama, pr.nama_pengguna) AS email_peminjam,
-        u.email AS email_akun,
+        COALESCE(NULLIF(u.email, ''), u.nama, pr.nama_pengguna) AS akun,
         TO_CHAR(pr.tanggal_peminjaman, 'YYYY-MM-DD') AS tanggal_peminjaman,
         pr.jam_mulai,
         pr.jam_selesai,
@@ -156,13 +135,7 @@ const getDashboardData = async (req, res) => {
       return {
         id: row.id,
         nama_ruang: row.nama_ruang,
-
-        peminjam: row.peminjam,
-        tanggal_peminjaman: row.tanggal_peminjaman,
-        jam_mulai: row.jam_mulai,
-        jam_selesai: row.jam_selesai,
-        waktu: `${tgl} • ${jamMulai} - ${jamSelesai} WIB`,
-        email_peminjam: row.email_akun || row.email_peminjam || '-',
+        akun: row.akun || '-',
         tanggal_peminjaman: row.tanggal_peminjaman,
         jam_mulai: row.jam_mulai,
         jam_selesai: row.jam_selesai,

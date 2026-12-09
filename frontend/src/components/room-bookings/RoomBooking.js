@@ -1,3 +1,4 @@
+
 import React, {
   useState,
   useEffect,
@@ -13,7 +14,6 @@ import roomBookingApi from "../../services/roomBookingApi";
 // MEMBACA ROLE USER
 const getUserRole = () => {
   try {
-    // Prioritas pertama: data user dari MainLayout
     const storedUser = JSON.parse(
       localStorage.getItem("user") || "{}"
     );
@@ -25,7 +25,6 @@ const getUserRole = () => {
       return String(userRole).toLowerCase();
     }
 
-    // Alternatif jika role disimpan terpisah
     const savedRole =
       localStorage.getItem("peran") ||
       localStorage.getItem("role");
@@ -34,7 +33,6 @@ const getUserRole = () => {
       return savedRole.toLowerCase();
     }
 
-    // Alternatif membaca role dari token
     const token = localStorage.getItem("token");
 
     if (!token) return "";
@@ -90,6 +88,57 @@ const formatBooking = (item) => {
       statusMap[item.status] || item.status,
     keperluan: item.catatan || "-",
   };
+};
+
+// KOMPONEN IKON SVG
+const StatIcon = ({ type }) => {
+  const commonProps = {
+    viewBox: "0 0 24 24",
+    fill: "none",
+    stroke: "currentColor",
+    strokeWidth: 2,
+    strokeLinecap: "round",
+    strokeLinejoin: "round",
+    "aria-hidden": true,
+  };
+
+  switch (type) {
+    case "total":
+      return (
+        <svg {...commonProps}>
+          <rect x="3" y="4" width="18" height="17" rx="2" />
+          <path d="M16 2v4M8 2v4M3 10h18" />
+          <path d="m8 15 2 2 4-4" />
+        </svg>
+      );
+
+    case "menunggu":
+      return (
+        <svg {...commonProps}>
+          <circle cx="12" cy="12" r="9" />
+          <path d="M12 7v5l3 2" />
+        </svg>
+      );
+
+    case "disetujui":
+      return (
+        <svg {...commonProps}>
+          <circle cx="12" cy="12" r="9" />
+          <path d="m8 12 3 3 5-6" />
+        </svg>
+      );
+
+    case "ditolak":
+      return (
+        <svg {...commonProps}>
+          <circle cx="12" cy="12" r="9" />
+          <path d="m9 9 6 6m0-6-6 6" />
+        </svg>
+      );
+
+    default:
+      return null;
+  }
 };
 
 function RoomBooking() {
@@ -186,25 +235,25 @@ function RoomBooking() {
   };
 
   // MENGHAPUS RIWAYAT BOOKING (ADMIN)
-const handleDeleteBooking = async (id) => {
-  if (!isAdmin) return;
+  const handleDeleteBooking = async (id) => {
+    if (!isAdmin) return;
 
-  try {
-    await roomBookingApi.delete(
-      `/room-bookings/${id}`
-    );
+    try {
+      await roomBookingApi.delete(
+        `/room-bookings/${id}`
+      );
 
-    setSelectedBooking(null);
-    await fetchBookings();
+      setSelectedBooking(null);
+      await fetchBookings();
 
-    alert("Riwayat booking berhasil dihapus.");
-  } catch (err) {
-    alert(
-      err.response?.data?.message ||
-        "Gagal menghapus riwayat booking."
-    );
-  }
-};
+      alert("Riwayat booking berhasil dihapus.");
+    } catch (err) {
+      alert(
+        err.response?.data?.message ||
+          "Gagal menghapus riwayat booking."
+      );
+    }
+  };
 
   // MEMBATALKAN PENGAJUAN (ANGGOTA)
   const handleCancelBooking = async (id) => {
@@ -261,28 +310,51 @@ const handleDeleteBooking = async (id) => {
         </button>
       </div>
 
+      
       {/* STATISTIK KHUSUS ADMIN */}
       {isAdmin && (
         <div className="rb-stat-grid">
+
           <div className="card">
-            <span>Total Reservasi</span>
-            <h2>{totalBooking}</h2>
+            <div className="rb-stat-content">
+              <span>Total Reservasi</span>
+              <h2>{totalBooking}</h2>
+            </div>
+            <div className="rb-stat-icon total">
+              <StatIcon type="total" />
+            </div>
           </div>
 
           <div className="card">
-            <span>Menunggu</span>
-            <h2>{menunggu}</h2>
+            <div className="rb-stat-content">
+              <span>Menunggu</span>
+              <h2>{menunggu}</h2>
+            </div>
+            <div className="rb-stat-icon menunggu">
+              <StatIcon type="menunggu" />
+            </div>
           </div>
 
           <div className="card">
-            <span>Disetujui</span>
-            <h2>{disetujui}</h2>
+            <div className="rb-stat-content">
+              <span>Disetujui</span>
+              <h2>{disetujui}</h2>
+            </div>
+            <div className="rb-stat-icon disetujui">
+              <StatIcon type="disetujui" />
+            </div>
           </div>
 
           <div className="card">
-            <span>Ditolak</span>
-            <h2>{ditolak}</h2>
+            <div className="rb-stat-content">
+              <span>Ditolak</span>
+              <h2>{ditolak}</h2>
+            </div>
+            <div className="rb-stat-icon ditolak">
+              <StatIcon type="ditolak" />
+            </div>
           </div>
+
         </div>
       )}
 
@@ -303,6 +375,7 @@ const handleDeleteBooking = async (id) => {
 
       {/* TABEL PEMINJAMAN */}
       <div className="rb-booking-table-section">
+
         <div className="rb-table-header">
           <div>
             <h2>
@@ -334,6 +407,7 @@ const handleDeleteBooking = async (id) => {
         ) : (
           <div className="rb-table-wrapper">
             <table className="rb-booking-table">
+
               <thead>
                 <tr>
                   <th>Kode Peminjaman</th>
@@ -372,7 +446,9 @@ const handleDeleteBooking = async (id) => {
 
                     <td>
                       <span
-                        className={`rb-status rb-status-${booking.status.toLowerCase()}`}
+                        className={`rb-status rb-status-${String(
+                          booking.status
+                        ).toLowerCase()}`}
                       >
                         {booking.status}
                       </span>
@@ -392,6 +468,7 @@ const handleDeleteBooking = async (id) => {
                   </tr>
                 ))}
               </tbody>
+
             </table>
           </div>
         )}
