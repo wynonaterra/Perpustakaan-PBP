@@ -153,14 +153,8 @@ export default function Dashboard() {
 
   const renderStatusBadge = (status) => {
     const s = String(status || '').toLowerCase();
-    if (s === 'dikembalikan' || s === 'selesai' || s === 'disetujui') {
-      return <span className="badge badge-success">{status}</span>;
-    }
-    if (s === 'terlambat' || s === 'ditolak' || s === 'dibatalkan') {
-      return <span className="badge badge-danger">{status}</span>;
-    }
     if (s === 'menunggu') {
-      return <span className="badge badge-warning">{status}</span>;
+      return <span className="badge badge-danger">{status}</span>;
     }
     return <span className="badge badge-info">{status}</span>;
   };
