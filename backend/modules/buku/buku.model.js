@@ -45,7 +45,14 @@ const getAllBuku = async ({ search, id_kategori, status, onlyActive = false }) =
   const whereClause = conditions.length > 0 ? `WHERE ${conditions.join(' AND ')}` : '';
 
   const query = `
-    SELECT b.*, COALESCE(b.status, 'aktif') AS status, k.nama_kategori
+    SELECT b.*,
+           COALESCE(b.status, 'aktif') AS status,
+           k.nama_kategori,
+           CASE
+             WHEN EXISTS (SELECT 1 FROM eksemplar_buku eb WHERE eb.id_buku = b.id_buku)
+             THEN (SELECT COUNT(*)::int FROM eksemplar_buku eb WHERE eb.id_buku = b.id_buku AND eb.status = 'tersedia')
+             ELSE b.stok_tersedia
+           END AS stok_tersedia
     FROM buku b
     LEFT JOIN kategori k ON b.id_kategori = k.id_kategori
     ${whereClause}
@@ -65,7 +72,14 @@ const getBukuById = async (id_buku, { onlyActive = false } = {}) => {
   }
 
   const bukuRes = await pool.query(
-    `SELECT b.*, COALESCE(b.status, 'aktif') AS status, k.nama_kategori
+    `SELECT b.*,
+            COALESCE(b.status, 'aktif') AS status,
+            k.nama_kategori,
+            CASE
+              WHEN EXISTS (SELECT 1 FROM eksemplar_buku eb WHERE eb.id_buku = b.id_buku)
+              THEN (SELECT COUNT(*)::int FROM eksemplar_buku eb WHERE eb.id_buku = b.id_buku AND eb.status = 'tersedia')
+              ELSE b.stok_tersedia
+            END AS stok_tersedia
      FROM buku b
      LEFT JOIN kategori k ON b.id_kategori = k.id_kategori
      WHERE ${conditions.join(' AND ')}`,
@@ -294,23 +308,53 @@ const createKategori = async ({ nama_kategori, deskripsi }) => {
 
 // Update 1 eksemplar buku (lokasi_lantai, kode_rak, kondisi_buku, status)
 const updateEksemplar = async (id_eksemplar, data) => {
-  const result = await pool.query(
-    `UPDATE eksemplar_buku
-     SET lokasi_lantai = COALESCE($1, lokasi_lantai),
-         kode_rak = COALESCE($2, kode_rak),
-         kondisi_buku = COALESCE($3, kondisi_buku),
-         status = COALESCE($4, status)
-     WHERE id_eksemplar = $5
-     RETURNING *`,
-    [
-      data.lokasi_lantai !== undefined ? data.lokasi_lantai : null,
-      data.kode_rak !== undefined ? data.kode_rak : null,
-      data.kondisi_buku !== undefined ? data.kondisi_buku : null,
-      data.status !== undefined ? data.status : null,
-      id_eksemplar,
-    ]
-  );
-  return result.rows[0] || null;
+  const client = await pool.connect();
+  try {
+    await client.query('BEGIN');
+
+    const result = await client.query(
+      `UPDATE eksemplar_buku
+       SET lokasi_lantai = COALESCE($1, lokasi_lantai),
+           kode_rak = COALESCE($2, kode_rak),
+           kondisi_buku = COALESCE($3, kondisi_buku),
+           status = COALESCE($4, status)
+       WHERE id_eksemplar = $5
+       RETURNING *`,
+      [
+        data.lokasi_lantai !== undefined ? data.lokasi_lantai : null,
+        data.kode_rak !== undefined ? data.kode_rak : null,
+        data.kondisi_buku !== undefined ? data.kondisi_buku : null,
+        data.status !== undefined ? data.status : null,
+        id_eksemplar,
+      ]
+    );
+
+    if (result.rows.length === 0) {
+      await client.query('ROLLBACK');
+      return null;
+    }
+
+    const updatedEksemplar = result.rows[0];
+
+    // Sinkronkan stok_tersedia pada tabel buku dengan jumlah eksemplar berstatus 'tersedia'
+    await client.query(
+      `UPDATE buku
+       SET stok_tersedia = LEAST(
+         stok_total,
+         (SELECT COUNT(*)::int FROM eksemplar_buku WHERE id_buku = $1 AND status = 'tersedia')
+       )
+       WHERE id_buku = $1`,
+      [updatedEksemplar.id_buku]
+    );
+
+    await client.query('COMMIT');
+    return updatedEksemplar;
+  } catch (err) {
+    await client.query('ROLLBACK');
+    throw err;
+  } finally {
+    client.release();
+  }
 };
 
 module.exports = {
