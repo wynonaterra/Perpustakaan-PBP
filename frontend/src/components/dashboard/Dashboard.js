@@ -3,6 +3,9 @@ import { useNavigate } from 'react-router-dom';
 import api from '../../services/api';
 import '../../css/Dashboard.css';
 
+const LOAN_ROWS_PER_PAGE = 10;
+const ROOM_ROWS_PER_PAGE = 5;
+
 export default function Dashboard() {
   const navigate = useNavigate();
   const storedUser = JSON.parse(localStorage.getItem('user') || '{}');
@@ -11,7 +14,7 @@ export default function Dashboard() {
     totalBuku: 0,
     totalAnggota: 0,
     sedangDipinjam: 0,
-    totalDendaBelumLunas: 0,
+    totalDenda: 0,
   });
 
   const [recentLoans, setRecentLoans] = useState([]);
@@ -19,45 +22,120 @@ export default function Dashboard() {
   const [loading, setLoading] = useState(true);
   const [errorMsg, setErrorMsg] = useState('');
 
+  // Pagination (buku 10 data / halaman, ruangan 5 data / halaman)
+  const [loanPage, setLoanPage] = useState(1);
+  const [roomPage, setRoomPage] = useState(1);
+
   useEffect(() => {
-  const fetchDashboard = async () => {
-    setLoading(true);
-    setErrorMsg('');
+    const fetchDashboard = async () => {
+      setLoading(true);
+      setErrorMsg('');
 
-    try {
-      const response = await api.get('/admin/dashboard');
-      const data = response.data;
+      try {
+        const response = await api.get('/admin/dashboard');
+        const data = response.data || {};
+        const rawStats = data.stats || {};
 
-      setStats({
-        totalBuku: Number(data.stats?.totalBuku || 0),
-        totalAnggota: Number(data.stats?.totalAnggota || 0),
-        sedangDipinjam: Number(data.stats?.sedangDipinjam || 0),
-        totalDendaBelumLunas: Number(
-          data.stats?.totalDendaBelumLunas || 0
-        ),
-      });
+        setStats({
+          totalBuku: Number(rawStats.totalBuku || 0),
+          totalAnggota: Number(rawStats.totalAnggota || 0),
+          sedangDipinjam: Number(rawStats.sedangDipinjam || 0),
+          totalDenda: Number(
+            rawStats.totalDenda ??
+              rawStats.totalDendaTercatat ??
+              rawStats.totalDendaBelumLunas ??
+              0
+          ),
+        });
 
-      setRecentLoans(
-        Array.isArray(data.recentLoans) ? data.recentLoans : []
-      );
+        setRecentLoans(Array.isArray(data.recentLoans) ? data.recentLoans : []);
+        setRoomBookings(Array.isArray(data.roomBookings) ? data.roomBookings : []);
+        setLoanPage(1);
+        setRoomPage(1);
+      } catch (err) {
+        setErrorMsg(
+          err.response?.data?.message ||
+            err.message ||
+            'Gagal mengambil data dashboard.'
+        );
+      } finally {
+        setLoading(false);
+      }
+    };
 
-      setRoomBookings(
-        Array.isArray(data.roomBookings) ? data.roomBookings : []
-      );
+    fetchDashboard();
+  }, []);
 
-    } catch (err) {
-      setErrorMsg(
-        err.response?.data?.message ||
-        err.message ||
-        'Gagal mengambil data dashboard.'
-      );
-    } finally {
-      setLoading(false);
-    }
+  const parseTimestamp = (val) => {
+    if (!val) return 0;
+    const t = new Date(val).getTime();
+    return Number.isNaN(t) ? 0 : t;
   };
 
-  fetchDashboard();
-}, []);
+  const extractNumericId = (rawId) => {
+    const match = String(rawId || '').match(/\d+/);
+    return match ? Number(match[0]) : 0;
+  };
+
+  // Sirkulasi Peminjaman Terbaru -> sort by newest
+  const sortedLoans = [...recentLoans].sort((a, b) => {
+    const dateA = parseTimestamp(
+      a.dibuat_pada || a.created_at || a.tanggal_peminjaman || a.tgl_pinjam
+    );
+    const dateB = parseTimestamp(
+      b.dibuat_pada || b.created_at || b.tanggal_peminjaman || b.tgl_pinjam
+    );
+    if (dateA !== dateB) return dateB - dateA;
+
+    const numA = extractNumericId(a.id_peminjaman ?? a.kode ?? a.id);
+    const numB = extractNumericId(b.id_peminjaman ?? b.kode ?? b.id);
+    return numB - numA;
+  });
+
+  // Parse datetime jadwal reservasi ruangan (tanggal + jam mulai)
+  const getRoomDatetime = (room) => {
+    const rawDate = String(room.tanggal_peminjaman || room.tanggal || '').split('T')[0];
+    const rawTimeStr = String(room.jam_mulai || room.waktu || '');
+    const timeMatch = rawTimeStr.match(/(\d{1,2}:\d{2})/);
+    const timePart = timeMatch ? `${timeMatch[1].padStart(5, '0')}:00` : '00:00:00';
+
+    if (rawDate) {
+      const combined = new Date(`${rawDate}T${timePart}`).getTime();
+      if (!Number.isNaN(combined)) return combined;
+    }
+
+    if (room.datetime) {
+      const t = new Date(room.datetime).getTime();
+      if (!Number.isNaN(t)) return t;
+    }
+
+    return Number.MAX_SAFE_INTEGER;
+  };
+
+  // Reservasi Ruangan Aktif -> sembunyikan yang sudah disetujui / selesai / ditolak / dibatalkan, lalu sort by datetime terdekat di atas
+  const activeRoomBookings = roomBookings
+    .filter((room) => {
+      const s = String(room.status || '').toLowerCase().trim();
+      return !['disetujui', 'approved', 'selesai', 'ditolak', 'dibatalkan'].includes(s);
+    })
+    .sort((a, b) => getRoomDatetime(a) - getRoomDatetime(b));
+
+  // Pagination Sirkulasi (10 data / halaman)
+  const totalLoanPages = Math.max(1, Math.ceil(sortedLoans.length / LOAN_ROWS_PER_PAGE));
+  const paginatedLoans = sortedLoans.slice(
+    (loanPage - 1) * LOAN_ROWS_PER_PAGE,
+    loanPage * LOAN_ROWS_PER_PAGE
+  );
+
+  // Pagination Reservasi Ruangan (5 data / halaman)
+  const totalRoomPages = Math.max(
+    1,
+    Math.ceil(activeRoomBookings.length / ROOM_ROWS_PER_PAGE)
+  );
+  const paginatedRooms = activeRoomBookings.slice(
+    (roomPage - 1) * ROOM_ROWS_PER_PAGE,
+    roomPage * ROOM_ROWS_PER_PAGE
+  );
 
   const renderStatusBadge = (status) => {
     const s = String(status || '').toLowerCase();
@@ -159,11 +237,11 @@ export default function Dashboard() {
             <span className="material-symbols-outlined">payments</span>
           </div>
           <div className="stat-info">
-            <span className="stat-label">Denda Belum Lunas</span>
+            <span className="stat-label">Total Denda</span>
             <span className="stat-value">
-              {loading ? '...' : `Rp ${stats.totalDendaBelumLunas.toLocaleString('id-ID')}`}
+              {loading ? '...' : `Rp ${stats.totalDenda.toLocaleString('id-ID')}`}
             </span>
-            <span className="stat-caption">Menunggu penyelesaian</span>
+            <span className="stat-caption">Akumulasi denda tercatat</span>
           </div>
         </div>
       </div>
@@ -203,14 +281,14 @@ export default function Dashboard() {
                       Memuat data sirkulasi...
                     </td>
                   </tr>
-                ) : recentLoans.length === 0 ? (
+                ) : paginatedLoans.length === 0 ? (
                   <tr>
                     <td colSpan="5" className="table-empty-cell">
                       Rak masih tenang—belum ada transaksi peminjaman terbaru.
                     </td>
                   </tr>
                 ) : (
-                  recentLoans.map((loan) => (
+                  paginatedLoans.map((loan) => (
                     <tr key={loan.id}>
                       <td><strong>{loan.id}</strong></td>
                       <td>{loan.nama_anggota}</td>
@@ -223,13 +301,42 @@ export default function Dashboard() {
               </tbody>
             </table>
           </div>
+
+          {!loading && sortedLoans.length > 0 && (
+            <div className="table-pagination-bar">
+              <span className="pagination-info">
+                Menampilkan {(loanPage - 1) * LOAN_ROWS_PER_PAGE + 1} –{' '}
+                {Math.min(loanPage * LOAN_ROWS_PER_PAGE, sortedLoans.length)} dari{' '}
+                {sortedLoans.length} data (Hal {loanPage}/{totalLoanPages})
+              </span>
+              <div className="pagination-controls">
+                <button
+                  type="button"
+                  className="page-nav-btn"
+                  disabled={loanPage === 1}
+                  onClick={() => setLoanPage((p) => Math.max(1, p - 1))}
+                >
+                  Sebelumnya
+                </button>
+                <span className="page-current-pill">{loanPage}</span>
+                <button
+                  type="button"
+                  className="page-nav-btn"
+                  disabled={loanPage === totalLoanPages}
+                  onClick={() => setLoanPage((p) => Math.min(totalLoanPages, p + 1))}
+                >
+                  Selanjutnya
+                </button>
+              </div>
+            </div>
+          )}
         </div>
 
         <div className="card">
           <div className="card-header">
             <div>
               <h3 className="card-title">Reservasi Ruangan Aktif</h3>
-              <p className="card-subtitle">Siapa saja yang sedang atau akan memakai ruang diskusi</p>
+              <p className="card-subtitle">Pengajuan peminjam ruangan terdekat yang menunggu diproses</p>
             </div>
             <button
               type="button"
@@ -243,22 +350,16 @@ export default function Dashboard() {
           <div className="room-list">
             {loading ? (
               <p className="room-empty-text">Memuat jadwal ruangan...</p>
-            ) : roomBookings.length === 0 ? (
+            ) : paginatedRooms.length === 0 ? (
               <p className="room-empty-text">
-                Semua ruang diskusi masih lengang mulai hari ini.
+                Tidak ada pengajuan reservasi ruangan yang menunggu.
               </p>
             ) : (
-              roomBookings.map((room) => (
+              paginatedRooms.map((room) => (
                 <div key={room.id} className="room-item">
                   <div className="room-item-top">
                     <span className="room-name">{room.nama_ruang}</span>
-                    <span
-                      className={`badge ${
-                        room.status === 'Disetujui' ? 'badge-success' : 'badge-warning'
-                      }`}
-                    >
-                      {room.status}
-                    </span>
+                    {renderStatusBadge(room.status)}
                   </div>
                   <div className="room-meta">
                     <span className="material-symbols-outlined room-meta-icon">
@@ -276,6 +377,35 @@ export default function Dashboard() {
               ))
             )}
           </div>
+
+          {!loading && activeRoomBookings.length > 0 && (
+            <div className="table-pagination-bar">
+              <span className="pagination-info">
+                Menampilkan {(roomPage - 1) * ROOM_ROWS_PER_PAGE + 1} –{' '}
+                {Math.min(roomPage * ROOM_ROWS_PER_PAGE, activeRoomBookings.length)} dari{' '}
+                {activeRoomBookings.length} data (Hal {roomPage}/{totalRoomPages})
+              </span>
+              <div className="pagination-controls">
+                <button
+                  type="button"
+                  className="page-nav-btn"
+                  disabled={roomPage === 1}
+                  onClick={() => setRoomPage((p) => Math.max(1, p - 1))}
+                >
+                  Sebelumnya
+                </button>
+                <span className="page-current-pill">{roomPage}</span>
+                <button
+                  type="button"
+                  className="page-nav-btn"
+                  disabled={roomPage === totalRoomPages}
+                  onClick={() => setRoomPage((p) => Math.min(totalRoomPages, p + 1))}
+                >
+                  Selanjutnya
+                </button>
+              </div>
+            </div>
+          )}
         </div>
       </div>
     </div>
