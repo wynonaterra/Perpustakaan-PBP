@@ -1,72 +1,69 @@
 
-import React, {
-  useState,
-  useEffect,
-  useCallback,
-} from "react";
-
-import "../../css/RoomBooking.css";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
+import api from "../../services/api";
 
 import BookingForm from "./BookingForm";
 import BookingDetail from "./BookingDetail";
-import roomBookingApi from "../../services/roomBookingApi";
 
-// MEMBACA ROLE USER
+import "../../css/RoomBooking.css";
+
+// MENGAMBIL ROLE PENGGUNA
 const getUserRole = () => {
   try {
-    const storedUser = JSON.parse(
-      localStorage.getItem("user") || "{}"
-    );
-
-    const userRole =
-      storedUser.peran || storedUser.role;
-
-    if (userRole) {
-      return String(userRole).toLowerCase();
-    }
-
-    const savedRole =
-      localStorage.getItem("peran") ||
-      localStorage.getItem("role");
-
-    if (savedRole) {
-      return savedRole.toLowerCase();
-    }
-
-    const token = localStorage.getItem("token");
-
-    if (!token) return "";
-
-    const payload = JSON.parse(
-      atob(
-        token
-          .split(".")[1]
-          .replace(/-/g, "+")
-          .replace(/_/g, "/")
-      )
-    );
+    const user = JSON.parse(localStorage.getItem("user") || "{}");
 
     return String(
-      payload.peran || payload.role || ""
-    ).toLowerCase();
+      user.peran || localStorage.getItem("peran") || ""
+    )
+      .toLowerCase()
+      .trim();
   } catch {
-    return "";
+    return String(localStorage.getItem("peran") || "")
+      .toLowerCase()
+      .trim();
   }
 };
 
-// FORMAT DATA BACKEND KE FRONTEND
-const formatBooking = (item) => {
-  const id = item.id_peminjaman_ruang;
+// FORMAT DATA RESERVASI
+const formatBooking = (booking) => ({
+  ...booking,
+  id: booking.id_peminjaman_ruang,
+  kode:
+    booking.kode_reservasi ||
+    `RSV-${String(booking.id_peminjaman_ruang).padStart(4, "0")}`,
+  nama: booking.nama_pengguna || "-",
+  email: booking.email_pengguna || "-",
+  ruangan: booking.nama_ruang || "-",
+  kapasitas: booking.kapasitas || "-",
+  tanggal: booking.tanggal_peminjaman,
+  jamMulai: booking.jam_mulai,
+  jamSelesai: booking.jam_selesai,
+  jumlahOrang: booking.jumlah_orang,
+  status: String(booking.status || "").toLowerCase().trim(),
+  catatan: booking.catatan || "-",
+});
 
-  const jamMulai = String(
-    item.jam_mulai || ""
-  ).slice(0, 5);
+// FORMAT TANGGAL
+const formatDate = (date) => {
+  if (!date) return "-";
 
-  const jamSelesai = String(
-    item.jam_selesai || ""
-  ).slice(0, 5);
+  return new Date(date).toLocaleDateString("id-ID", {
+    day: "2-digit",
+    month: "long",
+    year: "numeric",
+    timeZone: "Asia/Jakarta",
+  });
+};
 
-  const statusMap = {
+// FORMAT JAM
+const formatTime = (time) => {
+  if (!time) return "-";
+  return String(time).slice(0, 5);
+};
+
+// LABEL STATUS
+const statusLabel = (status) => {
+  const labels = {
     menunggu: "Menunggu",
     disetujui: "Disetujui",
     ditolak: "Ditolak",
@@ -74,101 +71,47 @@ const formatBooking = (item) => {
     selesai: "Selesai",
   };
 
-  return {
-    id,
-    kode: `RSV-${String(id).padStart(3, "0")}`,
-    nama: item.nama_pengguna || "-",
-    ruangan: item.nama_ruang || "-",
-    jumlah_orang: item.jumlah_orang || 0,
-    tanggal: item.tanggal_peminjaman
-      ? String(item.tanggal_peminjaman).slice(0, 10)
-      : "-",
-    sesi: `${jamMulai} - ${jamSelesai}`,
-    status:
-      statusMap[item.status] || item.status,
-    keperluan: item.catatan || "-",
-  };
-};
-
-// KOMPONEN IKON SVG
-const StatIcon = ({ type }) => {
-  const commonProps = {
-    viewBox: "0 0 24 24",
-    fill: "none",
-    stroke: "currentColor",
-    strokeWidth: 2,
-    strokeLinecap: "round",
-    strokeLinejoin: "round",
-    "aria-hidden": true,
-  };
-
-  switch (type) {
-    case "total":
-      return (
-        <svg {...commonProps}>
-          <rect x="3" y="4" width="18" height="17" rx="2" />
-          <path d="M16 2v4M8 2v4M3 10h18" />
-          <path d="m8 15 2 2 4-4" />
-        </svg>
-      );
-
-    case "menunggu":
-      return (
-        <svg {...commonProps}>
-          <circle cx="12" cy="12" r="9" />
-          <path d="M12 7v5l3 2" />
-        </svg>
-      );
-
-    case "disetujui":
-      return (
-        <svg {...commonProps}>
-          <circle cx="12" cy="12" r="9" />
-          <path d="m8 12 3 3 5-6" />
-        </svg>
-      );
-
-    case "ditolak":
-      return (
-        <svg {...commonProps}>
-          <circle cx="12" cy="12" r="9" />
-          <path d="m9 9 6 6m0-6-6 6" />
-        </svg>
-      );
-
-    default:
-      return null;
-  }
+  return labels[String(status || "").toLowerCase().trim()] || status || "-";
 };
 
 function RoomBooking() {
-  const [bookings, setBookings] = useState([]);
-  const [showForm, setShowForm] = useState(false);
-  const [selectedBooking, setSelectedBooking] =
-    useState(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
-
   const role = getUserRole();
   const isAdmin = role === "admin";
 
-  // MENGAMBIL DATA PEMINJAMAN
+  const [bookings, setBookings] = useState([]);
+  const [showForm, setShowForm] = useState(false);
+  const [selectedBooking, setSelectedBooking] = useState(null);
+
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+
+  const [activeFilter, setActiveFilter] = useState("semua");
+  const [searchTerm, setSearchTerm] = useState("");
+
+  // MENGAMBIL DATA RESERVASI
   const fetchBookings = useCallback(async () => {
     try {
       setLoading(true);
       setError("");
 
-      const response = await roomBookingApi.get(
-        "/room-bookings"
+      const response = await api.get("/room-bookings");
+      const data = response.data?.data || response.data || [];
+
+      const formattedData = Array.isArray(data)
+        ? data.map(formatBooking)
+        : [];
+
+      formattedData.sort(
+        (a, b) => Number(b.id) - Number(a.id)
       );
 
-      const data = response.data.data || [];
-
-      setBookings(data.map(formatBooking));
+      setBookings(formattedData);
     } catch (err) {
+      console.error("Gagal mengambil data reservasi:", err);
+
       setError(
         err.response?.data?.message ||
-          "Gagal mengambil data peminjaman. Periksa koneksi backend."
+          "Gagal mengambil data reservasi. Silakan coba kembali."
       );
     } finally {
       setLoading(false);
@@ -179,302 +122,404 @@ function RoomBooking() {
     fetchBookings();
   }, [fetchBookings]);
 
-  // STATISTIK PEMINJAMAN
+  // TOTAL RESERVASI
   const totalBooking = bookings.length;
 
-  const menunggu = bookings.filter(
-    (item) => item.status === "Menunggu"
-  ).length;
+  // HITUNG STATUS RESERVASI
+  const statusCounts = useMemo(() => {
+    const count = {
+      menunggu: 0,
+      disetujui: 0,
+      ditolak: 0,
+      selesai: 0,
+    };
 
-  const disetujui = bookings.filter(
-    (item) => item.status === "Disetujui"
-  ).length;
+    bookings.forEach((booking) => {
+      const status = String(booking.status || "")
+        .toLowerCase()
+        .trim();
 
-  const ditolak = bookings.filter(
-    (item) => item.status === "Ditolak"
-  ).length;
+      if (Object.prototype.hasOwnProperty.call(count, status)) {
+        count[status] += 1;
+      }
+    });
 
-  // MENAMBAH PENGAJUAN PEMINJAMAN
-  const handleAddBooking = async (formData) => {
+    return count;
+  }, [bookings]);
+
+  // FILTER STATUS
+  const filterOptions = [
+    {
+      label: "Semua",
+      value: "semua",
+      count: totalBooking,
+    },
+    {
+      label: "Menunggu",
+      value: "menunggu",
+      count: statusCounts.menunggu,
+    },
+    {
+      label: "Disetujui",
+      value: "disetujui",
+      count: statusCounts.disetujui,
+    },
+    {
+      label: "Ditolak",
+      value: "ditolak",
+      count: statusCounts.ditolak,
+    },
+    {
+      label: "Selesai",
+      value: "selesai",
+      count: statusCounts.selesai,
+    },
+  ];
+
+  // PENCARIAN DAN FILTER RESERVASI
+  const filteredBookings = useMemo(() => {
+    return bookings.filter((booking) => {
+      const status = String(booking.status || "")
+        .toLowerCase()
+        .trim();
+
+      const matchesFilter =
+        activeFilter === "semua" || status === activeFilter;
+
+      const keyword = searchTerm.toLowerCase().trim();
+
+      const matchesSearch =
+        !keyword ||
+        [
+          booking.kode,
+          booking.nama,
+          booking.email,
+          booking.ruangan,
+        ].some((value) =>
+          String(value || "").toLowerCase().includes(keyword)
+        );
+
+      return matchesFilter && matchesSearch;
+    });
+  }, [bookings, activeFilter, searchTerm]);
+
+  // MEMBUAT RESERVASI BARU
+  const handleAddBooking = async (bookingData) => {
     try {
-      await roomBookingApi.post(
-        "/room-bookings",
-        formData
-      );
+      await api.post("/room-bookings", bookingData);
 
       setShowForm(false);
+      setActiveFilter("semua");
+      setSearchTerm("");
+
       await fetchBookings();
     } catch (err) {
-      alert(
-        err.response?.data?.message ||
-          "Gagal mengajukan peminjaman ruangan."
-      );
-
+      console.error("Gagal membuat reservasi:", err);
       throw err;
     }
   };
 
-  // MEMPERBARUI STATUS (ADMIN)
-  const handleUpdateStatus = async (id, status) => {
-    if (!isAdmin) return;
+  // MENYETUJUI ATAU MENOLAK RESERVASI
+  const handleStatusUpdate = async (id, status) => {
+    const confirmation =
+      status === "disetujui"
+        ? "Apakah reservasi ini akan disetujui?"
+        : "Apakah reservasi ini akan ditolak?";
+
+    if (!window.confirm(confirmation)) return;
 
     try {
-      await roomBookingApi.patch(
-        `/room-bookings/${id}/status`,
-        { status }
-      );
+      await api.patch(`/room-bookings/${id}/status`, {
+        status,
+      });
 
-      setSelectedBooking(null);
       await fetchBookings();
+      setSelectedBooking(null);
     } catch (err) {
+      console.error("Gagal mengubah status:", err);
+
       alert(
         err.response?.data?.message ||
-          "Gagal memperbarui status peminjaman."
+          "Gagal mengubah status reservasi."
       );
     }
   };
 
-  // MENGHAPUS RIWAYAT BOOKING (ADMIN)
-  const handleDeleteBooking = async (id) => {
-    if (!isAdmin) return;
-
+  // MENYELESAIKAN RESERVASI
+  const handleCompleteBooking = async (id) => {
     try {
-      await roomBookingApi.delete(
-        `/room-bookings/${id}`
-      );
+      await api.patch(`/room-bookings/${id}/complete`);
 
-      setSelectedBooking(null);
       await fetchBookings();
-
-      alert("Riwayat booking berhasil dihapus.");
+      setSelectedBooking(null);
     } catch (err) {
+      console.error("Gagal menyelesaikan reservasi:", err);
+
       alert(
         err.response?.data?.message ||
-          "Gagal menghapus riwayat booking."
+          "Gagal menyelesaikan reservasi."
       );
     }
   };
 
-  // MEMBATALKAN PENGAJUAN (ANGGOTA)
+  // MEMBATALKAN RESERVASI
   const handleCancelBooking = async (id) => {
-    if (isAdmin) return;
-
-    const confirmed = window.confirm(
-      "Apakah kamu yakin ingin membatalkan pengajuan peminjaman ini?"
-    );
-
-    if (!confirmed) return;
+    if (!window.confirm("Apakah reservasi ini akan dibatalkan?")) {
+      return;
+    }
 
     try {
-      await roomBookingApi.patch(
-        `/room-bookings/${id}/cancel`
-      );
+      await api.patch(`/room-bookings/${id}/cancel`);
 
-      setSelectedBooking(null);
       await fetchBookings();
+      setSelectedBooking(null);
     } catch (err) {
+      console.error("Gagal membatalkan reservasi:", err);
+
       alert(
         err.response?.data?.message ||
-          "Gagal membatalkan pengajuan peminjaman."
+          "Gagal membatalkan reservasi."
       );
     }
+  };
+
+  // MEMBUKA DETAIL RESERVASI
+  const handleViewDetail = (booking) => {
+    setSelectedBooking(booking);
+  };
+
+  // TOMBOL KELOLA
+  const renderActions = (booking) => {
+    return (
+      <div className="rb-action-buttons">
+        <button
+          type="button"
+          className="rb-action-btn rb-detail-btn"
+          onClick={() => handleViewDetail(booking)}
+          title="Kelola reservasi"
+        >
+          Kelola
+        </button>
+      </div>
+    );
   };
 
   return (
-    <div className="room-booking-page">
+    <div className="rb-page">
 
       {/* HEADER */}
-      <div className="room-booking-header">
-        <div>
-          <h1>
-            {isAdmin
-              ? "Booking Ruangan"
-              : "Peminjaman Ruangan"}
-          </h1>
-
-          <p>
-            {isAdmin
-              ? "Kelola pengajuan reservasi ruang perpustakaan."
-              : "Ajukan peminjaman dan pantau status ruangan yang kamu pinjam."}
-          </p>
-        </div>
-
-        <button
-          type="button"
-          className="btn btn-primary"
-          onClick={() => setShowForm(true)}
-        >
-          {isAdmin
-            ? "+ Tambah Reservasi"
-            : "+ Ajukan Peminjaman"}
-        </button>
-      </div>
-
-      
-      {/* STATISTIK KHUSUS ADMIN */}
-      {isAdmin && (
-        <div className="rb-stat-grid">
-
-          <div className="card">
-            <div className="rb-stat-content">
-              <span>Total Reservasi</span>
-              <h2>{totalBooking}</h2>
-            </div>
-            <div className="rb-stat-icon total">
-              <StatIcon type="total" />
-            </div>
+      <section className="rb-header">
+        <div className="rb-header-top">
+          <div>
+            <h1>Booking Ruangan</h1>
+            <p>
+              Kelola reservasi dan peminjaman ruang perpustakaan.
+            </p>
           </div>
 
-          <div className="card">
-            <div className="rb-stat-content">
-              <span>Menunggu</span>
-              <h2>{menunggu}</h2>
-            </div>
-            <div className="rb-stat-icon menunggu">
-              <StatIcon type="menunggu" />
-            </div>
-          </div>
-
-          <div className="card">
-            <div className="rb-stat-content">
-              <span>Disetujui</span>
-              <h2>{disetujui}</h2>
-            </div>
-            <div className="rb-stat-icon disetujui">
-              <StatIcon type="disetujui" />
-            </div>
-          </div>
-
-          <div className="card">
-            <div className="rb-stat-content">
-              <span>Ditolak</span>
-              <h2>{ditolak}</h2>
-            </div>
-            <div className="rb-stat-icon ditolak">
-              <StatIcon type="ditolak" />
-            </div>
-          </div>
-
-        </div>
-      )}
-
-      {/* ERROR */}
-      {error && (
-        <div className="rb-time-error">
-          {error}
-
+          {/* TOMBOL TAMBAH RESERVASI UNTUK SEMUA ROLE */}
           <button
             type="button"
-            className="btn btn-outline"
-            onClick={fetchBookings}
+            className="rb-add-button"
+            onClick={() => setShowForm(true)}
           >
-            Coba Lagi
+            + Buat Reservasi
           </button>
         </div>
-      )}
 
-      {/* TABEL PEMINJAMAN */}
-      <div className="rb-booking-table-section">
+        {/* PENCARIAN DAN FILTER KHUSUS ADMIN */}
+        {isAdmin && (
+          <div className="rb-header-tools">
 
-        <div className="rb-table-header">
+            <div className="rb-search-wrapper">
+              <svg
+                className="rb-search-icon"
+                viewBox="0 0 24 24"
+                fill="none"
+                aria-hidden="true"
+              >
+                <circle
+                  cx="11"
+                  cy="11"
+                  r="7"
+                  stroke="currentColor"
+                  strokeWidth="1.8"
+                />
+
+                <path
+                  d="m16 16 4 4"
+                  stroke="currentColor"
+                  strokeWidth="1.8"
+                  strokeLinecap="round"
+                />
+              </svg>
+
+              <input
+                type="text"
+                className="rb-search-input"
+                placeholder="Cari kode, nama, email, atau ruangan..."
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+              />
+
+              {searchTerm && (
+                <button
+                  type="button"
+                  className="rb-search-clear"
+                  onClick={() => setSearchTerm("")}
+                  aria-label="Hapus pencarian"
+                >
+                  ×
+                </button>
+              )}
+            </div>
+
+            <div className="rb-filter-bar">
+              <div className="rb-filter-pills">
+                {filterOptions.map((option) => (
+                  <button
+                    type="button"
+                    key={option.value}
+                    className={`rb-filter-pill ${
+                      activeFilter === option.value ? "active" : ""
+                    }`}
+                    onClick={() => setActiveFilter(option.value)}
+                  >
+                    {option.label}
+
+                    <span className="rb-filter-count">
+                      ({option.count})
+                    </span>
+                  </button>
+                ))}
+              </div>
+            </div>
+
+          </div>
+        )}
+      </section>
+
+      {/* DAFTAR RESERVASI */}
+      <section className="rb-content">
+
+        <div className="rb-table-heading">
           <div>
-            <h2>
-              {isAdmin
-                ? "Daftar Reservasi"
-                : "Riwayat Peminjaman Saya"}
-            </h2>
-
+            <h2>Daftar Reservasi</h2>
             <p>
-              {isAdmin
-                ? "Informasi seluruh pengajuan peminjaman ruangan."
-                : "Daftar pengajuan peminjaman ruangan yang telah kamu lakukan."}
+              Daftar reservasi ruangan yang tercatat dalam sistem.
             </p>
           </div>
+
+          {/* REFRESH UNTUK ANGGOTA */}
+          {!isAdmin && (
+            <button
+              type="button"
+              className="rb-refresh-button"
+              onClick={fetchBookings}
+              disabled={loading}
+            >
+              ↻ Refresh
+            </button>
+          )}
         </div>
 
-        {loading ? (
-          <p className="rb-empty-state">
-            Memuat data peminjaman...
-          </p>
-        ) : bookings.length === 0 ? (
-          <div className="rb-empty-state">
-            <p>
-              {isAdmin
-                ? "Belum ada data reservasi ruangan."
-                : "Kamu belum memiliki riwayat peminjaman ruangan."}
-            </p>
+        {error && (
+          <div className="rb-error-message">
+            {error}
           </div>
-        ) : (
-          <div className="rb-table-wrapper">
-            <table className="rb-booking-table">
+        )}
 
-              <thead>
+        <div className="rb-table-container">
+          <table className="rb-table">
+
+            <thead>
+              <tr>
+                <th>Kode Reservasi</th>
+                <th>Nama Pemesan</th>
+                <th>Ruangan</th>
+                <th>Jadwal</th>
+                <th>Jumlah Orang</th>
+                <th>Status</th>
+                <th>Aksi</th>
+              </tr>
+            </thead>
+
+            <tbody>
+              {loading ? (
                 <tr>
-                  <th>Kode Peminjaman</th>
-
-                  {isAdmin && (
-                    <th>Nama Pemesan</th>
-                  )}
-
-                  <th>Ruangan</th>
-                  <th>Jumlah Orang</th>
-                  <th>Tanggal & Sesi</th>
-                  <th>Status</th>
-                  <th>Aksi</th>
+                  <td colSpan="7" className="rb-table-message">
+                    Memuat data reservasi...
+                  </td>
                 </tr>
-              </thead>
-
-              <tbody>
-                {bookings.map((booking) => (
+              ) : filteredBookings.length === 0 ? (
+                <tr>
+                  <td colSpan="7" className="rb-table-message">
+                    {searchTerm || activeFilter !== "semua"
+                      ? "Tidak ada reservasi yang sesuai dengan pencarian atau filter."
+                      : "Belum ada data reservasi."}
+                  </td>
+                </tr>
+              ) : (
+                filteredBookings.map((booking) => (
                   <tr key={booking.id}>
-                    <td>{booking.kode}</td>
 
-                    {isAdmin && (
-                      <td>{booking.nama}</td>
-                    )}
+                    <td className="rb-code-cell">
+                      {booking.kode}
+                    </td>
+
+                    <td>
+                      <div className="rb-name-cell">
+                        <strong>{booking.nama}</strong>
+                        <span>{booking.email}</span>
+                      </div>
+                    </td>
 
                     <td>{booking.ruangan}</td>
 
                     <td>
-                      {booking.jumlah_orang} orang
+                      <div className="rb-schedule-cell">
+                        <strong>
+                          {formatDate(booking.tanggal)}
+                        </strong>
+
+                        <span>
+                          {formatTime(booking.jamMulai)} -{" "}
+                          {formatTime(booking.jamSelesai)}
+                        </span>
+                      </div>
                     </td>
 
                     <td>
-                      <div>{booking.tanggal}</div>
-                      <small>{booking.sesi}</small>
+                      {booking.jumlahOrang || "-"} orang
                     </td>
 
                     <td>
                       <span
-                        className={`rb-status rb-status-${String(
-                          booking.status
-                        ).toLowerCase()}`}
+                        className={`rb-status-badge rb-status-${booking.status}`}
                       >
-                        {booking.status}
+                        {statusLabel(booking.status)}
                       </span>
                     </td>
 
                     <td>
-                      <button
-                        type="button"
-                        className="rb-manage-button"
-                        onClick={() =>
-                          setSelectedBooking(booking)
-                        }
-                      >
-                        {isAdmin ? "Kelola" : "Detail"}
-                      </button>
+                      {renderActions(booking)}
                     </td>
+
                   </tr>
-                ))}
-              </tbody>
+                ))
+              )}
+            </tbody>
 
-            </table>
-          </div>
-        )}
-      </div>
+          </table>
+        </div>
 
-      {/* FORM PEMINJAMAN */}
+        <div className="rb-table-footer">
+          Menampilkan {filteredBookings.length} dari {totalBooking} reservasi
+        </div>
+
+      </section>
+
+      {/* MODAL BUAT RESERVASI */}
       {showForm && (
         <BookingForm
           onClose={() => setShowForm(false)}
@@ -483,14 +528,14 @@ function RoomBooking() {
         />
       )}
 
-      {/* DETAIL PEMINJAMAN */}
+      {/* MODAL DETAIL DAN KELOLA RESERVASI */}
       {selectedBooking && (
         <BookingDetail
           booking={selectedBooking}
           onClose={() => setSelectedBooking(null)}
-          onUpdateStatus={handleUpdateStatus}
+          onUpdateStatus={handleStatusUpdate}
+          onComplete={handleCompleteBooking}
           onCancel={handleCancelBooking}
-          onDelete={handleDeleteBooking}
           isAdmin={isAdmin}
         />
       )}

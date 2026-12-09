@@ -9,18 +9,31 @@ const validateBooking = (req, res, next) => {
     catatan
   } = req.body;
 
-  // =========================================================
-  // VALIDASI ID RUANGAN
-  // =========================================================
-  if (
-    typeof email !== 'string' ||
-    !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())
-  ) {
-    return res.status(400).json({
-      message: 'Email anggota wajib diisi dengan format yang valid.'
+  const peran = req.user?.peran;
+
+  console.log('ROLE:', peran);
+  console.log('REQ USER:', req.user);
+
+  // Validasi peran dan email
+  if (!['admin', 'anggota'].includes(peran)) {
+    return res.status(403).json({
+      message: 'Peran pengguna tidak valid.'
     });
   }
 
+  // Email hanya wajib untuk admin
+  if (peran === 'admin') {
+    if (
+      typeof email !== 'string' ||
+      !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())
+    ) {
+      return res.status(400).json({
+        message: 'Email anggota wajib diisi dengan format yang valid.'
+      });
+    }
+  }
+
+  // Validasi ID ruangan
   if (
     !Number.isInteger(Number(id_ruang)) ||
     Number(id_ruang) <= 0
@@ -30,10 +43,7 @@ const validateBooking = (req, res, next) => {
     });
   }
 
-  // =========================================================
-  // VALIDASI TANGGAL
-  // Format YYYY-MM-DD dan harus merupakan tanggal valid
-  // =========================================================
+  // Validasi tanggal
   if (
     typeof tanggal_peminjaman !== 'string' ||
     !/^\d{4}-\d{2}-\d{2}$/.test(tanggal_peminjaman)
@@ -59,9 +69,7 @@ const validateBooking = (req, res, next) => {
     });
   }
 
-  // =========================================================
-  // VALIDASI FORMAT JAM
-  // =========================================================
+  // Validasi format jam
   const timeRegex = /^([01]\d|2[0-3]):[0-5]\d(:[0-5]\d)?$/;
 
   if (
@@ -86,9 +94,7 @@ const validateBooking = (req, res, next) => {
   const mulai = toSeconds(jam_mulai);
   const selesai = toSeconds(jam_selesai);
 
-  // =========================================================
-  // VALIDASI JAM OPERASIONAL: 07:00 - 19:00
-  // =========================================================
+  // Jam operasional 07:00–19:00
   const JAM_BUKA = 7 * 3600;
   const JAM_TUTUP = 19 * 3600;
 
@@ -110,9 +116,7 @@ const validateBooking = (req, res, next) => {
     });
   }
 
-  // =========================================================
-  // VALIDASI JUMLAH ORANG
-  // =========================================================
+  // Validasi jumlah orang
   if (
     !Number.isInteger(Number(jumlah_orang)) ||
     Number(jumlah_orang) <= 0
@@ -122,9 +126,7 @@ const validateBooking = (req, res, next) => {
     });
   }
 
-  // =========================================================
-  // VALIDASI CATATAN
-  // =========================================================
+  // Validasi catatan
   if (
     catatan !== undefined &&
     catatan !== null &&
@@ -145,9 +147,7 @@ const validateBooking = (req, res, next) => {
 };
 
 
-// =========================================================
-// VALIDASI STATUS BOOKING OLEH ADMIN
-// =========================================================
+// Validasi status booking oleh admin
 const validateBookingStatus = (req, res, next) => {
   const { status } = req.body;
 
