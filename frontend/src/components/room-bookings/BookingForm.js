@@ -223,14 +223,6 @@ function BookingForm({
             </div>
           )}
 
-          {/* Informasi untuk Anggota */}
-          {!isAdmin && (
-            <p className="rb-time-info">
-              Data identitas dan email akan terhubung otomatis
-              dengan akun yang sedang kamu gunakan.
-            </p>
-          )}
-
           {/* Pilihan Ruangan */}
           <div className="form-group">
             <label className="form-label">Ruangan</label>
