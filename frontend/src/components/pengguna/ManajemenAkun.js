@@ -501,9 +501,8 @@ export default function ManajemenAkun() {
                         {/* 4. STATUS AKUN */}
                         <td>
                           <span
-                            className={`akun-status-pill ${
-                              isAktif ? 'aktif' : 'nonaktif'
-                            }`}
+                            className={`akun-status-pill ${isAktif ? 'aktif' : 'nonaktif'
+                              }`}
                           >
                             <span className="akun-status-dot" />
                             {isAktif ? 'Aktif' : 'Nonaktif'}
