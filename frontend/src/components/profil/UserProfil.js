@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import EditProfil from './EditProfil';
 import api, { IMAGE_URL } from '../../services/api';
 import '../../css/Profil.css';
+import '../../css/ManajemenAkun.css';
 
 const MAX_KUOTA_PINJAM = 3;
 const ITEMS_PER_PAGE = 10;
@@ -37,7 +38,6 @@ export default function UserProfil() {
       }
 
       const res = await api.get(`/auth/users/${userId}/detail`);
-
       const detail = res.data.data || {};
 
       setProfile(detail.user || null);
@@ -47,8 +47,8 @@ export default function UserProfil() {
     } catch (err) {
       setErrorMsg(
         err.response?.data?.message ||
-        err.message ||
-        'Gagal memuat profil pengguna.'
+          err.message ||
+          'Gagal memuat profil pengguna.'
       );
     } finally {
       setLoading(false);
@@ -102,19 +102,70 @@ export default function UserProfil() {
       : `${IMAGE_URL}${profile.foto_profil.startsWith('/') ? '' : '/'}${profile.foto_profil}`
     : null;
 
+  const parseLocalDate = (isoDate) => {
+    if (!isoDate) return null;
+    const datePart = String(isoDate).split('T')[0];
+    const parts = datePart.split('-');
+    if (parts.length === 3) {
+      const year = Number(parts[0]);
+      const month = Number(parts[1]) - 1;
+      const day = Number(parts[2]);
+      if (!Number.isNaN(year) && !Number.isNaN(month) && !Number.isNaN(day)) {
+        return new Date(year, month, day);
+      }
+    }
+    const parsed = new Date(isoDate);
+    return Number.isNaN(parsed.getTime()) ? null : parsed;
+  };
+
+  const formatTanggal = (isoDate) => {
+    if (!isoDate) return '-';
+    const d = parseLocalDate(isoDate);
+    if (!d) return isoDate;
+    return d.toLocaleDateString('id-ID', {
+      day: '2-digit',
+      month: 'short',
+      year: 'numeric',
+    });
+  };
+
+  const formatTanggalHari = (isoDate) => {
+    if (!isoDate) return '-';
+    const d = parseLocalDate(isoDate);
+    if (!d) return isoDate;
+    return d.toLocaleDateString('id-ID', {
+      weekday: 'long',
+      day: '2-digit',
+      month: 'short',
+      year: 'numeric',
+    });
+  };
+
+  const formatRupiah = (angka) =>
+    new Intl.NumberFormat('id-ID', {
+      style: 'currency',
+      currency: 'IDR',
+      minimumFractionDigits: 0,
+    }).format(angka || 0);
+
   // Hitung statistik riil dari data database (sama seperti DetailAkun.js)
   const statusAktifList = ['menunggu', 'disetujui', 'siap_diambil', 'dipinjam'];
   const jumlahBukuAktif = riwayatBuku.filter((item) =>
-    statusAktifList.includes((item.status || '').toLowerCase())
+    statusAktifList.includes(String(item.status || '').toLowerCase().trim())
   ).length;
   const sisaKuota = Math.max(0, MAX_KUOTA_PINJAM - jumlahBukuAktif);
 
   const selesaiList = riwayatBuku.filter(
-    (item) => (item.status || '').toLowerCase() === 'selesai'
+    (item) => String(item.status || '').toLowerCase().trim() === 'selesai'
   );
   const tepatWaktuCount = selesaiList.filter((item) => {
     if (!item.tanggal_pengembalian || !item.tanggal_jatuh_tempo) return true;
-    return new Date(item.tanggal_pengembalian) <= new Date(item.tanggal_jatuh_tempo);
+    const tglKembali = parseLocalDate(item.tanggal_pengembalian);
+    const tglTenggat = parseLocalDate(item.tanggal_jatuh_tempo);
+    if (!tglKembali || !tglTenggat) return true;
+    tglKembali.setHours(0, 0, 0, 0);
+    tglTenggat.setHours(0, 0, 0, 0);
+    return tglKembali <= tglTenggat;
   }).length;
   const persentaseKetepatan =
     selesaiList.length > 0
@@ -134,42 +185,13 @@ export default function UserProfil() {
     pageRuang * ITEMS_PER_PAGE
   );
 
-  const formatTanggal = (isoDate) => {
-    if (!isoDate) return '-';
-    const d = new Date(isoDate);
-    if (Number.isNaN(d.getTime())) return isoDate;
-    return d.toLocaleDateString('id-ID', {
-      day: '2-digit',
-      month: 'short',
-      year: 'numeric',
-    });
-  };
-
-  const formatTanggalHari = (isoDate) => {
-    if (!isoDate) return '-';
-    const d = new Date(isoDate);
-    if (Number.isNaN(d.getTime())) return isoDate;
-    return d.toLocaleDateString('id-ID', {
-      weekday: 'long',
-      day: '2-digit',
-      month: 'short',
-      year: 'numeric',
-    });
-  };
-
-  const formatRupiah = (angka) =>
-    new Intl.NumberFormat('id-ID', {
-      style: 'currency',
-      currency: 'IDR',
-      minimumFractionDigits: 0,
-    }).format(angka || 0);
-
   const getLoanDisplayInfo = (item) => {
-    const statusRaw = (item.status || '').toLowerCase();
+    const statusRaw = String(item.status || '').toLowerCase().trim();
+    const dendaTercatat = Number(item.jumlah_denda || 0);
     const today = new Date();
     today.setHours(0, 0, 0, 0);
 
-    const due = item.tanggal_jatuh_tempo ? new Date(item.tanggal_jatuh_tempo) : null;
+    const due = parseLocalDate(item.tanggal_jatuh_tempo);
     if (due) due.setHours(0, 0, 0, 0);
 
     const diffDays = due ? Math.round((due - today) / (1000 * 60 * 60 * 24)) : null;
@@ -182,7 +204,10 @@ export default function UserProfil() {
         badgeClass: 'user-pill-danger',
         badgeText: `Terlambat ${telatHari} Hari`,
         ketClass: 'text-danger-bold',
-        ketText: `Denda ${formatRupiah(telatHari * 1000)}`,
+        ketText: `Terlambat ${telatHari} Hari`,
+        dendaText: `Denda ${formatRupiah(
+          dendaTercatat > 0 ? dendaTercatat : telatHari * 1000
+        )}`,
       };
     }
 
@@ -194,6 +219,7 @@ export default function UserProfil() {
         badgeText: statusRaw === 'siap_diambil' ? 'Siap Diambil' : 'Sedang Dipinjam',
         ketClass: 'text-olive-bold',
         ketText: diffDays !== null && diffDays >= 0 ? `Sisa ${diffDays} Hari` : 'Aktif',
+        dendaText: dendaTercatat > 0 ? `Denda ${formatRupiah(dendaTercatat)}` : null,
       };
     }
 
@@ -205,6 +231,7 @@ export default function UserProfil() {
         badgeText: statusRaw === 'menunggu' ? 'Menunggu Konfirmasi' : 'Disetujui',
         ketClass: 'text-muted-normal',
         ketText: 'Menunggu pengambilan',
+        dendaText: dendaTercatat > 0 ? `Denda ${formatRupiah(dendaTercatat)}` : null,
       };
     }
 
@@ -216,36 +243,47 @@ export default function UserProfil() {
         badgeText: item.status,
         ketClass: 'text-muted-normal',
         ketText: '-',
+        dendaText: dendaTercatat > 0 ? `Denda ${formatRupiah(dendaTercatat)}` : null,
       };
     }
 
+    let isReturnedLate = false;
+    if (item.tanggal_pengembalian && due) {
+      const returnedDate = parseLocalDate(item.tanggal_pengembalian);
+      if (returnedDate) {
+        returnedDate.setHours(0, 0, 0, 0);
+        isReturnedLate = returnedDate > due;
+      }
+    }
+
     return {
-      isLate: false,
+      isLate: isReturnedLate,
       isActive: false,
       badgeClass: 'user-pill-sand',
       badgeText: 'Selesai',
-      ketClass: 'text-muted-normal',
-      ketText: 'Tepat Waktu',
+      ketClass: isReturnedLate ? 'text-danger-bold' : 'text-muted-normal',
+      ketText: isReturnedLate ? 'Terlambat' : 'Tepat Waktu',
+      dendaText: dendaTercatat > 0 ? `Denda ${formatRupiah(dendaTercatat)}` : null,
     };
   };
 
   const getRoomDisplayInfo = (rg) => {
-    const s = (rg.status || '').toLowerCase();
-    if (s === 'disetujui') {
+    const s = String(rg.status || '').toLowerCase().trim();
+    if (s === 'disetujui' || s === 'approved' || s === 'diterima') {
       return {
         isActive: true,
         badgeClass: 'user-pill-olive-solid',
-        badgeText: 'Mendatang / Aktif',
+        badgeText: 'Disetujui',
       };
     }
-    if (s === 'menunggu') {
+    if (s.includes('menunggu') || s === 'pending') {
       return {
         isActive: true,
         badgeClass: 'user-pill-info',
-        badgeText: 'Menunggu Persetujuan',
+        badgeText: 'Menunggu',
       };
     }
-    if (s === 'ditolak' || s === 'dibatalkan') {
+    if (s === 'ditolak' || s === 'dibatalkan' || s === 'rejected') {
       return {
         isActive: false,
         badgeClass: 'user-pill-danger',
@@ -255,9 +293,11 @@ export default function UserProfil() {
     return {
       isActive: false,
       badgeClass: 'user-pill-olive',
-      badgeText: 'Selesai',
+      badgeText: rg.status || 'Selesai',
     };
   };
+
+  const selectedLoanInfo = selectedLoan ? getLoanDisplayInfo(selectedLoan) : null;
 
   return (
     <div className="user-ref-page">
@@ -278,7 +318,11 @@ export default function UserProfil() {
             <div className="user-ref-meta">
               <div className="user-ref-name-row">
                 <h2>{namaUser}</h2>
-                <span className={`user-pill-status ${profile?.status === 'nonaktif' ? 'nonaktif' : 'aktif'}`}>
+                <span
+                  className={`user-pill-status ${
+                    profile?.status === 'nonaktif' ? 'nonaktif' : 'aktif'
+                  }`}
+                >
                   {profile?.status === 'nonaktif' ? 'Nonaktif' : 'Aktif'}
                 </span>
                 {profile?.nomor_anggota && (
@@ -357,7 +401,11 @@ export default function UserProfil() {
           </div>
 
           <div className={`user-ref-stat-box ${totalDendaAktif > 0 ? 'danger' : ''}`}>
-            <div className={`user-ref-stat-icon ${totalDendaAktif > 0 ? 'danger' : 'olive'}`}>
+            <div
+              className={`user-ref-stat-icon ${
+                totalDendaAktif > 0 ? 'danger' : 'olive'
+              }`}
+            >
               <span className="material-symbols-outlined">receipt_long</span>
             </div>
             <div className="user-ref-stat-body">
@@ -376,7 +424,7 @@ export default function UserProfil() {
       {/* 2. RIWAYAT PEMINJAMAN BUKU (PAGINATION 10 BARIS) */}
       <section className="card">
         <div className="user-ref-section-head">
-          <h3>Riwayat Peminjaman Buku</h3>
+          <h3>Riwayat Peminjaman Buku ({riwayatBuku.length})</h3>
           <p>Daftar seluruh peminjaman aktif, terlambat, dan yang telah selesai dikembalikan</p>
         </div>
 
@@ -424,7 +472,14 @@ export default function UserProfil() {
                           {info.badgeText}
                         </span>
                       </td>
-                      <td className={info.ketClass}>{info.ketText}</td>
+                      <td className={info.ketClass}>
+                        <div className="detail-ket-wrap">
+                          <span>{info.ketText}</span>
+                          {info.dendaText && (
+                            <span className="detail-ket-denda">{info.dendaText}</span>
+                          )}
+                        </div>
+                      </td>
                       <td style={{ textAlign: 'right' }}>
                         <button
                           type="button"
@@ -447,7 +502,8 @@ export default function UserProfil() {
           <div className="table-pagination-bar">
             <span className="pagination-info">
               Menampilkan {(pageBuku - 1) * ITEMS_PER_PAGE + 1} –{' '}
-              {Math.min(pageBuku * ITEMS_PER_PAGE, riwayatBuku.length)} dari {riwayatBuku.length} riwayat (Halaman {pageBuku} dari {totalPagesBuku})
+              {Math.min(pageBuku * ITEMS_PER_PAGE, riwayatBuku.length)} dari{' '}
+              {riwayatBuku.length} riwayat (Halaman {pageBuku} dari {totalPagesBuku})
             </span>
 
             <div className="pagination-controls">
@@ -476,7 +532,7 @@ export default function UserProfil() {
       {/* 3. RIWAYAT PEMINJAMAN RUANGAN (PAGINATION 10 BARIS) */}
       <section className="card">
         <div className="user-ref-section-head">
-          <h3>Riwayat Peminjaman Ruangan</h3>
+          <h3>Riwayat Peminjaman Ruangan ({riwayatRuang.length})</h3>
           <p>Daftar reservasi ruang diskusi dan fasilitas studi bersama</p>
         </div>
 
@@ -486,6 +542,7 @@ export default function UserProfil() {
               <tr>
                 <th>RUANG &amp; LOKASI</th>
                 <th>TANGGAL &amp; SESI WAKTU</th>
+                <th>PESERTA</th>
                 <th>STATUS</th>
                 <th style={{ textAlign: 'right' }}>AKSI</th>
               </tr>
@@ -493,7 +550,7 @@ export default function UserProfil() {
             <tbody>
               {paginatedRuang.length === 0 ? (
                 <tr>
-                  <td colSpan="4" className="empty-table-state">
+                  <td colSpan="5" className="empty-table-state">
                     Belum ada riwayat peminjaman ruangan.
                   </td>
                 </tr>
@@ -503,20 +560,21 @@ export default function UserProfil() {
                   return (
                     <tr
                       key={rg.id_peminjaman_ruang}
-                      className={info.isActive ? 'row-tint-olive' : ''}
+                      className={info.isActive ? '' : 'row-tint-danger'}
                     >
                       <td>
                         <div className="cell-title-main">
                           {rg.nama_ruang || `Ruang #${rg.id_ruang}`}
                         </div>
                         <div className="cell-title-sub">
-                          {rg.lokasi || `Kapasitas ${rg.jumlah_orang || 1} orang`}
+                          {rg.lokasi || 'Gedung Perpustakaan'}
                         </div>
                       </td>
                       <td>
                         {formatTanggalHari(rg.tanggal_peminjaman)} •{' '}
                         {rg.jam_mulai?.slice(0, 5)} - {rg.jam_selesai?.slice(0, 5)}
                       </td>
+                      <td>{rg.jumlah_orang || 1} Orang</td>
                       <td>
                         <span className={`user-pill-badge ${info.badgeClass}`}>
                           {info.badgeText}
@@ -544,7 +602,8 @@ export default function UserProfil() {
           <div className="table-pagination-bar">
             <span className="pagination-info">
               Menampilkan {(pageRuang - 1) * ITEMS_PER_PAGE + 1} –{' '}
-              {Math.min(pageRuang * ITEMS_PER_PAGE, riwayatRuang.length)} dari {riwayatRuang.length} riwayat (Halaman {pageRuang} dari {totalPagesRuang})
+              {Math.min(pageRuang * ITEMS_PER_PAGE, riwayatRuang.length)} dari{' '}
+              {riwayatRuang.length} riwayat (Halaman {pageRuang} dari {totalPagesRuang})
             </span>
 
             <div className="pagination-controls">
@@ -580,7 +639,7 @@ export default function UserProfil() {
       )}
 
       {/* MODAL DETAIL PEMINJAMAN BUKU */}
-      {selectedLoan && (
+      {selectedLoan && selectedLoanInfo && (
         <div className="modal-overlay">
           <div className="modal-edit-card" style={{ maxWidth: '440px' }}>
             <div className="modal-top-bar">
@@ -619,7 +678,14 @@ export default function UserProfil() {
               </div>
               <div className="detail-modal-row">
                 <span>Status Saat Ini</span>
-                <strong style={{ textTransform: 'capitalize' }}>{selectedLoan.status}</strong>
+                <strong>{selectedLoanInfo.badgeText}</strong>
+              </div>
+              <div className="detail-modal-row">
+                <span>Keterangan</span>
+                <strong>
+                  {selectedLoanInfo.ketText}
+                  {selectedLoanInfo.dendaText ? ` • ${selectedLoanInfo.dendaText}` : ''}
+                </strong>
               </div>
             </div>
 
@@ -659,7 +725,7 @@ export default function UserProfil() {
               </div>
               <div className="detail-modal-row">
                 <span>Lokasi</span>
-                <strong>{selectedRoom.lokasi || '-'}</strong>
+                <strong>{selectedRoom.lokasi || 'Gedung Perpustakaan'}</strong>
               </div>
               <div className="detail-modal-row">
                 <span>Tanggal &amp; Sesi</span>
@@ -670,11 +736,11 @@ export default function UserProfil() {
               </div>
               <div className="detail-modal-row">
                 <span>Jumlah Peserta</span>
-                <strong>{selectedRoom.jumlah_orang} Orang</strong>
+                <strong>{selectedRoom.jumlah_orang || 1} Orang</strong>
               </div>
               <div className="detail-modal-row">
                 <span>Status Reservasi</span>
-                <strong style={{ textTransform: 'capitalize' }}>{selectedRoom.status}</strong>
+                <strong>{getRoomDisplayInfo(selectedRoom).badgeText}</strong>
               </div>
             </div>
 

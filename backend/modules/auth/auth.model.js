@@ -152,6 +152,7 @@ const getAllUsersWithSummary = async () => {
        u.foto_profil,
        u.dibuat_pada,
        COALESCE(p_agg.buku_dipinjam, 0)::int AS buku_dipinjam,
+       COALESCE(p_agg.total_pinjam, 0)::int AS total_pinjam,
        COALESCE(p_agg.jumlah_terlambat, 0)::int AS jumlah_terlambat,
        COALESCE(p_agg.hari_terlambat_maks, 0)::int AS hari_terlambat_maks,
        COALESCE(d_agg.denda_belum_lunas, 0)::numeric AS denda_belum_lunas
@@ -162,6 +163,9 @@ const getAllUsersWithSummary = async () => {
          COUNT(*) FILTER (
            WHERE LOWER(status) IN ('menunggu', 'disetujui', 'siap_diambil', 'dipinjam')
          ) AS buku_dipinjam,
+         COUNT(*) FILTER (
+           WHERE LOWER(status) NOT IN ('ditolak', 'dibatalkan', 'kedaluwarsa')
+         ) AS total_pinjam,
          COUNT(*) FILTER (
            WHERE LOWER(status) = 'dipinjam' AND tanggal_jatuh_tempo < CURRENT_DATE
          ) AS jumlah_terlambat,
@@ -242,14 +246,16 @@ const getUserDetailWithHistory = async (id_pengguna) => {
     [id_pengguna]
   );
 
-  // 3. Total denda belum lunas
+  // 3. Total riwayat denda & denda belum lunas
   const dendaRes = await pool.query(
-    `SELECT COALESCE(SUM(dn.jumlah_denda), 0)::numeric AS total_denda
+    `SELECT
+       COALESCE(SUM(dn.jumlah_denda), 0)::numeric AS total_semua_denda,
+       COALESCE(SUM(dn.jumlah_denda) FILTER (WHERE LOWER(dn.status_pembayaran) <> 'lunas'), 0)::numeric AS total_denda_belum_lunas
      FROM public.denda dn
      JOIN public.pengembalian pg ON pg.id_pengembalian = dn.id_pengembalian
      JOIN public.detail_peminjaman dp ON dp.id_detail_peminjaman = pg.id_detail_peminjaman
      JOIN public.peminjaman pm ON pm.id_peminjaman = dp.id_peminjaman
-     WHERE pm.id_pengguna = $1 AND LOWER(dn.status_pembayaran) <> 'lunas'`,
+     WHERE pm.id_pengguna = $1`,
     [id_pengguna]
   );
 
@@ -257,7 +263,8 @@ const getUserDetailWithHistory = async (id_pengguna) => {
     user,
     riwayat_buku: riwayatRes.rows,
     riwayat_ruang: ruangRes.rows,
-    total_denda_aktif: Number(dendaRes.rows[0]?.total_denda || 0),
+    total_denda_aktif: Number(dendaRes.rows[0]?.total_semua_denda || 0),
+    total_denda_belum_lunas: Number(dendaRes.rows[0]?.total_denda_belum_lunas || 0),
   };
 };
 
