@@ -1,3 +1,4 @@
+
 import React, { useEffect, useState } from "react";
 import roomBookingApi from "../../services/roomBookingApi";
 
@@ -14,7 +15,6 @@ function BookingForm({
   const [submitError, setSubmitError] = useState("");
 
   const [formData, setFormData] = useState({
-    nama_pengguna: "",
     email: "",
     id_ruang: initialRoomId ? String(initialRoomId) : "",
     jumlah_orang: "",
@@ -118,10 +118,9 @@ function BookingForm({
 
     if (!validasiJam()) return;
 
-    const namaInput = formData.nama_pengguna.trim();
     const emailInput = formData.email.trim();
 
-    // Validasi identitas berdasarkan role
+    // Validasi email hanya untuk Admin
     if (isAdmin) {
       if (!emailInput) {
         setSubmitError("Email anggota wajib diisi.");
@@ -134,11 +133,6 @@ function BookingForm({
 
       if (!emailValid) {
         setSubmitError("Masukkan email anggota yang valid.");
-        return;
-      }
-    } else {
-      if (!namaInput) {
-        setSubmitError("Nama Pemesan wajib diisi.");
         return;
       }
     }
@@ -162,11 +156,10 @@ function BookingForm({
     }
 
     // Admin mengirim email anggota.
-    // Anggota mengirim nama; identitas akun diambil backend dari token login.
+    // Anggota tidak mengirim identitas karena backend mengambilnya
+    // secara otomatis dari token login.
     const dataReservasi = {
-      ...(isAdmin
-        ? { email: emailInput }
-        : { nama_pengguna: namaInput }),
+      ...(isAdmin ? { email: emailInput } : {}),
       id_ruang: Number(formData.id_ruang),
       tanggal_peminjaman: formData.tanggal_peminjaman,
       jam_mulai: formData.jam_mulai,
@@ -212,13 +205,11 @@ function BookingForm({
         </div>
 
         <form onSubmit={handleSubmit}>
-          {/* Identitas Pemesan */}
-          <div className="form-group">
-            <label className="form-label">
-              {isAdmin ? "Email Anggota" : "Nama Pemesan"}
-            </label>
+          {/* Email Anggota hanya untuk Admin */}
+          {isAdmin && (
+            <div className="form-group">
+              <label className="form-label">Email Anggota</label>
 
-            {isAdmin ? (
               <input
                 type="email"
                 name="email"
@@ -229,26 +220,16 @@ function BookingForm({
                 maxLength="150"
                 required
               />
-            ) : (
-              <>
-                <input
-                  type="text"
-                  name="nama_pengguna"
-                  className="form-control"
-                  value={formData.nama_pengguna}
-                  onChange={handleChange}
-                  placeholder="Masukkan nama pemesan"
-                  maxLength="150"
-                  required
-                />
+            </div>
+          )}
 
-                <small>
-                  Email akun yang sedang login akan dihubungkan
-                  otomatis dengan reservasi kamu.
-                </small>
-              </>
-            )}
-          </div>
+          {/* Informasi untuk Anggota */}
+          {!isAdmin && (
+            <p className="rb-time-info">
+              Data identitas dan email akan terhubung otomatis
+              dengan akun yang sedang kamu gunakan.
+            </p>
+          )}
 
           {/* Pilihan Ruangan */}
           <div className="form-group">

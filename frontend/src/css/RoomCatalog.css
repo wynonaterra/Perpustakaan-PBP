@@ -675,3 +675,448 @@
 .room-management-page * {
   font-family: 'Plus Jakarta Sans', sans-serif;
 }
+
+
+/* =================================
+   BOOKING HISTORY - ANGGOTA
+   FILTER STATUS MODEL ADMIN
+================================= */
+
+/* PENCARIAN */
+.booking-history-search {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  box-sizing: border-box;
+  padding: 0 15px;
+  margin-bottom: 22px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-light);
+  border-radius: 10px;
+  box-shadow: var(--shadow-sm);
+}
+
+.booking-history-search > span {
+  color: var(--color-walnut-muted);
+  font-size: 23px;
+}
+
+.booking-history-search input {
+  flex: 1;
+  min-width: 0;
+  padding: 14px 0;
+  border: none;
+  outline: none;
+  background: transparent;
+  color: var(--color-walnut);
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-size: 13px;
+}
+
+.booking-history-search input::placeholder {
+  color: var(--color-walnut-muted);
+}
+
+.booking-history-search button {
+  border: none;
+  background: transparent;
+  color: var(--color-walnut-muted);
+  font-size: 21px;
+  cursor: pointer;
+}
+
+/* FILTER STATUS */
+.booking-history-filter-section {
+  margin-bottom: 22px;
+}
+
+.booking-history-filter-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 13px;
+}
+
+.booking-history-filter-heading h3 {
+  margin: 0;
+  color: var(--color-walnut);
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.booking-history-filter-heading > span {
+  color: var(--color-walnut-muted);
+  font-size: 12px;
+}
+
+/* FILTER PILLS */
+.booking-history-filter-pills {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 9px;
+}
+
+.booking-history-filter-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 9px 15px;
+  border: 1px solid var(--border-light);
+  border-radius: 30px;
+  background: var(--bg-surface);
+  color: var(--color-walnut-muted);
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.booking-history-filter-pill:hover {
+  border-color: var(--color-olive);
+  color: var(--color-olive-dark);
+  background: #f5f7f1;
+}
+
+.booking-history-filter-pill.active {
+  background: var(--color-olive);
+  border-color: var(--color-olive);
+  color: #ffffff;
+  box-shadow: 0 3px 9px rgba(82, 97, 65, 0.15);
+}
+
+.booking-history-filter-count {
+  font-size: 11px;
+  opacity: 0.8;
+}
+
+/* TABEL */
+.booking-history-table-wrapper {
+  overflow-x: auto;
+}
+
+.booking-history-table {
+  min-width: 760px;
+}
+
+/* STATUS BADGE */
+.booking-history-status {
+  display: inline-block;
+  padding: 6px 11px;
+  border-radius: 20px;
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.booking-history-status.menunggu {
+  background: #fff2d9;
+  color: #93651d;
+}
+
+.booking-history-status.disetujui {
+  background: #e7f1e4;
+  color: #496b3c;
+}
+
+.booking-history-status.ditolak,
+.booking-history-status.dibatalkan {
+  background: #fce8e6;
+  color: #a13e35;
+}
+
+.booking-history-status.selesai {
+  background: #e5eef5;
+  color: #42647e;
+}
+
+/* FOOTER TABEL */
+.booking-history-footer {
+  margin-top: 14px;
+  color: var(--color-walnut-muted);
+  font-size: 12px;
+  text-align: right;
+}
+
+/* REFRESH BUTTON */
+.booking-refresh-button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+/* RESPONSIVE */
+@media (max-width: 700px) {
+  .booking-history-filter-pills {
+    gap: 8px;
+  }
+
+  .booking-history-filter-pill {
+    padding: 8px 12px;
+    font-size: 11px;
+  }
+
+  .booking-history-filter-heading {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .booking-history-footer {
+    text-align: left;
+  }
+}
+
+
+/* SEARCH DAN FILTER RIWAYAT BOOKING ANGGOTA */
+.booking-history-tools {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-width: 0;
+  margin-bottom: 22px;
+  padding: 18px;
+  background: #7d8d6a;
+  border-radius: 14px;
+  box-sizing: border-box;
+}
+
+/* SEARCH */
+.booking-history-search-wrapper {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: 1 1 0;
+  min-width: 0;
+  height: 42px;
+  padding: 0 13px;
+  background: #ffffff;
+  border: 1px solid #e6e9e2;
+  border-radius: 9px;
+  box-sizing: border-box;
+  overflow: hidden;
+}
+
+.booking-history-search-icon {
+  flex: 0 0 17px;
+  color: #78836d;
+  font-size: 19px;
+}
+
+.booking-history-search-wrapper input {
+  flex: 1 1 auto;
+  width: 100%;
+  min-width: 0;
+  height: 100%;
+  padding: 0;
+  margin: 0;
+  border: none;
+  outline: none;
+  background: transparent;
+  color: #343a30;
+  font-family: "Plus Jakarta Sans", sans-serif;
+  font-size: 14px;
+  box-shadow: none;
+}
+
+.booking-history-search-wrapper input:focus {
+  border: none;
+  outline: none;
+  box-shadow: none;
+}
+
+.booking-history-search-wrapper input::placeholder {
+  color: #a0a69a;
+}
+
+.booking-history-search-clear {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 22px;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: #eef0eb;
+  color: #66715b;
+  font-size: 17px;
+  cursor: pointer;
+}
+
+/* FILTER STATUS */
+.booking-history-filter-bar {
+  display: inline-flex;
+  align-items: center;
+  flex: 0 0 auto;
+  max-width: 100%;
+  height: 42px;
+  padding: 4px;
+  background: #ffffff;
+  border: 1px solid #e6e9e2;
+  border-radius: 9px;
+  box-sizing: border-box;
+  overflow-x: auto;
+  overflow-y: hidden;
+}
+
+.booking-history-filter-pills {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  width: max-content;
+  flex: 0 0 auto;
+}
+
+.booking-history-filter-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  height: 32px;
+  padding: 0 11px;
+  border: none;
+  border-radius: 7px;
+  background: transparent;
+  color: #66715b;
+  font-family: "Plus Jakarta Sans", sans-serif;
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background 0.2s ease, color 0.2s ease;
+}
+
+.booking-history-filter-pill:hover {
+  background: #eef1e9;
+  color: #536247;
+}
+
+.booking-history-filter-pill.active {
+  background: #7d8d6a;
+  color: #ffffff;
+}
+
+.booking-history-filter-count {
+  color: inherit;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+/* RESPONSIVE */
+@media (max-width: 1100px) {
+  .booking-history-tools {
+    flex-wrap: wrap;
+  }
+
+  .booking-history-search-wrapper {
+    flex: 1 1 300px;
+  }
+}
+
+@media (max-width: 768px) {
+  .booking-history-tools {
+    flex-direction: column;
+    align-items: stretch;
+    padding: 16px;
+  }
+
+  .booking-history-search-wrapper {
+    flex: 1 1 auto;
+    width: 100%;
+  }
+
+  .booking-history-filter-bar {
+    width: 100%;
+  }
+}
+
+@media (max-width: 480px) {
+  .booking-history-tools {
+    padding: 13px;
+    border-radius: 10px;
+  }
+
+  .booking-history-filter-pill {
+    padding: 0 8px;
+    font-size: 12px;
+  }
+
+  .booking-history-filter-count {
+    font-size: 12px;
+  }
+}
+
+.booking-history-detail-button {
+  padding: 8px 13px;
+  border: none;
+  border-radius: 7px;
+  background: #7d8d6a;
+  color: #ffffff;
+  font-family: "Plus Jakarta Sans", sans-serif;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.2s ease;
+}
+
+.booking-history-detail-button:hover {
+  background: #6d7d5b;
+}
+
+
+/* SEARCH LEBIH PANJANG, FILTER LEBIH RINGKAS */
+.booking-history-tools {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-width: 0;
+  padding: 18px;
+  background: #7d8d6a;
+  border-radius: 14px;
+  box-sizing: border-box;
+}
+
+.booking-history-search-wrapper {
+  flex: 1 1 auto;
+  min-width: 0;
+  width: auto;
+}
+
+.booking-history-filter-bar {
+  flex: 0 1 auto;
+  width: auto;
+  max-width: 48%;
+}
+
+.booking-history-filter-pills {
+  width: max-content;
+}
+
+.booking-history-filter-pill {
+  padding: 0 9px;
+  gap: 3px;
+  font-size: 12px;
+}
+
+.booking-history-filter-count {
+  font-size: 12px;
+}
+
+@media (max-width: 768px) {
+  .booking-history-tools {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .booking-history-search-wrapper,
+  .booking-history-filter-bar {
+    width: 100%;
+    max-width: 100%;
+  }
+}
