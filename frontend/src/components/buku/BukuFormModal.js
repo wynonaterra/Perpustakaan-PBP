@@ -211,7 +211,14 @@ export default function BukuFormModal({
                 <button
                   type="button"
                   className={`mb-cover-tab ${coverMode === 'url' ? 'active' : ''}`}
-                  onClick={() => setCoverMode('url')}
+                  onClick={() => {
+                    setCoverMode('url');
+                    setSelectedFile(null);
+                    if (formData.gambar_sampul?.startsWith('/uploads/')) {
+                      setFormData((prev) => ({ ...prev, gambar_sampul: '' }));
+                      setPreviewUrl('');
+                    }
+                  }}
                 >
                   Pakai Link URL
                 </button>
@@ -233,13 +240,18 @@ export default function BukuFormModal({
                   />
                 </label>
               ) : (
-                <input
-                  type="text"
-                  className="form-control"
-                  placeholder="https://covers.openlibrary.org/..."
-                  value={formData.gambar_sampul}
-                  onChange={(e) => handleUrlChange(e.target.value)}
-                />
+                <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: '4px' }}>
+                  <input
+                    type="text"
+                    className="form-control"
+                    placeholder="https://contoh.com/gambar-sampul.jpg"
+                    value={formData.gambar_sampul}
+                    onChange={(e) => handleUrlChange(e.target.value)}
+                  />
+                  <small style={{ color: 'var(--color-walnut-muted)', fontSize: '11.5px' }}>
+                    Gunakan link langsung ke file gambar (klik kanan gambar &rarr; Copy Image Address).
+                  </small>
+                </div>
               )}
 
               {previewUrl && (
