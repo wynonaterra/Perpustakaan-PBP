@@ -1,4 +1,4 @@
-const pool = require('../../config/database');
+const pool = require('../../config/database'); 
 
 const getDashboardData = async (req, res) => {
   try {
@@ -8,23 +8,22 @@ const getDashboardData = async (req, res) => {
         COALESCE((SELECT SUM(stok_total) FROM public.buku), 0)::int AS total_buku,
         COALESCE((SELECT COUNT(*) FROM public.pengguna WHERE peran = 'anggota' AND status = 'aktif'), 0)::int AS total_anggota,
         COALESCE((SELECT COUNT(*) FROM public.peminjaman WHERE status IN ('dipinjam', 'siap_diambil')), 0)::int AS sedang_dipinjam,
-        COALESCE((SELECT SUM(jumlah_denda) FROM public.denda), 0)::numeric AS total_denda
+        COALESCE((SELECT SUM(jumlah_denda) FROM public.denda WHERE status_pembayaran = 'belum_bayar'), 0)::numeric AS total_denda_belum_lunas
     `;
     const statsResult = await pool.query(statsQuery);
-    const rawStats = statsResult.rows[0] || {};
+    const rawStats = statsResult.rows[0];
 
     const stats = {
       totalBuku: Number(rawStats.total_buku || 0),
       totalAnggota: Number(rawStats.total_anggota || 0),
       sedangDipinjam: Number(rawStats.sedang_dipinjam || 0),
-      totalDenda: Number(rawStats.total_denda || 0),
+      totalDendaBelumLunas: Number(rawStats.total_denda_belum_lunas || 0),
     };
 
-    // 2. Sirkulasi Peminjaman Terbaru (diurutkan dari terbaru)
+    // 2. Sirkulasi Peminjaman Terbaru (5 transaksi terakhir + daftar judul buku dari detail_peminjaman)
     const recentLoansQuery = `
       SELECT
         p.id_peminjaman,
-        p.tanggal_peminjaman,
         u.nama AS nama_anggota,
         COALESCE(
           STRING_AGG(DISTINCT b.judul, ', '),
@@ -39,6 +38,7 @@ const getDashboardData = async (req, res) => {
       LEFT JOIN public.buku b ON eb.id_buku = b.id_buku
       GROUP BY p.id_peminjaman, u.nama, p.tanggal_jatuh_tempo, p.status, p.tanggal_peminjaman
       ORDER BY p.tanggal_peminjaman DESC, p.id_peminjaman DESC
+      LIMIT 5
     `;
     const recentLoansResult = await pool.query(recentLoansQuery);
 
@@ -67,7 +67,6 @@ const getDashboardData = async (req, res) => {
       return {
         id: `PJM-${String(row.id_peminjaman).padStart(3, '0')}`,
         raw_id: row.id_peminjaman,
-        tanggal_peminjaman: row.tanggal_peminjaman,
         nama_anggota: row.nama_anggota,
         judul_buku: row.judul_buku,
         tgl_kembali: row.tanggal_jatuh_tempo
@@ -81,7 +80,7 @@ const getDashboardData = async (req, res) => {
       };
     });
 
-    // 3. Reservasi Ruangan Aktif (yang belum disetujui, diurutkan by datetime terdekat)
+    // 3. Jadwal Ruangan Hari Ini (atau jadwal terdekat aktif)
     const roomBookingsQuery = `
       SELECT
         pr.id_peminjaman_ruang AS id,
@@ -94,8 +93,10 @@ const getDashboardData = async (req, res) => {
       FROM public.peminjaman_ruang pr
       JOIN public.ruang r ON pr.id_ruang = r.id_ruang
       LEFT JOIN public.pengguna u ON pr.id_pengguna = u.id_pengguna
-      WHERE LOWER(TRIM(pr.status)) = 'menunggu'
-      ORDER BY pr.tanggal_peminjaman ASC, pr.jam_mulai ASC, pr.id_peminjaman_ruang ASC
+      WHERE pr.tanggal_peminjaman >= CURRENT_DATE
+        AND pr.status IN ('menunggu', 'disetujui')
+      ORDER BY pr.tanggal_peminjaman ASC, pr.jam_mulai ASC
+      LIMIT 5
     `;
     const roomBookingsResult = await pool.query(roomBookingsQuery);
 
@@ -113,11 +114,8 @@ const getDashboardData = async (req, res) => {
         id: row.id,
         nama_ruang: row.nama_ruang,
         peminjam: row.peminjam,
-        tanggal_peminjaman: row.tanggal_peminjaman,
-        jam_mulai: row.jam_mulai,
-        jam_selesai: row.jam_selesai,
         waktu: `${tgl} • ${jamMulai} - ${jamSelesai} WIB`,
-        status: 'Menunggu',
+        status: row.status === 'disetujui' ? 'Disetujui' : 'Menunggu',
       };
     });
 
