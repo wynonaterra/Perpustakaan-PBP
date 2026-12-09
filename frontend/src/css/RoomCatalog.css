@@ -770,3 +770,71 @@
     padding: 14px 12px;
   }
 }
+
+
+/* WARNA STATUS RIWAYAT BOOKING */
+
+/* Menunggu - Merah */
+.booking-history-status.menunggu {
+  background-color: #fde8e8 !important;
+  color: #c0392b !important;
+  border: 1px solid #f5c6c6 !important;
+}
+
+/* Ditolak - Abu-abu */
+.booking-history-status.ditolak {
+  background-color: #eeeeee !important;
+  color: #6b7280 !important;
+  border: 1px solid #d9dce1 !important;
+}
+
+/* Disetujui - Biru */
+.booking-history-status.disetujui {
+  background-color: #e3efff !important;
+  color: #2864ad !important;
+  border: 1px solid #c5dcfb !important;
+}
+
+/* Selesai - Hijau */
+.booking-history-status.selesai {
+  background-color: #e5f4e8 !important;
+  color: #34804a !important;
+  border: 1px solid #c6e5cd !important;
+}
+
+/* Dibatalkan - Abu-abu gelap */
+.booking-history-status.dibatalkan {
+  background-color: #eeeeee !important;
+  color: #555555 !important;
+  border: 1px solid #d9dce1 !important;
+}
+
+/* Sedikit mengecilkan font Riwayat Booking */
+.booking-history-page {
+  font-size: 13px;
+}
+
+.booking-history-header h1 {
+  font-size: 26px;
+}
+
+.booking-history-header p {
+  font-size: 13px;
+}
+
+.booking-history-table th {
+  font-size: 12px;
+}
+
+.booking-history-table td {
+  font-size: 13px;
+}
+
+.booking-history-status {
+  font-size: 11px;
+}
+
+.booking-history-detail-button,
+.booking-refresh-button {
+  font-size: 12px;
+}
