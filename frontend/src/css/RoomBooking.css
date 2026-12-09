@@ -848,3 +848,698 @@
     font-size: 13px;
   }
 }
+
+
+/* =====================================
+   BOOKING FORM - ANGGOTA
+===================================== */
+
+.rb-modal {
+  font-family: "Plus Jakarta Sans", sans-serif;
+}
+
+.rb-modal form {
+  padding-top: 20px;
+}
+
+.rb-modal .form-group {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 18px;
+}
+
+.rb-modal .form-label {
+  display: block;
+  margin: 0;
+  color: #41483a;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.rb-modal .form-control {
+  display: block;
+  width: 100%;
+  min-height: 43px;
+  padding: 10px 13px;
+  border: 1px solid #dfe4d9;
+  border-radius: 8px;
+  outline: none;
+  background: #ffffff;
+  color: #3e4438;
+  font-family: "Plus Jakarta Sans", sans-serif;
+  font-size: 13px;
+  box-sizing: border-box;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.rb-modal .form-control:focus {
+  border-color: #7d8d6a;
+  box-shadow: 0 0 0 3px rgba(125, 141, 106, 0.12);
+}
+
+.rb-modal .form-control::placeholder {
+  color: #a0a69a;
+}
+
+.rb-modal select.form-control {
+  cursor: pointer;
+}
+
+.rb-modal textarea.form-control {
+  min-height: 90px;
+  resize: vertical;
+}
+
+/* SESI WAKTU */
+
+.rb-time-inputs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.rb-time-inputs > div {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  min-width: 0;
+}
+
+.rb-time-label {
+  color: #69745d;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.rb-time-info {
+  margin: 9px 0 0;
+  color: #858b7f;
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+.rb-time-error {
+  margin: 7px 0 0;
+  color: #bd6259;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+/* TOMBOL FORM */
+
+.rb-form-actions {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 10px;
+  margin-top: 24px;
+  padding-top: 18px;
+  border-top: 1px solid #e9ece6;
+}
+
+.rb-form-actions .btn {
+  min-height: 40px;
+  padding: 10px 19px;
+  border: none;
+  border-radius: 8px;
+  font-family: "Plus Jakarta Sans", sans-serif;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: 0.2s ease;
+}
+
+.rb-form-actions .btn-primary {
+  background: #7d8d6a;
+  color: #ffffff;
+}
+
+.rb-form-actions .btn-primary:hover {
+  background: #6d7d5b;
+}
+
+.rb-form-actions .btn-secondary {
+  background: #eef0eb;
+  color: #657354;
+}
+
+.rb-form-actions .btn-secondary:hover {
+  background: #e1e5da;
+}
+
+.rb-form-actions .btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+/* RESPONSIVE FORM */
+
+@media (max-width: 480px) {
+  .rb-modal {
+    padding: 19px;
+  }
+
+  .rb-modal .form-group {
+    margin-bottom: 15px;
+  }
+
+  .rb-time-inputs {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+
+  .rb-form-actions {
+    flex-direction: column-reverse;
+  }
+
+  .rb-form-actions .btn {
+    width: 100%;
+  }
+}
+
+
+/* =========================================
+   ROOM CATALOG - BOOKING RUANGAN
+========================================= */
+
+.room-catalog-page {
+  width: 100%;
+  font-family: "Plus Jakarta Sans", sans-serif;
+  color: #343a30;
+}
+
+/* HEADER */
+
+.catalog-header {
+  width: 100%;
+  min-height: 155px;
+  padding: 24px 28px;
+  margin-bottom: 22px;
+  border-radius: 15px;
+  background: var(--color-olive, #7d8d6a);
+  box-shadow: 0 5px 15px rgba(82, 97, 65, 0.15);
+  box-sizing: border-box;
+}
+
+.catalog-eyebrow {
+  display: inline-block;
+  margin-bottom: 7px;
+  color: rgba(255, 255, 255, 0.85);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 1.5px;
+}
+
+.catalog-header h1 {
+  margin: 0;
+  color: #fff;
+  font-family: "Source Serif 4", serif;
+  font-size: 27px;
+  font-weight: 700;
+}
+
+.catalog-header p {
+  margin: 7px 0 0;
+  color: rgba(255, 255, 255, 0.9);
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+/* INFORMASI PEMINJAMAN */
+
+.catalog-information {
+  display: flex;
+  align-items: flex-start;
+  gap: 13px;
+  padding: 17px 20px;
+  margin-bottom: 22px;
+  border: 1px solid #e4e9dc;
+  border-radius: 11px;
+  background: #f7f9f3;
+}
+
+.catalog-information-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 25px;
+  height: 25px;
+  border-radius: 50%;
+  background: #7d8d6a;
+  color: #fff;
+  font-weight: 700;
+}
+
+.catalog-information strong {
+  color: #536247;
+  font-size: 13px;
+}
+
+.catalog-information p {
+  margin: 5px 0 0;
+  color: #737b69;
+  font-size: 11px;
+  line-height: 1.7;
+}
+
+/* TOOLBAR */
+
+.catalog-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  margin-bottom: 25px;
+}
+
+.catalog-search {
+  display: flex;
+  align-items: center;
+  flex: 1;
+  gap: 10px;
+  height: 43px;
+  padding: 0 14px;
+  border: 1px solid #e3e7dc;
+  border-radius: 9px;
+  background: #fff;
+  box-sizing: border-box;
+}
+
+.catalog-search span {
+  color: #78836d;
+  font-size: 20px;
+}
+
+.catalog-search input {
+  width: 100%;
+  height: 100%;
+  border: none;
+  outline: none;
+  background: transparent;
+  color: #343a30;
+  font-family: inherit;
+  font-size: 12px;
+}
+
+.catalog-search input::placeholder {
+  color: #a0a69a;
+}
+
+.catalog-toolbar select {
+  min-width: 165px;
+  height: 43px;
+  padding: 0 12px;
+  border: 1px solid #e3e7dc;
+  border-radius: 9px;
+  background: #fff;
+  color: #66715b;
+  font-family: inherit;
+  font-size: 11px;
+  outline: none;
+  cursor: pointer;
+}
+
+/* SECTION HEADING */
+
+.catalog-section-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 17px;
+}
+
+.catalog-section-heading h2 {
+  margin: 0;
+  color: #343a30;
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.catalog-section-heading p {
+  margin: 5px 0 0;
+  color: #92998b;
+  font-size: 11px;
+}
+
+/* ROOM GRID */
+
+.catalog-room-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 20px;
+  width: 100%;
+}
+
+/* ROOM CARD */
+
+.catalog-room-card {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid #e8ebe3;
+  border-radius: 13px;
+  background: #fff;
+  box-shadow: 0 3px 12px rgba(50, 60, 40, 0.05);
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.catalog-room-card:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 7px 18px rgba(50, 60, 40, 0.1);
+}
+
+/* ROOM IMAGE */
+
+.catalog-room-image {
+  position: relative;
+  width: 100%;
+  height: 190px;
+  overflow: hidden;
+  background: #f0f2eb;
+}
+
+.catalog-room-image img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.catalog-no-image {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  color: #92998b;
+  font-size: 12px;
+}
+
+/* STATUS */
+
+.catalog-status {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  padding: 6px 11px;
+  border-radius: 20px;
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.catalog-status.active {
+  background: #e8f3e5;
+  color: #54804b;
+}
+
+.catalog-status.inactive {
+  background: #fae8e6;
+  color: #b45d55;
+}
+
+/* ROOM CONTENT */
+
+.catalog-room-content {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  padding: 18px;
+}
+
+.catalog-room-content h3 {
+  margin: 0 0 12px;
+  color: #343a30;
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.catalog-room-content > p {
+  margin: 0 0 9px;
+  color: #68715f;
+  font-size: 11px;
+  line-height: 1.6;
+}
+
+.catalog-room-location {
+  margin-bottom: 7px;
+}
+
+.catalog-room-content strong {
+  color: #536247;
+  font-weight: 700;
+}
+
+/* FACILITIES */
+
+.catalog-facilities {
+  margin-top: 8px;
+  margin-bottom: 17px;
+}
+
+.catalog-facilities strong {
+  font-size: 11px;
+}
+
+.catalog-facilities p {
+  margin: 6px 0 0;
+  color: #858d7b;
+  font-size: 11px;
+  line-height: 1.7;
+}
+
+/* BOOKING BUTTON */
+
+.catalog-book-button {
+  width: 100%;
+  min-height: 40px;
+  margin-top: auto;
+  padding: 9px 12px;
+  border: 1px solid #7d8d6a;
+  border-radius: 8px;
+  background: #7d8d6a;
+  color: #fff;
+  font-family: inherit;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: 0.2s ease;
+}
+
+.catalog-book-button:hover {
+  border-color: #647650;
+  background: #647650;
+}
+
+.catalog-book-button.disabled,
+.catalog-book-button:disabled {
+  border-color: #dfe3d9;
+  background: #e9ece5;
+  color: #92998b;
+  cursor: not-allowed;
+}
+
+/* EMPTY, LOADING, ERROR, SUCCESS */
+
+.catalog-empty,
+.catalog-loading {
+  padding: 45px 20px;
+  border: 1px solid #e9ebe5;
+  border-radius: 12px;
+  background: #fff;
+  color: #92998b;
+  text-align: center;
+  font-size: 12px;
+}
+
+.catalog-empty h3 {
+  margin: 0 0 7px;
+  color: #536247;
+  font-size: 15px;
+}
+
+.catalog-empty p {
+  margin: 0;
+  font-size: 11px;
+}
+
+.catalog-error,
+.catalog-success {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 13px 16px;
+  margin-bottom: 17px;
+  border-radius: 9px;
+  font-size: 12px;
+}
+
+.catalog-error {
+  border: 1px solid #f0d1cd;
+  background: #fff4f2;
+  color: #a64f47;
+}
+
+.catalog-success {
+  border: 1px solid #dce9d5;
+  background: #f0f6ec;
+  color: #54804b;
+}
+
+.catalog-error button,
+.catalog-success button {
+  border: none;
+  background: transparent;
+  color: inherit;
+  font-family: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+/* BOOKING MODAL */
+
+.catalog-modal-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  overflow-y: auto;
+  background: rgba(30, 35, 27, 0.55);
+  box-sizing: border-box;
+}
+
+.catalog-booking-modal {
+  width: 100%;
+  max-width: 650px;
+  max-height: 90vh;
+  overflow-y: auto;
+  border-radius: 14px;
+  background: #fff;
+  box-shadow: 0 12px 35px rgba(0, 0, 0, 0.2);
+}
+
+/* RESPONSIVE */
+
+@media (max-width: 1100px) {
+  .catalog-room-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 650px) {
+  .catalog-header {
+    padding: 20px;
+  }
+
+  .catalog-header h1 {
+    font-size: 23px;
+  }
+
+  .catalog-toolbar {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .catalog-search,
+  .catalog-toolbar select {
+    width: 100%;
+  }
+
+  .catalog-room-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .catalog-room-image {
+    height: 210px;
+  }
+
+  .catalog-information {
+    padding: 14px;
+  }
+
+  .catalog-section-heading h2 {
+    font-size: 16px;
+  }
+
+  .catalog-booking-modal {
+    max-height: 95vh;
+  }
+}
+
+
+/* =========================================
+   PENYESUAIAN UKURAN FONT ROOM CATALOG
+========================================= */
+
+.catalog-eyebrow {
+  font-size: 11px;
+}
+
+.catalog-header h1 {
+  font-size: 30px;
+}
+
+.catalog-header p {
+  font-size: 14px;
+}
+
+.catalog-information strong {
+  font-size: 14px;
+}
+
+.catalog-information p {
+  font-size: 13px;
+}
+
+.catalog-search input,
+.catalog-toolbar select {
+  font-size: 13px;
+}
+
+.catalog-section-heading h2 {
+  font-size: 20px;
+}
+
+.catalog-section-heading p {
+  font-size: 13px;
+}
+
+.catalog-room-content h3 {
+  font-size: 18px;
+}
+
+.catalog-room-content > p {
+  font-size: 13px;
+}
+
+.catalog-facilities strong,
+.catalog-facilities p {
+  font-size: 13px;
+}
+
+.catalog-status {
+  font-size: 11px;
+}
+
+.catalog-book-button {
+  font-size: 13px;
+}
+
+.catalog-empty,
+.catalog-loading {
+  font-size: 13px;
+}
+
+.catalog-empty h3 {
+  font-size: 17px;
+}
+
+.catalog-empty p {
+  font-size: 13px;
+}
