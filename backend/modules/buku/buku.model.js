@@ -9,6 +9,10 @@ const ensureBukuStatusColumn = async () => {
     ADD COLUMN IF NOT EXISTS status VARCHAR(10) DEFAULT 'aktif'
   `);
   await pool.query(`
+    ALTER TABLE buku
+    ALTER COLUMN gambar_sampul TYPE TEXT
+  `);
+  await pool.query(`
     UPDATE buku SET status = 'aktif' WHERE status IS NULL
   `);
   statusColumnEnsured = true;
@@ -105,10 +109,10 @@ const createBuku = async (data) => {
         data.isbn,
         data.judul,
         data.penulis,
-        data.penerbit || null,
-        data.tahun_terbit || null,
-        data.deskripsi || null,
-        data.gambar_sampul || null,
+        data.penerbit,
+        data.tahun_terbit,
+        data.deskripsi,
+        data.gambar_sampul,
         stokTotal,
         stokTersedia,
       ]

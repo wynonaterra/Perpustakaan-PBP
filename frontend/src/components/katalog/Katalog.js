@@ -484,12 +484,22 @@ export default function Katalog() {
                         >
                           {rel.gambar_sampul ? (
                             <img
-                              src={rel.gambar_sampul}
+                              src={resolveCoverUrl(rel.gambar_sampul)}
                               alt={rel.judul}
                               className="related-book-thumb"
                             />
                           ) : (
-                            <div className="related-book-thumb" />
+                            <div
+                              className="related-book-thumb"
+                              style={{
+                                display: 'flex',
+                                alignItems: 'center',
+                                justifyContent: 'center',
+                                color: 'var(--color-walnut-muted)',
+                              }}
+                            >
+                              <span className="material-symbols-outlined">menu_book</span>
+                            </div>
                           )}
                           <div className="related-book-info">
                             <h5>{rel.judul}</h5>
