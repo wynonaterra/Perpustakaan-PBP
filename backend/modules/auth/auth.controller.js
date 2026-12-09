@@ -2,6 +2,15 @@ const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 const authModel = require('./auth.model');
 
+const formatTitleCase = (text) => {
+  if (!text) return '';
+  return String(text)
+    .trim()
+    .toLowerCase()
+    .replace(/\s+/g, ' ')
+    .replace(/\b\w/g, (char) => char.toUpperCase());
+};
+
 const createToken = (user) => {
   return jwt.sign(
     {
@@ -15,6 +24,10 @@ const createToken = (user) => {
     }
   );
 };
+
+// ============================================================================
+// AUTENTIKASI PUBLIK & PROFIL PENGGUNA
+// ============================================================================
 
 const register = async (req, res, next) => {
   try {
@@ -32,9 +45,10 @@ const register = async (req, res, next) => {
       return res.status(409).json({ message: 'Email sudah terdaftar.' });
     }
 
+    const formattedNama = formatTitleCase(nama);
     const hashedPassword = await bcrypt.hash(kata_sandi, 10);
     const data = await authModel.registerAnggota({
-      nama,
+      nama: formattedNama,
       email,
       hashedPassword,
       alamat,
@@ -113,9 +127,10 @@ const createAdmin = async (req, res, next) => {
       return res.status(409).json({ message: 'Email sudah terdaftar.' });
     }
 
+    const formattedNama = formatTitleCase(nama);
     const hashedPassword = await bcrypt.hash(kata_sandi, 10);
     const data = await authModel.registerAdmin({
-      nama,
+      nama: formattedNama,
       email,
       hashedPassword,
       alamat,
@@ -174,7 +189,7 @@ const updateProfile = async (req, res, next) => {
     }
 
     const updatedUser = await authModel.updateUserProfile(userId, {
-      nama: nama.trim(),
+      nama: formatTitleCase(nama),
       no_telepon: no_telepon !== undefined ? no_telepon.trim() || null : undefined,
       alamat: alamat !== undefined ? alamat.trim() || null : undefined,
       hashedPassword,
@@ -261,10 +276,11 @@ const createUserByAdmin = async (req, res, next) => {
       return res.status(409).json({ message: 'Email sudah terdaftar di sistem.' });
     }
 
+    const formattedNama = formatTitleCase(nama);
     const hashedPassword = await bcrypt.hash(kata_sandi.trim(), 10);
 
     const data = await authModel.createUserByAdmin({
-      nama,
+      nama: formattedNama,
       email,
       hashedPassword,
       no_telepon,
@@ -305,7 +321,7 @@ const updateUserByAdmin = async (req, res, next) => {
 
     const updated = await authModel.updateUserStatusByAdmin(targetId, status);
     if (!updated) {
-      return res.status(404).json({ message: 'Pengguna tidak ditemukan. ' });
+      return res.status(404).json({ message: 'Pengguna tidak ditemukan.' });
     }
 
     res.json({

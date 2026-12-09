@@ -68,6 +68,10 @@ export default function Dashboard() {
 
   const parseTimestamp = (val) => {
     if (!val) return 0;
+    const match = String(val).trim().match(/^(\d{4})-(\d{2})-(\d{2})/);
+    if (match) {
+      return new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3])).getTime();
+    }
     const t = new Date(val).getTime();
     return Number.isNaN(t) ? 0 : t;
   };
@@ -87,26 +91,25 @@ export default function Dashboard() {
     );
     if (dateA !== dateB) return dateB - dateA;
 
-    const numA = extractNumericId(a.id_peminjaman ?? a.kode ?? a.id);
-    const numB = extractNumericId(b.id_peminjaman ?? b.kode ?? b.id);
+    const numA = extractNumericId(a.raw_id ?? a.id_peminjaman ?? a.kode ?? a.id);
+    const numB = extractNumericId(b.raw_id ?? b.id_peminjaman ?? b.kode ?? b.id);
     return numB - numA;
   });
 
   // Parse datetime jadwal reservasi ruangan (tanggal + jam mulai)
   const getRoomDatetime = (room) => {
-    const rawDate = String(room.tanggal_peminjaman || room.tanggal || '').split('T')[0];
+    const rawDate = String(room.tanggal_peminjaman || room.tanggal || '');
+    const dateMatch = rawDate.match(/^(\d{4})-(\d{2})-(\d{2})/);
     const rawTimeStr = String(room.jam_mulai || room.waktu || '');
-    const timeMatch = rawTimeStr.match(/(\d{1,2}:\d{2})/);
-    const timePart = timeMatch ? `${timeMatch[1].padStart(5, '0')}:00` : '00:00:00';
+    const timeMatch = rawTimeStr.match(/(\d{1,2}):(\d{2})/);
 
-    if (rawDate) {
-      const combined = new Date(`${rawDate}T${timePart}`).getTime();
-      if (!Number.isNaN(combined)) return combined;
-    }
-
-    if (room.datetime) {
-      const t = new Date(room.datetime).getTime();
-      if (!Number.isNaN(t)) return t;
+    if (dateMatch) {
+      const year = Number(dateMatch[1]);
+      const month = Number(dateMatch[2]) - 1;
+      const day = Number(dateMatch[3]);
+      const hour = timeMatch ? Number(timeMatch[1]) : 0;
+      const minute = timeMatch ? Number(timeMatch[2]) : 0;
+      return new Date(year, month, day, hour, minute, 0).getTime();
     }
 
     return Number.MAX_SAFE_INTEGER;
@@ -159,7 +162,7 @@ export default function Dashboard() {
           <span className="dashboard-eyebrow">Pusat Kendali Digilib</span>
           <h1>Halo, {storedUser.nama || storedUser.nama_lengkap || 'Admin Pustakawan'}!</h1>
           <p>
-            Semua detak jantung perpustakaan ada di satu layar—pantau koleksi buku,
+            Semua detak jantung perpustakaan ada di satu layar: pantau koleksi buku,
             sapa anggota aktif, hingga atur jadwal ruang diskusi tanpa ribet.
           </p>
         </div>
@@ -268,7 +271,7 @@ export default function Dashboard() {
               <thead>
                 <tr>
                   <th>Kode</th>
-                  <th>Anggota</th>
+                  <th>Akun</th>
                   <th>Judul Buku</th>
                   <th>Jatuh Tempo</th>
                   <th>Status</th>
@@ -284,14 +287,14 @@ export default function Dashboard() {
                 ) : paginatedLoans.length === 0 ? (
                   <tr>
                     <td colSpan="5" className="table-empty-cell">
-                      Rak masih tenang—belum ada transaksi peminjaman terbaru.
+                      Rak masih tenang: belum ada transaksi peminjaman terbaru.
                     </td>
                   </tr>
                 ) : (
                   paginatedLoans.map((loan) => (
                     <tr key={loan.id}>
                       <td><strong>{loan.id}</strong></td>
-                      <td>{loan.nama_anggota}</td>
+                      <td>{loan.akun || loan.email_anggota || loan.nama_anggota || '-'}</td>
                       <td>{loan.judul_buku}</td>
                       <td>{loan.tgl_kembali}</td>
                       <td>{renderStatusBadge(loan.status)}</td>
@@ -363,9 +366,9 @@ export default function Dashboard() {
                   </div>
                   <div className="room-meta">
                     <span className="material-symbols-outlined room-meta-icon">
-                      person
+                      mail
                     </span>
-                    <span>{room.peminjam}</span>
+                    <span>{room.akun || room.email_peminjam || room.peminjam || '-'}</span>
                   </div>
                   <div className="room-meta">
                     <span className="material-symbols-outlined room-meta-icon">
