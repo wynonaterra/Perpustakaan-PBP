@@ -216,7 +216,7 @@ export default function ManajemenAkun() {
             <h1>Manajemen Data Pengguna</h1>
             <p>
               Kelola data akun pengguna perpustakaan (anggota sivitas &amp; staf administrator)
-              sesuai database Digilib.
+              sesuai database DigiLib.
             </p>
           </div>
 
