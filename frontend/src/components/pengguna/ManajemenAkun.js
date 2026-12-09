@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import DetailAkun from './DetailAkun';
 import FormAkun from './FormAkun';
 import api, { IMAGE_URL } from '../../services/api';
@@ -6,6 +6,13 @@ import '../../css/Profil.css';
 import '../../css/ManajemenAkun.css';
 
 const ROWS_PER_PAGE = 10;
+
+const SORT_OPTIONS = [
+  { key: 'nomor_anggota', label: 'Nomor Anggota (AGT)' },
+  { key: 'nama', label: 'Nama Anggota' },
+  { key: 'email', label: 'Email' },
+  { key: 'buku_dipinjam', label: 'Jumlah Buku Dipinjam' },
+];
 
 export default function ManajemenAkun() {
   const [currentUser, setCurrentUser] = useState(() =>
@@ -26,12 +33,18 @@ export default function ManajemenAkun() {
   const [searchTerm, setSearchTerm] = useState('');
   const [statusFilter, setStatusFilter] = useState('semua');
 
+  // Sort state khusus tab Anggota
+  const [sortBy, setSortBy] = useState('nomor_anggota');
+  const [sortOrder, setSortOrder] = useState('asc');
+  const [showSortMenu, setShowSortMenu] = useState(false);
+  const sortDropdownRef = useRef(null);
+
   // Pagination Tabel Utama (10 baris per halaman)
   const [mainPage, setMainPage] = useState(1);
 
   // State Modal Detail & Modal Form (Create / Edit Status)
   const [detailUserId, setDetailUserId] = useState(null);
-  const [formState, setFormState] = useState(null); // { mode: 'create' | 'edit', user: object | null }
+  const [formState, setFormState] = useState(null);
 
   const showToast = (msg) => {
     setToastMsg(msg);
@@ -41,18 +54,13 @@ export default function ManajemenAkun() {
   const fetchUsers = async () => {
     setLoading(true);
     setErrorMsg('');
-
     try {
-      const response = await api.get('/auth/users');
-      const data = response.data;
-
-      setUsers(data.data || []);
+      const res = await api.get('/auth/users');
+      setUsers(res.data?.data || []);
       setBrokenImages({});
     } catch (err) {
       setErrorMsg(
-        err.response?.data?.message ||
-        err.message ||
-        'Gagal memuat daftar pengguna.'
+        err.response?.data?.message || err.message || 'Gagal memuat daftar pengguna.'
       );
     } finally {
       setLoading(false);
@@ -73,12 +81,22 @@ export default function ManajemenAkun() {
       window.removeEventListener('focus', syncUserAndFetch);
       window.removeEventListener('storage', syncUserAndFetch);
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // Tutup dropdown sort saat klik di luar area menu
+  useEffect(() => {
+    const handleClickOutside = (e) => {
+      if (sortDropdownRef.current && !sortDropdownRef.current.contains(e.target)) {
+        setShowSortMenu(false);
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
   }, []);
 
   useEffect(() => {
     setMainPage(1);
-  }, [activeTab, searchTerm, statusFilter]);
+  }, [activeTab, searchTerm, statusFilter, sortBy, sortOrder]);
 
   // Hitungan jumlah per Tab & Status (case-insensitive)
   const usersByRole = users.filter(
@@ -122,23 +140,61 @@ export default function ManajemenAkun() {
     return true;
   });
 
+  // Sorting data (diterapkan pada tab anggota)
+  const sortedUsers = [...filteredUsers].sort((a, b) => {
+    if (activeTab !== 'anggota') return 0;
+
+    let comparison = 0;
+
+    if (sortBy === 'nomor_anggota') {
+      const numA = String(a.nomor_anggota || `AGT-${String(a.id_pengguna).padStart(4, '0')}`);
+      const numB = String(b.nomor_anggota || `AGT-${String(b.id_pengguna).padStart(4, '0')}`);
+      comparison = numA.localeCompare(numB, 'id', { numeric: true, sensitivity: 'base' });
+    } else if (sortBy === 'nama') {
+      comparison = String(a.nama || '').localeCompare(String(b.nama || ''), 'id', {
+        sensitivity: 'base',
+      });
+    } else if (sortBy === 'email') {
+      comparison = String(a.email || '').localeCompare(String(b.email || ''), 'id', {
+        sensitivity: 'base',
+      });
+    } else if (sortBy === 'buku_dipinjam') {
+      const totalA = Number(a.total_pinjam ?? a.buku_dipinjam ?? 0);
+      const totalB = Number(b.total_pinjam ?? b.buku_dipinjam ?? 0);
+      comparison = totalA - totalB;
+    }
+
+    return sortOrder === 'asc' ? comparison : -comparison;
+  });
+
   // Pagination Tabel Utama (10 baris)
-  const totalMainPages = Math.max(1, Math.ceil(filteredUsers.length / ROWS_PER_PAGE));
-  const paginatedUsers = filteredUsers.slice(
+  const totalMainPages = Math.max(1, Math.ceil(sortedUsers.length / ROWS_PER_PAGE));
+  const paginatedUsers = sortedUsers.slice(
     (mainPage - 1) * ROWS_PER_PAGE,
     mainPage * ROWS_PER_PAGE
   );
+
+  const handleSelectSortField = (fieldKey) => {
+    if (sortBy === fieldKey) {
+      setSortOrder((prev) => (prev === 'asc' ? 'desc' : 'asc'));
+    } else {
+      setSortBy(fieldKey);
+      setSortOrder('asc');
+    }
+    setShowSortMenu(false);
+  };
+
+  const activeSortLabel =
+    SORT_OPTIONS.find((opt) => opt.key === sortBy)?.label || 'Nomor Anggota (AGT)';
 
   const getAvatarUrl = (userObj) => {
     const isSelf = Number(userObj.id_pengguna) === currentAdminId;
     const foto = (isSelf && currentUser?.foto_profil) || userObj.foto_profil;
 
     if (!foto) return null;
-
     const baseUrl = foto.startsWith('http')
       ? foto
       : `${IMAGE_URL}${foto.startsWith('/') ? '' : '/'}${foto}`;
-
     return `${baseUrl}?t=${encodeURIComponent(foto)}`;
   };
 
@@ -245,6 +301,7 @@ export default function ManajemenAkun() {
           onClick={() => {
             setActiveTab('anggota');
             setStatusFilter('semua');
+            setShowSortMenu(false);
           }}
         >
           <span className="material-symbols-outlined akun-tab-icon">group</span>
@@ -258,6 +315,7 @@ export default function ManajemenAkun() {
           onClick={() => {
             setActiveTab('admin');
             setStatusFilter('semua');
+            setShowSortMenu(false);
           }}
         >
           <span className="material-symbols-outlined akun-tab-icon">
@@ -274,12 +332,85 @@ export default function ManajemenAkun() {
           <span>
             Menampilkan{' '}
             <strong>
-              {filteredUsers.length === 0 ? 0 : (mainPage - 1) * ROWS_PER_PAGE + 1} –{' '}
-              {Math.min(mainPage * ROWS_PER_PAGE, filteredUsers.length)}
+              {sortedUsers.length === 0 ? 0 : (mainPage - 1) * ROWS_PER_PAGE + 1} –{' '}
+              {Math.min(mainPage * ROWS_PER_PAGE, sortedUsers.length)}
             </strong>{' '}
-            dari <strong>{filteredUsers.length}</strong>{' '}
+            dari <strong>{sortedUsers.length}</strong>{' '}
             {activeTab === 'admin' ? 'Administrator Terdaftar' : 'Anggota Terdaftar'}
           </span>
+
+          {/* KONTROL SORT KHUSUS TAB ANGGOTA */}
+          {activeTab === 'anggota' && (
+            <div className="akun-sort-wrapper" ref={sortDropdownRef}>
+              <button
+                type="button"
+                className="btn-akun-sort-trigger"
+                onClick={() => setShowSortMenu((prev) => !prev)}
+                title="Urutkan daftar anggota"
+              >
+                <span className="material-symbols-outlined">sort</span>
+                <span>Urutkan: {activeSortLabel}</span>
+                <span className="material-symbols-outlined akun-sort-caret">
+                  {showSortMenu ? 'expand_less' : 'expand_more'}
+                </span>
+              </button>
+
+              <button
+                type="button"
+                className="btn-akun-sort-dir"
+                onClick={() => setSortOrder((prev) => (prev === 'asc' ? 'desc' : 'asc'))}
+                title={
+                  sortOrder === 'asc'
+                    ? 'Saat ini Ascending (A-Z / Terkecil). Klik untuk Descending'
+                    : 'Saat ini Descending (Z-A / Terbesar). Klik untuk Ascending'
+                }
+              >
+                <span className="material-symbols-outlined">
+                  {sortOrder === 'asc' ? 'arrow_upward' : 'arrow_downward'}
+                </span>
+                <span>{sortOrder === 'asc' ? 'ASC' : 'DESC'}</span>
+              </button>
+
+              {showSortMenu && (
+                <div className="akun-sort-dropdown">
+                  <div className="akun-sort-dropdown-header">
+                    <span>Urutkan Berdasarkan</span>
+                    <button
+                      type="button"
+                      className="akun-sort-order-pill"
+                      onClick={() =>
+                        setSortOrder((prev) => (prev === 'asc' ? 'desc' : 'asc'))
+                      }
+                    >
+                      {sortOrder === 'asc' ? 'Ascending ↑' : 'Descending ↓'}
+                    </button>
+                  </div>
+
+                  {SORT_OPTIONS.map((opt) => {
+                    const isSelected = sortBy === opt.key;
+                    return (
+                      <button
+                        key={opt.key}
+                        type="button"
+                        className={`akun-sort-option ${isSelected ? 'selected' : ''}`}
+                        onClick={() => handleSelectSortField(opt.key)}
+                      >
+                        <span>{opt.label}</span>
+                        {isSelected && (
+                          <span className="akun-sort-check">
+                            <span className="material-symbols-outlined">
+                              {sortOrder === 'asc' ? 'arrow_upward' : 'arrow_downward'}
+                            </span>
+                            <span className="material-symbols-outlined">check</span>
+                          </span>
+                        )}
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          )}
         </div>
 
         {loading ? (
@@ -315,7 +446,7 @@ export default function ManajemenAkun() {
                   paginatedUsers.map((u) => {
                     const avatar = getAvatarUrl(u);
                     const isImageBroken = Boolean(brokenImages[u.id_pengguna]);
-                    const jumlahPinjam = Number(u.buku_dipinjam || 0);
+                    const totalPinjam = Number(u.total_pinjam ?? u.buku_dipinjam ?? 0);
                     const jumlahTelat = Number(u.jumlah_terlambat || 0);
                     const hariTelat = Number(u.hari_terlambat_maks || 0);
                     const isSelf = Number(u.id_pengguna) === currentAdminId;
@@ -385,13 +516,13 @@ export default function ManajemenAkun() {
                             {jumlahTelat > 0 ? (
                               <span className="akun-loan-pill late">
                                 <span className="material-symbols-outlined">warning</span>
-                                {jumlahPinjam} Buku • Terlambat
+                                {totalPinjam} Buku • Terlambat
                                 {hariTelat > 0 ? ` ${hariTelat} Hari` : ''}
                               </span>
-                            ) : jumlahPinjam > 0 ? (
+                            ) : totalPinjam > 0 ? (
                               <span className="akun-loan-pill normal">
                                 <span className="material-symbols-outlined">menu_book</span>
-                                {jumlahPinjam} Buku • Tepat Waktu
+                                {totalPinjam} Buku
                               </span>
                             ) : (
                               <span className="akun-loan-pill empty">
@@ -439,7 +570,7 @@ export default function ManajemenAkun() {
         )}
 
         {/* PAGINATION TABEL UTAMA */}
-        {filteredUsers.length > 0 && (
+        {sortedUsers.length > 0 && (
           <div className="table-pagination-bar">
             <span className="pagination-info">
               Menampilkan Halaman {mainPage} dari {totalMainPages} Halaman

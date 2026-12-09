@@ -7,7 +7,6 @@ const MAX_KUOTA_PINJAM = 3;
 const ROWS_PER_PAGE = 10;
 
 export default function DetailAkun({ userId, onClose, onEditClick }) {
-
   const [loading, setLoading] = useState(true);
   const [errorMsg, setErrorMsg] = useState('');
   const [detailData, setDetailData] = useState(null);
@@ -16,39 +15,39 @@ export default function DetailAkun({ userId, onClose, onEditClick }) {
   const [pageBuku, setPageBuku] = useState(1);
   const [pageRuang, setPageRuang] = useState(1);
 
-useEffect(() => {
-  if (!userId) return;
+  useEffect(() => {
+    if (!userId) return;
 
-  const fetchDetail = async () => {
-    setLoading(true);
-    setErrorMsg('');
-    setPageBuku(1);
-    setPageRuang(1);
+    const fetchDetail = async () => {
+      setLoading(true);
+      setErrorMsg('');
+      setPageBuku(1);
+      setPageRuang(1);
 
-    try {
-      const response = await api.get(`/auth/users/${userId}/detail`);
-      setDetailData(response.data.data);
-    } catch (err) {
-      setErrorMsg(
-        err.response?.data?.message ||
-        err.message ||
-        'Gagal memuat detail pengguna.'
-      );
-    } finally {
-      setLoading(false);
-    }
+      try {
+        const response = await api.get(`/auth/users/${userId}/detail`);
+        setDetailData(response.data.data);
+      } catch (err) {
+        setErrorMsg(
+          err.response?.data?.message ||
+            err.message ||
+            'Gagal memuat detail pengguna.'
+        );
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchDetail();
+  }, [userId]);
+
+  const getAvatarUrl = (foto) => {
+    if (!foto) return null;
+
+    return foto.startsWith('http')
+      ? foto
+      : `${IMAGE_URL}${foto.startsWith('/') ? '' : '/'}${foto}`;
   };
-
-  fetchDetail();
-}, [userId]);
-
-const getAvatarUrl = (foto) => {
-  if (!foto) return null;
-
-  return foto.startsWith('http')
-    ? foto
-    : `${IMAGE_URL}${foto.startsWith('/') ? '' : '/'}${foto}`;
-};
 
   const getInitials = (nama) =>
     (nama || 'U')
@@ -59,10 +58,26 @@ const getAvatarUrl = (foto) => {
       .join('')
       .toUpperCase();
 
+  const parseLocalDate = (isoDate) => {
+    if (!isoDate) return null;
+    const datePart = String(isoDate).split('T')[0];
+    const parts = datePart.split('-');
+    if (parts.length === 3) {
+      const year = Number(parts[0]);
+      const month = Number(parts[1]) - 1;
+      const day = Number(parts[2]);
+      if (!Number.isNaN(year) && !Number.isNaN(month) && !Number.isNaN(day)) {
+        return new Date(year, month, day);
+      }
+    }
+    const parsed = new Date(isoDate);
+    return Number.isNaN(parsed.getTime()) ? null : parsed;
+  };
+
   const formatTanggal = (isoDate) => {
     if (!isoDate) return '-';
-    const d = new Date(isoDate);
-    if (Number.isNaN(d.getTime())) return isoDate;
+    const d = parseLocalDate(isoDate);
+    if (!d) return isoDate;
     return d.toLocaleDateString('id-ID', {
       day: '2-digit',
       month: 'short',
@@ -72,8 +87,8 @@ const getAvatarUrl = (foto) => {
 
   const formatTanggalHari = (isoDate) => {
     if (!isoDate) return '-';
-    const d = new Date(isoDate);
-    if (Number.isNaN(d.getTime())) return isoDate;
+    const d = parseLocalDate(isoDate);
+    if (!d) return isoDate;
     return d.toLocaleDateString('id-ID', {
       weekday: 'long',
       day: '2-digit',
@@ -97,16 +112,19 @@ const getAvatarUrl = (foto) => {
   // Hitung 4 KPI (Sama persis dengan UserProfil.js)
   const statusAktifList = ['menunggu', 'disetujui', 'siap_diambil', 'dipinjam'];
   const detailBukuAktif = detailRiwayatBuku.filter((item) =>
-    statusAktifList.includes((item.status || '').toLowerCase())
+    statusAktifList.includes(String(item.status || '').toLowerCase())
   ).length;
   const detailSisaKuota = Math.max(0, MAX_KUOTA_PINJAM - detailBukuAktif);
 
   const detailSelesai = detailRiwayatBuku.filter(
-    (item) => (item.status || '').toLowerCase() === 'selesai'
+    (item) => String(item.status || '').toLowerCase() === 'selesai'
   );
   const detailTepatWaktu = detailSelesai.filter((item) => {
     if (!item.tanggal_pengembalian || !item.tanggal_jatuh_tempo) return true;
-    return new Date(item.tanggal_pengembalian) <= new Date(item.tanggal_jatuh_tempo);
+    const tglKembali = parseLocalDate(item.tanggal_pengembalian);
+    const tglTenggat = parseLocalDate(item.tanggal_jatuh_tempo);
+    if (!tglKembali || !tglTenggat) return true;
+    return tglKembali <= tglTenggat;
   }).length;
   const detailKetepatan =
     detailSelesai.length > 0
@@ -128,11 +146,12 @@ const getAvatarUrl = (foto) => {
   );
 
   const getLoanDisplayInfo = (item) => {
-    const statusRaw = (item.status || '').toLowerCase();
+    const statusRaw = String(item.status || '').toLowerCase().trim();
+    const dendaTercatat = Number(item.jumlah_denda || 0);
     const today = new Date();
     today.setHours(0, 0, 0, 0);
 
-    const due = item.tanggal_jatuh_tempo ? new Date(item.tanggal_jatuh_tempo) : null;
+    const due = parseLocalDate(item.tanggal_jatuh_tempo);
     if (due) due.setHours(0, 0, 0, 0);
 
     const diffDays = due ? Math.round((due - today) / (1000 * 60 * 60 * 24)) : null;
@@ -144,7 +163,8 @@ const getAvatarUrl = (foto) => {
         badgeClass: 'user-pill-danger',
         badgeText: `Terlambat ${telatHari} Hari`,
         ketClass: 'text-danger-bold',
-        ketText: `Denda ${formatRupiah(telatHari * 1000)}`,
+        ketText: `Terlambat ${telatHari} Hari`,
+        dendaText: `Denda ${formatRupiah(dendaTercatat > 0 ? dendaTercatat : telatHari * 1000)}`,
       };
     }
 
@@ -155,6 +175,7 @@ const getAvatarUrl = (foto) => {
         badgeText: statusRaw === 'siap_diambil' ? 'Siap Diambil' : 'Sedang Dipinjam',
         ketClass: 'text-olive-bold',
         ketText: diffDays !== null && diffDays >= 0 ? `Sisa ${diffDays} Hari` : 'Aktif',
+        dendaText: dendaTercatat > 0 ? `Denda ${formatRupiah(dendaTercatat)}` : null,
       };
     }
 
@@ -165,6 +186,7 @@ const getAvatarUrl = (foto) => {
         badgeText: statusRaw === 'menunggu' ? 'Menunggu Konfirmasi' : 'Disetujui',
         ketClass: 'text-muted-normal',
         ketText: 'Menunggu pengambilan',
+        dendaText: null,
       };
     }
 
@@ -175,35 +197,47 @@ const getAvatarUrl = (foto) => {
         badgeText: item.status,
         ketClass: 'text-muted-normal',
         ketText: '-',
+        dendaText: null,
       };
     }
 
+    // Status 'selesai': cek apakah dikembalikan melewati tenggat
+    let isReturnedLate = false;
+    if (item.tanggal_pengembalian && due) {
+      const returnedDate = parseLocalDate(item.tanggal_pengembalian);
+      if (returnedDate) {
+        returnedDate.setHours(0, 0, 0, 0);
+        isReturnedLate = returnedDate > due;
+      }
+    }
+
     return {
-      isLate: false,
+      isLate: isReturnedLate,
       badgeClass: 'user-pill-sand',
       badgeText: 'Selesai',
-      ketClass: 'text-muted-normal',
-      ketText: 'Tepat Waktu',
+      ketClass: isReturnedLate ? 'text-danger-bold' : 'text-muted-normal',
+      ketText: isReturnedLate ? 'Terlambat' : 'Tepat Waktu',
+      dendaText: dendaTercatat > 0 ? `Denda ${formatRupiah(dendaTercatat)}` : null,
     };
   };
 
   const getRoomDisplayInfo = (rg) => {
-    const s = (rg.status || '').toLowerCase();
-    if (s === 'disetujui') {
+    const s = String(rg.status || '').toLowerCase().trim();
+    if (s === 'disetujui' || s === 'approved' || s === 'diterima') {
       return {
         isActive: true,
         badgeClass: 'user-pill-olive-solid',
-        badgeText: 'Mendatang / Aktif',
+        badgeText: 'Disetujui',
       };
     }
-    if (s === 'menunggu') {
+    if (s.includes('menunggu') || s === 'pending') {
       return {
         isActive: true,
         badgeClass: 'user-pill-info',
-        badgeText: 'Menunggu Persetujuan',
+        badgeText: 'Menunggu',
       };
     }
-    if (s === 'ditolak' || s === 'dibatalkan') {
+    if (s === 'ditolak' || s === 'dibatalkan' || s === 'rejected') {
       return {
         isActive: false,
         badgeClass: 'user-pill-danger',
@@ -213,7 +247,7 @@ const getAvatarUrl = (foto) => {
     return {
       isActive: false,
       badgeClass: 'user-pill-olive',
-      badgeText: 'Selesai',
+      badgeText: rg.status || 'Selesai',
     };
   };
 
@@ -407,7 +441,14 @@ const getAvatarUrl = (foto) => {
                                 {info.badgeText}
                               </span>
                             </td>
-                            <td className={info.ketClass}>{info.ketText}</td>
+                            <td className={info.ketClass}>
+                              <div className="detail-ket-wrap">
+                                <span>{info.ketText}</span>
+                                {info.dendaText && (
+                                  <span className="detail-ket-denda">{info.dendaText}</span>
+                                )}
+                              </div>
+                            </td>
                           </tr>
                         );
                       })
@@ -476,7 +517,7 @@ const getAvatarUrl = (foto) => {
                         return (
                           <tr
                             key={rg.id_peminjaman_ruang}
-                            className={info.isActive ? 'row-tint-olive' : ''}
+                            className={info.isActive ? '' : 'row-tint-danger'}
                           >
                             <td>
                               <div className="cell-title-main">
