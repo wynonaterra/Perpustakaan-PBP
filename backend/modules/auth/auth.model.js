@@ -13,7 +13,19 @@ const USER_SELECT_FIELDS = `
   dibuat_pada
 `;
 
-// Cari user berdasarkan email (case-insensitive)
+const formatTitleCase = (text) => {
+  if (!text) return '';
+  return String(text)
+    .trim()
+    .toLowerCase()
+    .replace(/\s+/g, ' ')
+    .replace(/\b\w/g, (char) => char.toUpperCase());
+};
+
+// ============================================================================
+// QUERY DASAR & REGISTRASI AKUN
+// ============================================================================
+
 const findUserByEmail = async (email) => {
   const result = await pool.query(
     `SELECT ${USER_SELECT_FIELDS}, kata_sandi
@@ -25,7 +37,6 @@ const findUserByEmail = async (email) => {
   return result.rows[0];
 };
 
-// Ambil data user berdasarkan ID
 const getUserById = async (id_pengguna) => {
   const result = await pool.query(
     `SELECT ${USER_SELECT_FIELDS}
@@ -36,7 +47,6 @@ const getUserById = async (id_pengguna) => {
   return result.rows[0];
 };
 
-// Generator nomor_anggota aman dari bentrok (AGT-0001 / ADM-0001)
 const generateNomorAnggota = async (peran) => {
   const prefix = peran === 'admin' ? 'ADM' : 'AGT';
   const res = await pool.query(
@@ -52,7 +62,6 @@ const generateNomorAnggota = async (peran) => {
   return `${prefix}-${String(nextNum).padStart(4, '0')}`;
 };
 
-// Registrasi anggota baru
 const registerAnggota = async ({ nama, email, hashedPassword, alamat, no_telepon }) => {
   const nomorAnggota = await generateNomorAnggota('anggota');
 
@@ -60,12 +69,11 @@ const registerAnggota = async ({ nama, email, hashedPassword, alamat, no_telepon
     `INSERT INTO public.pengguna (nomor_anggota, nama, email, kata_sandi, peran, alamat, no_telepon, status)
      VALUES ($1, $2, LOWER(TRIM($3)), $4, 'anggota', $5, $6, 'aktif')
      RETURNING ${USER_SELECT_FIELDS}`,
-    [nomorAnggota, nama.trim(), email, hashedPassword, alamat || null, no_telepon || null]
+    [nomorAnggota, formatTitleCase(nama), email, hashedPassword, alamat || null, no_telepon || null]
   );
   return result.rows[0];
 };
 
-// Tambah admin baru
 const registerAdmin = async ({ nama, email, hashedPassword, alamat, no_telepon }) => {
   const nomorAdmin = await generateNomorAnggota('admin');
 
@@ -73,12 +81,11 @@ const registerAdmin = async ({ nama, email, hashedPassword, alamat, no_telepon }
     `INSERT INTO public.pengguna (nomor_anggota, nama, email, kata_sandi, peran, alamat, no_telepon, status)
      VALUES ($1, $2, LOWER(TRIM($3)), $4, 'admin', $5, $6, 'aktif')
      RETURNING ${USER_SELECT_FIELDS}`,
-    [nomorAdmin, nama.trim(), email, hashedPassword, alamat || null, no_telepon || null]
+    [nomorAdmin, formatTitleCase(nama), email, hashedPassword, alamat || null, no_telepon || null]
   );
   return result.rows[0];
 };
 
-// Update profil & foto profil user yang sedang login (oleh pemilik akun sendiri)
 const updateUserProfile = async (
   id_pengguna,
   { nama, no_telepon, alamat, hashedPassword, fotoProfil }
@@ -89,7 +96,7 @@ const updateUserProfile = async (
 
   if (nama !== undefined) {
     fields.push(`nama = $${idx++}`);
-    values.push(nama);
+    values.push(formatTitleCase(nama));
   }
   if (no_telepon !== undefined) {
     fields.push(`no_telepon = $${idx++}`);
@@ -123,7 +130,6 @@ const updateUserProfile = async (
   return result.rows[0];
 };
 
-// Ambil semua admin
 const getAllAdmins = async () => {
   const result = await pool.query(
     `SELECT ${USER_SELECT_FIELDS}
@@ -152,6 +158,7 @@ const getAllUsersWithSummary = async () => {
        u.foto_profil,
        u.dibuat_pada,
        COALESCE(p_agg.buku_dipinjam, 0)::int AS buku_dipinjam,
+       COALESCE(p_agg.total_pinjam, 0)::int AS total_pinjam,
        COALESCE(p_agg.jumlah_terlambat, 0)::int AS jumlah_terlambat,
        COALESCE(p_agg.hari_terlambat_maks, 0)::int AS hari_terlambat_maks,
        COALESCE(d_agg.denda_belum_lunas, 0)::numeric AS denda_belum_lunas
@@ -162,6 +169,9 @@ const getAllUsersWithSummary = async () => {
          COUNT(*) FILTER (
            WHERE LOWER(status) IN ('menunggu', 'disetujui', 'siap_diambil', 'dipinjam')
          ) AS buku_dipinjam,
+         COUNT(*) FILTER (
+           WHERE LOWER(status) NOT IN ('ditolak', 'dibatalkan', 'kedaluwarsa')
+         ) AS total_pinjam,
          COUNT(*) FILTER (
            WHERE LOWER(status) = 'dipinjam' AND tanggal_jatuh_tempo < CURRENT_DATE
          ) AS jumlah_terlambat,
@@ -198,7 +208,6 @@ const getUserDetailWithHistory = async (id_pengguna) => {
   const user = await getUserById(id_pengguna);
   if (!user) return null;
 
-  // 1. Riwayat peminjaman buku (detail_peminjaman -> eksemplar_buku -> buku)
   const riwayatRes = await pool.query(
     `SELECT
        pm.id_peminjaman,
@@ -223,7 +232,6 @@ const getUserDetailWithHistory = async (id_pengguna) => {
     [id_pengguna]
   );
 
-  // 2. Riwayat peminjaman ruangan (tanpa kolom pr.keperluan)
   const ruangRes = await pool.query(
     `SELECT
        pr.id_peminjaman_ruang,
@@ -242,14 +250,15 @@ const getUserDetailWithHistory = async (id_pengguna) => {
     [id_pengguna]
   );
 
-  // 3. Total denda belum lunas
   const dendaRes = await pool.query(
-    `SELECT COALESCE(SUM(dn.jumlah_denda), 0)::numeric AS total_denda
+    `SELECT
+       COALESCE(SUM(dn.jumlah_denda), 0)::numeric AS total_semua_denda,
+       COALESCE(SUM(dn.jumlah_denda) FILTER (WHERE LOWER(dn.status_pembayaran) <> 'lunas'), 0)::numeric AS total_denda_belum_lunas
      FROM public.denda dn
      JOIN public.pengembalian pg ON pg.id_pengembalian = dn.id_pengembalian
      JOIN public.detail_peminjaman dp ON dp.id_detail_peminjaman = pg.id_detail_peminjaman
      JOIN public.peminjaman pm ON pm.id_peminjaman = dp.id_peminjaman
-     WHERE pm.id_pengguna = $1 AND LOWER(dn.status_pembayaran) <> 'lunas'`,
+     WHERE pm.id_pengguna = $1`,
     [id_pengguna]
   );
 
@@ -257,7 +266,8 @@ const getUserDetailWithHistory = async (id_pengguna) => {
     user,
     riwayat_buku: riwayatRes.rows,
     riwayat_ruang: ruangRes.rows,
-    total_denda_aktif: Number(dendaRes.rows[0]?.total_denda || 0),
+    total_denda_aktif: Number(dendaRes.rows[0]?.total_semua_denda || 0),
+    total_denda_belum_lunas: Number(dendaRes.rows[0]?.total_denda_belum_lunas || 0),
   };
 };
 
@@ -271,7 +281,7 @@ const createUserByAdmin = async ({ nama, email, hashedPassword, no_telepon, alam
      RETURNING ${USER_SELECT_FIELDS}`,
     [
       nomorAnggota,
-      nama.trim(),
+      formatTitleCase(nama),
       email,
       hashedPassword,
       roleFinal,
@@ -283,7 +293,6 @@ const createUserByAdmin = async ({ nama, email, hashedPassword, no_telepon, alam
   return result.rows[0];
 };
 
-// Admin hanya boleh mengubah status akun ('aktif' / 'nonaktif')
 const updateUserStatusByAdmin = async (id_pengguna, status) => {
   const statusFinal = String(status || '').trim().toLowerCase();
   if (!['aktif', 'nonaktif'].includes(statusFinal)) {
