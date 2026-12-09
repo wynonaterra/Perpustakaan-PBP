@@ -67,28 +67,64 @@ const Select = () => {
     return diff > 0 ? diff : 0;
   };
 
-  const getStatusBadgeStyle = (status, overdueDays) => {
-    if (overdueDays > 0) {
-      return {
-        label: `Terlambat ${overdueDays} Hari`,
-        bg: '#FDECEC',
-        color: '#B42318',
-      };
-    }
-
-    const map = {
-      menunggu: { label: 'Menunggu', bg: '#FDF6EC', color: '#9A6726' },
-      disetujui: { label: 'Disetujui', bg: '#EDF4FA', color: '#3B6E9C' },
-      siap_diambil: { label: 'Siap Diambil', bg: '#EDF4FA', color: '#3B6E9C' },
-      dipinjam: { label: 'Dipinjam', bg: '#EBF5EE', color: '#2F6F44' },
-      selesai: { label: 'Selesai', bg: '#EBF5EE', color: '#2F6F44' },
-      ditolak: { label: 'Ditolak', bg: '#FDECEC', color: '#B42318' },
-      dibatalkan: { label: 'Dibatalkan', bg: '#F3EFEA', color: '#7D6B5D' },
-      kedaluwarsa: { label: 'Kedaluwarsa', bg: '#FDECEC', color: '#B42318' },
+const getStatusBadgeStyle = (status, overdueDays) => {
+  if (overdueDays > 0) {
+    return {
+      label: `Terlambat ${overdueDays} Hari`,
+      bg: '#FDECEC',
+      color: '#B42318',
     };
+  }
 
-    return map[status] || { label: status.replace('_', ' '), bg: '#F5EFE4', color: '#5B4034' };
+  const map = {
+    menunggu: {
+      label: 'Menunggu',
+      bg: '#FCE8E8',
+      color: '#B85C68',
+    },
+    disetujui: {
+      label: 'Disetujui',
+      bg: '#E2ECF3',
+      color: '#3F6077',
+    },
+    siap_diambil: {
+      label: 'Siap Diambil',
+      bg: '#F4ECE0',
+      color: '#856E63',
+    },
+    dipinjam: {
+      label: 'Dipinjam',
+      bg: '#E2ECF3',
+      color: '#3F6077',
+    },
+    selesai: {
+      label: 'Selesai',
+      bg: '#E9EFE2',
+      color: '#526141',
+    },
+    ditolak: {
+      label: 'Ditolak',
+      bg: '#EEEEEE',
+      color: '#666666',
+    },
+    dibatalkan: {
+      label: 'Dibatalkan',
+      bg: '#EEEEEE',
+      color: '#666666',
+    },
+    kedaluwarsa: {
+      label: 'Kedaluwarsa',
+      bg: '#EEEEEE',
+      color: '#666666',
+    },
   };
+
+  return map[status] || {
+    label: status.replace('_', ' '),
+    bg: '#EEEEEE',
+    color: '#666666',
+  };
+};
 
   const filteredData = peminjamanList.filter((item) => {
     const overdueDays = getOverdueDays(item);
