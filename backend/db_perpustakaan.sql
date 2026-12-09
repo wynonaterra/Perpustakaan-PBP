@@ -53,7 +53,7 @@ CREATE TABLE IF NOT EXISTS buku (
     penerbit VARCHAR(150),
     tahun_terbit SMALLINT,
     deskripsi TEXT,
-    gambar_sampul VARCHAR(255),
+    gambar_sampul TEXT,
     stok_total INT DEFAULT 0,
     stok_tersedia INT DEFAULT 0,
     status VARCHAR(10) DEFAULT 'aktif'

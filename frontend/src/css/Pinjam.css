@@ -661,6 +661,55 @@ html {
   box-shadow: 0 2px 6px rgba(0, 0, 0, 0.12);
 }
 
+/* =================================
+   STATUS BADGE DETAIL TRANSAKSI
+================================= */
+
+.detail-top-header .detail-status-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin-left: 25px;
+  padding: 5px 13px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  line-height: 1.2;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.12);
+}
+
+/* Menunggu - Oranye */
+.detail-top-header .detail-status-badge.detail-menunggu {
+  background-color: #FCE8D5 !important;
+  color: #B96A24 !important;
+}
+
+/* Siap Diambil - Krem */
+.detail-top-header .detail-status-badge.detail-siap-diambil {
+  background-color: #F4ECE0 !important;
+  color: #856E63 !important;
+}
+
+/* Dipinjam - Biru */
+.detail-top-header .detail-status-badge.detail-dipinjam {
+  background-color: #E2ECF3 !important;
+  color: #3F6077 !important;
+}
+
+/* Selesai - Hijau */
+.detail-top-header .detail-status-badge.detail-selesai {
+  background-color: #E9EFE2 !important;
+  color: #526141 !important;
+}
+
+/* Ditolak, Dibatalkan, Kedaluwarsa, Terlambat - Abu-abu */
+.detail-top-header .detail-status-badge.detail-ditolak,
+.detail-top-header .detail-status-badge.detail-dibatalkan {
+  background-color: #EEEEEE !important;
+  color: #666666 !important;
+}
+
 .detail-subtitle {
   display: flex;
   flex-wrap: wrap;
