@@ -154,7 +154,7 @@ export default function Katalog() {
     if (avail === 1) {
       return <span className="badge badge-warning">Sisa 1 dari {tot}</span>;
     }
-    return <span className="badge badge-success">Tersedia: {avail} dari {tot}</span>;
+    return <span className="badge badge-success">Sedia:{avail}/{tot}</span>;
   };
 
   // Estimasi tanggal jatuh tempo (+7 hari sesuai BATAS_HARI_PINJAM backend)

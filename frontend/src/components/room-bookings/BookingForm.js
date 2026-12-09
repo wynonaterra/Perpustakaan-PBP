@@ -1,4 +1,3 @@
-
 import React, { useEffect, useState } from "react";
 import roomBookingApi from "../../services/roomBookingApi";
 
@@ -16,6 +15,7 @@ function BookingForm({
 
   const [formData, setFormData] = useState({
     nama_pengguna: "",
+    email: "",
     id_ruang: initialRoomId ? String(initialRoomId) : "",
     jumlah_orang: "",
     tanggal_peminjaman: "",
@@ -114,26 +114,31 @@ function BookingForm({
   // Submit pengajuan peminjaman
   const handleSubmit = async (e) => {
     e.preventDefault();
-
     setSubmitError("");
 
     if (!validasiJam()) return;
 
     const namaInput = formData.nama_pengguna.trim();
+    const emailInput = formData.email.trim();
 
-    if (!namaInput) {
-      setSubmitError("Nama Pemesan wajib diisi.");
-      return;
-    }
+    // Validasi identitas berdasarkan role
+    if (isAdmin) {
+      if (!emailInput) {
+        setSubmitError("Email anggota wajib diisi.");
+        return;
+      }
 
-    // Anggota wajib memasukkan email yang valid
-    if (!isAdmin) {
       const emailValid = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(
-        namaInput
+        emailInput
       );
 
       if (!emailValid) {
-        setSubmitError("Masukkan email yang valid.");
+        setSubmitError("Masukkan email anggota yang valid.");
+        return;
+      }
+    } else {
+      if (!namaInput) {
+        setSubmitError("Nama Pemesan wajib diisi.");
         return;
       }
     }
@@ -156,8 +161,12 @@ function BookingForm({
       return;
     }
 
+    // Admin mengirim email anggota.
+    // Anggota mengirim nama; identitas akun diambil backend dari token login.
     const dataReservasi = {
-      nama_pengguna: namaInput,
+      ...(isAdmin
+        ? { email: emailInput }
+        : { nama_pengguna: namaInput }),
       id_ruang: Number(formData.id_ruang),
       tanggal_peminjaman: formData.tanggal_peminjaman,
       jam_mulai: formData.jam_mulai,
@@ -168,7 +177,6 @@ function BookingForm({
 
     try {
       setSubmitting(true);
-
       await onSubmit(dataReservasi);
     } catch (error) {
       console.error("Pengajuan gagal:", error);
@@ -204,40 +212,47 @@ function BookingForm({
         </div>
 
         <form onSubmit={handleSubmit}>
-          {/* Nama Pemesan untuk Admin dan Anggota */}
+          {/* Identitas Pemesan */}
           <div className="form-group">
             <label className="form-label">
-              Nama Pemesan
+              {isAdmin ? "Email Anggota" : "Nama Pemesan"}
             </label>
 
-            <input
-              type={isAdmin ? "text" : "email"}
-              name="nama_pengguna"
-              className="form-control"
-              value={formData.nama_pengguna}
-              onChange={handleChange}
-              placeholder={
-                isAdmin
-                  ? "Masukkan nama pemesan"
-                  : "Masukkan email yang terdaftar"
-              }
-              maxLength="150"
-              required
-            />
+            {isAdmin ? (
+              <input
+                type="email"
+                name="email"
+                className="form-control"
+                value={formData.email}
+                onChange={handleChange}
+                placeholder="Masukkan email anggota"
+                maxLength="150"
+                required
+              />
+            ) : (
+              <>
+                <input
+                  type="text"
+                  name="nama_pengguna"
+                  className="form-control"
+                  value={formData.nama_pengguna}
+                  onChange={handleChange}
+                  placeholder="Masukkan nama pemesan"
+                  maxLength="150"
+                  required
+                />
 
-            {!isAdmin && (
-              <small>
-                Masukkan email yang terdaftar pada akun
-                perpustakaan kamu.
-              </small>
+                <small>
+                  Email akun yang sedang login akan dihubungkan
+                  otomatis dengan reservasi kamu.
+                </small>
+              </>
             )}
           </div>
 
           {/* Pilihan Ruangan */}
           <div className="form-group">
-            <label className="form-label">
-              Ruangan
-            </label>
+            <label className="form-label">Ruangan</label>
 
             <select
               name="id_ruang"
@@ -278,9 +293,7 @@ function BookingForm({
 
           {/* Jumlah Orang */}
           <div className="form-group">
-            <label className="form-label">
-              Jumlah Orang
-            </label>
+            <label className="form-label">Jumlah Orang</label>
 
             <input
               type="number"
@@ -296,9 +309,7 @@ function BookingForm({
 
           {/* Tanggal Reservasi */}
           <div className="form-group">
-            <label className="form-label">
-              Tanggal Reservasi
-            </label>
+            <label className="form-label">Tanggal Reservasi</label>
 
             <input
               type="date"
@@ -319,9 +330,7 @@ function BookingForm({
 
             <div className="rb-time-inputs">
               <div>
-                <label className="rb-time-label">
-                  Jam Mulai
-                </label>
+                <label className="rb-time-label">Jam Mulai</label>
 
                 <input
                   type="time"
@@ -336,9 +345,7 @@ function BookingForm({
               </div>
 
               <div>
-                <label className="rb-time-label">
-                  Jam Selesai
-                </label>
+                <label className="rb-time-label">Jam Selesai</label>
 
                 <input
                   type="time"
@@ -364,9 +371,7 @@ function BookingForm({
 
           {/* Keperluan */}
           <div className="form-group">
-            <label className="form-label">
-              Keperluan
-            </label>
+            <label className="form-label">Keperluan</label>
 
             <textarea
               name="catatan"
@@ -380,9 +385,7 @@ function BookingForm({
 
           {/* Pesan Error */}
           {submitError && (
-            <p className="rb-time-error">
-              {submitError}
-            </p>
+            <p className="rb-time-error">{submitError}</p>
           )}
 
           {/* Tombol */}

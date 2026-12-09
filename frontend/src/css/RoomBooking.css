@@ -1,601 +1,850 @@
-
-/* =================================
-   ROOM BOOKING
-================================= */
-
-.room-booking-page {
+.rb-page {
   width: 100%;
-  animation: rbFadeIn 0.35s ease;
+  min-width: 0;
+  color: #30352d;
+  font-family: "Plus Jakarta Sans", sans-serif;
 }
 
-@keyframes rbFadeIn {
-  from {
-    opacity: 0;
-    transform: translateY(8px);
-  }
-
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
+/* HEADER */
+.rb-header {
+  width: 100%;
+  padding: 24px 26px;
+  background: #7d8d6a;
+  border-radius: 14px;
+  color: #ffffff;
+  box-sizing: border-box;
 }
 
-/* =================================
-   HEADER - OLIVE GREEN BOX
-================================= */
-
-
-.room-booking-header {
+.rb-header-top {
   display: flex;
-  justify-content: space-between;
   align-items: center;
-  gap: 20px;
-  margin-bottom: 28px;
-  padding: 30px 32px;
-
-  background: #7D8D6A;
-  border-radius: var(--radius-lg);
-  box-shadow: 0 6px 18px rgba(82, 97, 65, 0.16);
-
-  position: relative;
+  justify-content: space-between;
+  gap: 18px;
 }
 
-/* Judul */
-.room-booking-header h1 {
-  font-family: var(--font-serif);
-  font-size: 27px;
+.rb-header-top h1 {
+  margin: 0;
+  color: #ffffff;
+  font-size: 23px;
   font-weight: 700;
   letter-spacing: -0.4px;
-  color: #FFFFFF;
-  margin: 0 0 9px;
 }
 
-/* Deskripsi */
-.room-booking-header p {
+.rb-header-top p {
+  margin: 7px 0 0;
   color: rgba(255, 255, 255, 0.88);
-  font-size: 14px;
-  line-height: 1.6;
-  margin: 0;
+  font-size: 13px;
+  font-weight: 400;
 }
 
-@media (max-width: 768px) {
-  .room-booking-header {
-    padding: 24px;
-  }
-
-  .room-booking-header h1 {
-    font-size: 23px;
-  }
-}
-
-@media (max-width: 480px) {
-  .room-booking-header {
-    padding: 20px;
-    flex-direction: column;
-    align-items: flex-start;
-  }
-}
-
-/* =================================
-   TOMBOL TAMBAH RESERVASI
-================================= */
-
-.room-booking-header .btn-primary {
-  position: relative;
-  z-index: 2;
-  background: #ffffff;
-  color: var(--color-olive-dark);
-  border: none;
-  padding: 12px 19px;
-  border-radius: 9px;
-  cursor: pointer;
-  font-weight: 700;
-  box-shadow: 0 3px 9px rgba(0, 0, 0, 0.10);
-  transition: all 0.25s ease;
-}
-
-.room-booking-header .btn-primary:hover {
-  background: var(--color-white-stone);
-  transform: translateY(-2px);
-  box-shadow: 0 5px 13px rgba(0, 0, 0, 0.14);
-}
-
-/* =================================
-   STATISTIK RESERVASI
-================================= */
-
-.rb-stat-grid {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 18px;
-  margin-bottom: 26px;
-}
-
-.rb-stat-grid .card {
+/* SEARCH DAN FILTER */
+.rb-header-tools {
   display: flex;
-  justify-content: space-between;
   align-items: center;
   gap: 12px;
-  position: relative;
-  overflow: hidden;
-  background: var(--bg-surface);
-  border: 1px solid var(--border-light);
-  border-radius: var(--radius-lg);
-  padding: 20px 22px;
-  box-shadow: var(--shadow-sm);
-  transition: transform 0.2s ease, box-shadow 0.2s ease;
-}
-
-.rb-stat-grid .card:hover {
-  transform: translateY(-3px);
-  box-shadow: 0 8px 20px rgba(91, 64, 52, 0.08);
-}
-
-.rb-stat-content {
+  margin-top: 20px;
+  width: 100%;
   min-width: 0;
 }
 
-.rb-stat-grid .card span {
+.rb-search-wrapper {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: 1 1 0;
+  min-width: 0;
+  height: 42px;
+  padding: 0 13px;
+  background: #ffffff;
+  border: 1px solid #e6e9e2;
+  border-radius: 9px;
+  box-sizing: border-box;
+  color: #68715f;
+  overflow: hidden;
+}
+
+.rb-search-icon {
   display: block;
-  color: var(--color-walnut-muted);
-  font-size: 13px;
-  font-weight: 600;
-  margin-bottom: 8px;
+  width: 17px;
+  height: 17px;
+  flex: 0 0 17px;
+  color: #78836d;
 }
 
-.rb-stat-grid .card h2 {
-  font-family: var(--font-serif);
-  font-size: 27px;
-  color: var(--color-walnut);
+.rb-search-input {
+  display: block;
+  flex: 1 1 auto;
+  width: 100%;
+  min-width: 0;
+  height: 100%;
+  padding: 0;
   margin: 0;
-  font-weight: 700;
+  border: none;
+  outline: none;
+  background: transparent;
+  color: #343a30;
+  font-family: inherit;
+  font-size: 13px;
+  box-shadow: none;
 }
 
-/* ICON STATISTIK */
-.rb-stat-icon {
-  width: 46px;
-  height: 46px;
-  min-width: 46px;
-  border-radius: 13px;
+.rb-search-input:focus {
+  outline: none;
+  border: none;
+  box-shadow: none;
+}
+
+.rb-search-input::placeholder {
+  color: #a0a69a;
+  opacity: 1;
+}
+
+.rb-search-clear {
   display: flex;
   align-items: center;
   justify-content: center;
+  flex: 0 0 22px;
+  width: 22px;
+  height: 22px;
+  padding: 0;
   margin: 0;
-}
-
-.rb-stat-icon svg {
-  display: block;
-  width: 23px;
-  height: 23px;
-  stroke: currentColor;
-  fill: none;
-  stroke-width: 2;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-
-.rb-stat-icon.total {
-  background: #e9eddf;
-  color: #68794d;
-}
-
-.rb-stat-icon.menunggu {
-  background: #fff2d9;
-  color: #bd872b;
-}
-
-.rb-stat-icon.disetujui {
-  background: #e5f2e7;
-  color: #478052;
-}
-
-.rb-stat-icon.ditolak {
-  background: #fbe8e6;
-  color: #bd5b52;
-}
-
-.rb-stat-icon.selesai {
-  background: #e8edf5;
-  color: #60799f;
-}
-
-@media (max-width: 1024px) {
-  .rb-stat-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-
-@media (max-width: 450px) {
-  .rb-stat-grid {
-    grid-template-columns: 1fr;
-  }
-}
-
-/* =================================
-   ERROR
-================================= */
-
-.rb-time-error {
-  color: #BA1A1A;
-  font-size: 13px;
-  font-weight: 600;
-  margin: 12px 0;
-  line-height: 1.5;
-}
-
-.rb-time-error .btn {
-  margin-left: 10px;
-}
-
-
-/* =================================
-   TABEL DAFTAR RESERVASI
-================================= */
-
-.rb-booking-table-section {
-  width: 100%;
-  margin-top: 28px;
-  padding: 25px;
-  box-sizing: border-box;
-  background: var(--bg-surface);
-  border: 1px solid var(--border-light);
-  border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-sm);
-}
-
-.rb-table-header {
-  margin-bottom: 21px;
-}
-
-.rb-table-header h2 {
-  font-size: 20px;
-  margin: 0 0 6px;
-  color: var(--color-walnut);
-  font-weight: 700;
-}
-
-.rb-table-header p {
-  color: var(--color-walnut-muted);
-  font-size: 13px;
-  margin: 0;
-}
-
-.rb-table-wrapper {
-  width: 100%;
-  overflow-x: auto;
-  border-radius: 10px;
-  border: 1px solid var(--border-light);
-}
-
-.rb-booking-table {
-  width: 100%;
-  min-width: 850px;
-  border-collapse: separate;
-  border-spacing: 0;
-}
-
-.rb-booking-table th,
-.rb-booking-table td {
-  padding: 16px 13px;
-  text-align: left;
-  border-bottom: 1px solid var(--border-light);
-  font-size: 13px;
-}
-
-.rb-booking-table th {
-  /* Disamakan dengan warna header Booking Ruangan */
-  background: var(--color-olive);
-  color: #ffffff;
-  font-weight: 600;
-  white-space: nowrap;
-  letter-spacing: 0.2px;
-}
-
-.rb-booking-table th:first-child {
-  border-top-left-radius: 8px;
-}
-
-.rb-booking-table th:last-child {
-  border-top-right-radius: 8px;
-}
-
-.rb-booking-table td {
-  color: var(--color-walnut);
-  vertical-align: middle;
-  background: #ffffff;
-}
-
-.rb-booking-table tbody tr {
-  transition: background 0.2s ease;
-}
-
-.rb-booking-table tbody tr:nth-child(even) td {
-  background: #f6f8f3;
-}
-
-.rb-booking-table tbody tr:hover td {
-  background: #eaf0e5;
-}
-
-.rb-booking-table tbody tr:last-child td {
-  border-bottom: none;
-}
-
-.rb-booking-table td small {
-  display: block;
-  margin-top: 5px;
-  color: var(--color-walnut-muted);
-  font-size: 12px;
-}
-
-/* =================================
-   EMPTY STATE
-================================= */
-
-.rb-empty-state {
-  text-align: center;
-  padding: 30px;
-  color: var(--color-walnut-muted);
-  font-size: 13px;
-  background: #f8f9f6;
-}
-
-/* =================================
-   STATUS RESERVASI
-================================= */
-
-.rb-status {
-  display: inline-block;
-  padding: 6px 12px;
-  border-radius: 20px;
-  font-size: 11px;
-  font-weight: 700;
-  white-space: nowrap;
-}
-
-.rb-status-menunggu {
-  background: #fff3d6;
-  color: #9a6b13;
-}
-
-.rb-status-disetujui {
-  background: #e4f3e7;
-  color: #347344;
-}
-
-.rb-status-ditolak,
-.rb-status-dibatalkan {
-  background: #fde8e7;
-  color: #b3423c;
-}
-
-.rb-status-selesai {
-  background: #e8edf5;
-  color: #526b91;
-}
-
-/* =================================
-   TOMBOL KELOLA
-================================= */
-
-.rb-manage-button {
   border: none;
-  background: var(--color-olive);
-  color: #ffffff;
-  padding: 9px 15px;
-  border-radius: 8px;
+  border-radius: 50%;
+  background: #eef0eb;
+  color: #66715b;
+  font-size: 17px;
+  line-height: 1;
   cursor: pointer;
-  font-size: 12px;
-  font-weight: 600;
-  transition: all 0.2s ease;
 }
 
-.rb-manage-button:hover {
-  background: var(--color-olive-dark);
+.rb-search-clear:hover {
+  background: #dfe4d9;
+}
+
+.rb-filter-bar {
+  display: inline-flex;
+  align-items: center;
+  flex: 0 0 auto;
+  width: fit-content;
+  max-width: 100%;
+  height: 42px;
+  padding: 4px;
+  background: #ffffff;
+  border: 1px solid #e6e9e2;
+  border-radius: 9px;
+  box-sizing: border-box;
+  overflow-x: auto;
+  overflow-y: hidden;
+}
+
+.rb-filter-pills {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  width: max-content;
+  flex: 0 0 auto;
+}
+
+.rb-filter-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  height: 32px;
+  padding: 0 11px;
+  border: none;
+  border-radius: 7px;
+  background: transparent;
+  color: #66715b;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background 0.2s ease, color 0.2s ease;
+}
+
+.rb-filter-pill:hover {
+  background: #eef1e9;
+  color: #536247;
+}
+
+.rb-filter-pill.active {
+  background: #7d8d6a;
+  color: #ffffff;
+}
+
+.rb-filter-count {
+  color: inherit;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+/* TOMBOL TAMBAH DAN REFRESH */
+.rb-add-button {
+  padding: 10px 16px;
+  border: none;
+  border-radius: 8px;
+  background: #ffffff;
+  color: #637452;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: 0.2s ease;
+}
+
+.rb-add-button:hover {
+  background: #f0f2eb;
   transform: translateY(-1px);
 }
 
-/* =================================
-   MODAL
-================================= */
+.rb-refresh-button {
+  padding: 9px 14px;
+  border: 1px solid #dce2d5;
+  border-radius: 8px;
+  background: #ffffff;
+  color: #647451;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.rb-refresh-button:hover {
+  background: #f2f4ee;
+}
+
+.rb-refresh-button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+/* CONTENT DAN JUDUL TABEL */
+.rb-content {
+  width: 100%;
+  margin-top: 24px;
+  padding: 0;
+}
+
+.rb-table-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 16px;
+}
+
+.rb-table-heading h2 {
+  margin: 0;
+  color: #343a30;
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.rb-table-heading p {
+  margin: 6px 0 0;
+  color: #858b7f;
+  font-size: 12px;
+}
+
+/* TABEL */
+.rb-table-container {
+  width: 100%;
+  overflow-x: auto;
+  background: #ffffff;
+  border: 1px solid #e9ece6;
+  border-radius: 12px;
+}
+
+.rb-table {
+  width: 100%;
+  min-width: 850px;
+  border-collapse: collapse;
+  text-align: left;
+}
+
+.rb-table thead {
+  background: #f3f5ef;
+}
+
+.rb-table th {
+  padding: 14px 15px;
+  color: #657354;
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
+  border-bottom: 1px solid #e7ebe2;
+}
+
+.rb-table td {
+  padding: 14px 15px;
+  color: #53594e;
+  font-size: 12px;
+  vertical-align: middle;
+  border-bottom: 1px solid #edf0ea;
+}
+
+.rb-table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.rb-table tbody tr:hover {
+  background: #fafbf8;
+}
+
+.rb-code-cell {
+  color: #667653 !important;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.rb-name-cell,
+.rb-schedule-cell {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.rb-name-cell strong,
+.rb-schedule-cell strong {
+  color: #3e4438;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.rb-name-cell span,
+.rb-schedule-cell span {
+  color: #92988c;
+  font-size: 11px;
+}
+
+.rb-table-message {
+  padding: 35px 15px !important;
+  color: #92988c !important;
+  text-align: center;
+  font-size: 13px !important;
+}
+
+
+/* STATUS BADGE */
+.rb-status-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 7px 12px;
+  border-radius: 20px;
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+/* MENUNGGU - MERAH */
+.rb-status-menunggu {
+  background: #fae8e6;
+  color: #c35e54;
+}
+
+/* DITOLAK - ABU-ABU */
+.rb-status-ditolak,
+.rb-status-dibatalkan {
+  background: #eeeeee;
+  color: #777777;
+}
+
+/* DISETUJUI - BIRU */
+.rb-status-disetujui {
+  background: #e8edf5;
+  color: #5b739b;
+}
+
+/* SELESAI - HIJAU */
+.rb-status-selesai {
+  background: #e6f3e8;
+  color: #4d8b5a;
+}
+
+/* TOMBOL AKSI */
+.rb-action-buttons {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex-wrap: wrap;
+}
+
+.rb-action-btn {
+  padding: 6px 9px;
+  border: none;
+  border-radius: 6px;
+  font-family: inherit;
+  font-size: 10px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: 0.2s ease;
+}
+
+
+.rb-detail-btn {
+  background: #7d8d6a;
+  color: #ffffff;
+  font-size: 12px;
+  font-weight: 700;
+  padding: 8px 13px;
+  border-radius: 7px;
+}
+
+.rb-detail-btn:hover {
+  background: #6d7d5b;
+  color: #ffffff;
+}
+
+.rb-approve-btn {
+  background: #e5f2e6;
+  color: #4c8955;
+}
+
+.rb-approve-btn:hover {
+  background: #d4e9d6;
+}
+
+.rb-reject-btn,
+.rb-cancel-btn {
+  background: #fae9e7;
+  color: #bd6259;
+}
+
+.rb-reject-btn:hover,
+.rb-cancel-btn:hover {
+  background: #f4d8d5;
+}
+
+.rb-complete-btn {
+  background: #e8edf5;
+  color: #58739b;
+}
+
+.rb-complete-btn:hover {
+  background: #d9e2f0;
+}
+
+
+/* ==============================
+   MODAL DETAIL RESERVASI
+============================== */
 
 .rb-modal-overlay {
   position: fixed;
   inset: 0;
-  z-index: 1000;
-  background: rgba(40, 35, 30, 0.48);
-  backdrop-filter: blur(4px);
+  z-index: 9999;
   display: flex;
-  justify-content: center;
   align-items: center;
+  justify-content: center;
   padding: 20px;
+  background: rgba(35, 40, 31, 0.55);
+  box-sizing: border-box;
+  overflow-y: auto;
 }
 
 .rb-modal {
-  background: var(--bg-surface);
+  position: relative;
   width: 100%;
-  max-width: 520px;
+  max-width: 620px;
   max-height: 90vh;
-  overflow-y: auto;
-  border-radius: 16px;
   padding: 26px;
-  box-shadow: 0 18px 50px rgba(40, 35, 30, 0.20);
-  animation: rbModalIn 0.25s ease;
-}
-
-@keyframes rbModalIn {
-  from {
-    opacity: 0;
-    transform: translateY(12px) scale(0.98);
-  }
-
-  to {
-    opacity: 1;
-    transform: translateY(0) scale(1);
-  }
+  background: #ffffff;
+  border-radius: 14px;
+  box-shadow: 0 15px 45px rgba(0, 0, 0, 0.2);
+  box-sizing: border-box;
+  overflow-y: auto;
 }
 
 .rb-modal-header {
   display: flex;
-  justify-content: space-between;
   align-items: flex-start;
-  margin-bottom: 22px;
+  justify-content: space-between;
+  gap: 15px;
+  padding-bottom: 18px;
+  border-bottom: 1px solid #e9ece6;
 }
 
 .rb-modal-header h2 {
-  color: var(--color-walnut);
+  margin: 0;
+  color: #343a30;
   font-size: 21px;
-  margin: 0 0 5px;
+  font-weight: 700;
 }
 
 .rb-modal-header p {
-  color: var(--color-walnut-muted);
+  margin: 7px 0 0;
+  color: #858b7f;
   font-size: 13px;
-  margin: 0;
 }
 
 .rb-close {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 34px;
+  width: 34px;
+  height: 34px;
+  padding: 0;
   border: none;
-  background: transparent;
+  border-radius: 8px;
+  background: #f0f2ed;
+  color: #647451;
   font-size: 25px;
   cursor: pointer;
-  color: var(--color-walnut-muted);
-  transition: color 0.2s ease;
 }
 
 .rb-close:hover {
-  color: var(--color-olive-dark);
-}
-
-/* =================================
-   FORM INPUT JAM RESERVASI
-================================= */
-
-.rb-time-inputs {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 12px;
-}
-
-.rb-time-inputs > div {
-  min-width: 0;
-}
-
-.rb-time-label {
-  display: block;
-  font-size: 13px;
-  color: var(--color-walnut-muted);
-  margin-bottom: 7px;
-}
-
-.rb-time-inputs input {
-  width: 100%;
-}
-
-.rb-time-info {
-  font-size: 12px;
-  color: var(--color-walnut-muted);
-  margin-top: 8px;
-  line-height: 1.5;
-}
-
-/* =================================
-   FORM DAN DETAIL
-================================= */
-
-.rb-form-actions,
-.rb-detail-actions {
-  display: flex;
-  justify-content: flex-end;
-  gap: 10px;
-  margin-top: 20px;
-  flex-wrap: wrap;
+  background: #e2e7dc;
 }
 
 .rb-detail-list {
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+  padding: 22px 0;
 }
 
-.rb-detail-list div {
+.rb-detail-list > div {
   display: flex;
-  justify-content: space-between;
-  gap: 15px;
-  padding-bottom: 12px;
-  border-bottom: 1px solid var(--border-light);
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
 }
 
 .rb-detail-list span {
-  color: var(--color-walnut-muted);
+  color: #858b7f;
+  font-size: 12px;
 }
 
 .rb-detail-list strong {
-  text-align: right;
-  color: var(--color-walnut);
+  color: #343a30;
+  font-size: 14px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
 }
 
-/* =================================
-   RESPONSIVE
-================================= */
+.rb-detail-actions {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding-top: 18px;
+  border-top: 1px solid #e9ece6;
+}
 
-@media (max-width: 1024px) {
-  .rb-stat-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+.rb-detail-actions .btn {
+  min-height: 38px;
+  padding: 9px 16px;
+  border: none;
+  border-radius: 7px;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.2s ease;
+}
+
+.rb-detail-actions .btn-primary {
+  background: #7d8d6a;
+  color: #ffffff;
+}
+
+.rb-detail-actions .btn-primary:hover {
+  background: #6d7d5b;
+}
+
+.rb-detail-actions .btn-secondary {
+  background: #fae9e7;
+  color: #bd6259;
+}
+
+.rb-detail-actions .btn-secondary:hover {
+  background: #f4d8d5;
+}
+
+.rb-detail-actions .btn-outline {
+  border: 1px solid #dce2d5;
+  background: #ffffff;
+  color: #647451;
+}
+
+.rb-detail-actions .btn-outline:hover {
+  background: #f2f4ee;
+}
+
+@media (max-width: 480px) {
+  .rb-modal-overlay {
+    padding: 12px;
+  }
+
+  .rb-modal {
+    padding: 19px;
+  }
+
+  .rb-modal-header h2 {
+    font-size: 18px;
+  }
+
+  .rb-detail-list {
+    grid-template-columns: 1fr;
+    gap: 15px;
+  }
+
+  .rb-detail-actions {
+    justify-content: stretch;
+  }
+
+  .rb-detail-actions .btn {
+    flex: 1;
+  }
+}
+
+/* FOOTER TABEL */
+.rb-table-footer {
+  padding: 12px 3px;
+  color: #92988c;
+  font-size: 11px;
+  text-align: right;
+}
+
+/* ERROR MESSAGE */
+.rb-error-message {
+  margin-bottom: 14px;
+  padding: 12px 15px;
+  border: 1px solid #f0d1ce;
+  border-radius: 8px;
+  background: #fff1ef;
+  color: #b6534b;
+  font-size: 12px;
+}
+
+
+/* UKURAN FONT BOOKING RUANGAN */
+
+/* Judul utama */
+.rb-header-top h1 {
+  font-size: 26px;
+}
+
+/* Deskripsi header */
+.rb-header-top p {
+  font-size: 15px;
+}
+
+/* Search */
+.rb-search-input {
+  font-size: 14px;
+}
+
+/* Filter status */
+.rb-filter-pill {
+  font-size: 13px;
+}
+
+.rb-filter-count {
+  font-size: 13px;
+}
+
+/* Tombol tambah dan refresh */
+.rb-add-button {
+  font-size: 14px;
+}
+
+.rb-refresh-button {
+  font-size: 13px;
+}
+
+/* Judul tabel */
+.rb-table-heading h2 {
+  font-size: 20px;
+}
+
+.rb-table-heading p {
+  font-size: 14px;
+}
+
+/* Isi tabel */
+.rb-table th {
+  font-size: 13px;
+}
+
+.rb-table td {
+  font-size: 14px;
+}
+
+/* Nama dan jadwal */
+.rb-name-cell strong,
+.rb-schedule-cell strong {
+  font-size: 14px;
+}
+
+.rb-name-cell span,
+.rb-schedule-cell span {
+  font-size: 12px;
+}
+
+/* Status */
+.rb-status-badge {
+  font-size: 12px;
+}
+
+/* Tombol aksi */
+.rb-action-btn {
+  font-size: 12px;
+}
+
+/* Pesan tabel */
+.rb-table-message {
+  font-size: 14px !important;
+}
+
+/* Footer tabel */
+.rb-table-footer {
+  font-size: 13px;
+}
+
+/* Pesan error */
+.rb-error-message {
+  font-size: 14px;
+}
+
+/* RESPONSIVE */
+@media (max-width: 1100px) {
+  .rb-header-tools {
+    flex-wrap: wrap;
+  }
+
+  .rb-search-wrapper {
+    flex: 1 1 300px;
+  }
+
+  .rb-filter-bar {
+    flex: 0 1 auto;
+    max-width: 100%;
   }
 }
 
 @media (max-width: 768px) {
-  .room-booking-header {
+  .rb-header {
+    padding: 20px;
+  }
+
+  .rb-header-top {
     align-items: flex-start;
     flex-direction: column;
-    padding: 25px 22px;
   }
 
-  .room-booking-header h1 {
-    font-size: 24px;
+  .rb-header-top h1 {
+    font-size: 20px;
   }
 
-  .room-booking-header .btn-primary {
+  .rb-header-tools {
+    margin-top: 16px;
+  }
+
+  .rb-search-wrapper {
+    flex: 1 1 100%;
+    height: 40px;
+  }
+
+  .rb-filter-bar {
+    flex: 1 1 100%;
     width: 100%;
   }
 
-  .rb-booking-table-section {
-    padding: 18px;
+  .rb-filter-pills {
+    width: max-content;
   }
 
-  .rb-table-wrapper {
-    overflow-x: auto;
-  }
-}
-
-@media (max-width: 450px) {
-  .rb-stat-grid {
-    grid-template-columns: 1fr;
+  .rb-table-heading {
+    align-items: flex-start;
   }
 
-  .rb-modal {
-    padding: 18px;
-  }
-
-  .rb-time-inputs {
-    grid-template-columns: 1fr;
-  }
-
-  .room-booking-header h1 {
-    font-size: 22px;
+  .rb-content {
+    margin-top: 20px;
   }
 }
 
+@media (max-width: 480px) {
+  .rb-header {
+    padding: 17px;
+    border-radius: 10px;
+  }
 
-/* =================================
-   FONT GLOBAL - HALAMAN ADMIN
-   PLUS JAKARTA SANS
-================================= */
+  .rb-header-top h1 {
+    font-size: 18px;
+  }
 
-.room-booking-page,
-.room-booking-page *,
-.room-management-page,
-.room-management-page * {
-  font-family: 'Plus Jakarta Sans', sans-serif;
+  .rb-header-top p {
+    font-size: 11px;
+  }
+
+  .rb-search-input {
+    font-size: 12px;
+  }
+
+  .rb-filter-pill {
+    padding: 0 8px;
+    font-size: 10px;
+  }
+
+  .rb-filter-count {
+    font-size: 10px;
+  }
+
+  .rb-table-heading h2 {
+    font-size: 16px;
+  }
+
+  .rb-table-heading p {
+    font-size: 11px;
+  }
+}
+
+
+@media (max-width: 768px) {
+  .rb-header-top h1 {
+    font-size: 23px;
+  }
+
+  .rb-header-top p {
+    font-size: 13px;
+  }
+
+  .rb-table-heading h2 {
+    font-size: 18px;
+  }
+
+  .rb-table-heading p {
+    font-size: 13px;
+  }
+
+  .rb-table th,
+  .rb-table td {
+    font-size: 13px;
+  }
+}
+
+@media (max-width: 480px) {
+  .rb-header-top h1 {
+    font-size: 21px;
+  }
+
+  .rb-header-top p {
+    font-size: 12px;
+  }
+
+  .rb-filter-pill {
+    font-size: 12px;
+  }
+
+  .rb-search-input {
+    font-size: 13px;
+  }
 }

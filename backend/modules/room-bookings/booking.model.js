@@ -1,3 +1,4 @@
+
 const db = require('../../config/database');
 
 // =========================================================
@@ -36,7 +37,6 @@ const getAllBookings = async () => {
 
   return result.rows;
 };
-
 
 // =========================================================
 // GET BOOKING MILIK ANGGOTA
@@ -79,18 +79,47 @@ const getBookingsByMember = async (id_pengguna) => {
   return result.rows;
 };
 
+// =========================================================
+// GET ANGGOTA AKTIF BERDASARKAN EMAIL
+// Digunakan oleh ADMIN
+// =========================================================
 const getActiveMemberByEmail = async (email) => {
   const result = await db.query(
-    `SELECT
-       id_pengguna,
-       nama,
-       email
-     FROM pengguna
-     WHERE LOWER(TRIM(email)) = LOWER(TRIM($1))
-       AND LOWER(TRIM(peran)) = 'anggota'
-       AND LOWER(TRIM(status)) = 'aktif'
-     LIMIT 1`,
+    `
+    SELECT
+      id_pengguna,
+      nama,
+      email
+    FROM pengguna
+    WHERE LOWER(TRIM(email)) = LOWER(TRIM($1))
+      AND LOWER(TRIM(peran)) = 'anggota'
+      AND LOWER(TRIM(status)) = 'aktif'
+    LIMIT 1
+    `,
     [email]
+  );
+
+  return result.rows[0] || null;
+};
+
+// =========================================================
+// GET ANGGOTA AKTIF BERDASARKAN ID
+// Digunakan oleh ANGGOTA YANG SEDANG LOGIN
+// =========================================================
+const getActiveMemberById = async (id_pengguna) => {
+  const result = await db.query(
+    `
+    SELECT
+      id_pengguna,
+      nama,
+      email
+    FROM pengguna
+    WHERE id_pengguna = $1
+      AND LOWER(TRIM(peran)) = 'anggota'
+      AND LOWER(TRIM(status)) = 'aktif'
+    LIMIT 1
+    `,
+    [id_pengguna]
   );
 
   return result.rows[0] || null;
@@ -132,7 +161,6 @@ const getBookingById = async (id) => {
 
   return result.rows[0] || null;
 };
-
 
 // =========================================================
 // CREATE BOOKING
@@ -190,7 +218,6 @@ const createBooking = async (data) => {
 
     // -----------------------------------------------------
     // 2. PASTIKAN RUANGAN AKTIF
-    // FOR UPDATE mengunci baris ruangan selama transaksi
     // -----------------------------------------------------
     const roomResult = await client.query(
       `
@@ -218,7 +245,7 @@ const createBooking = async (data) => {
     }
 
     // -----------------------------------------------------
-    // 3. VALIDASI KAPASITAS
+    // 3. VALIDASI KAPASITAS RUANGAN
     // -----------------------------------------------------
     if (Number(jumlah_orang) > Number(room.kapasitas)) {
       const error = new Error(
@@ -229,20 +256,26 @@ const createBooking = async (data) => {
     }
 
     // -----------------------------------------------------
-    // 4. PASTIKAN PENGGUNA ADALAH ANGGOTA AKTIF
+    // 4. PASTIKAN PENGGUNA MASIH AKTIF
     // -----------------------------------------------------
     const userResult = await client.query(
       `
-      SELECT id_pengguna
+      SELECT
+        id_pengguna,
+        nama,
+        email
       FROM pengguna
       WHERE id_pengguna = $1
-      AND LOWER(TRIM(peran)) = 'anggota'
-      AND LOWER(TRIM(status)) = 'aktif'
+        AND LOWER(TRIM(peran)) = 'anggota'
+        AND LOWER(TRIM(status)) = 'aktif'
+      FOR UPDATE
       `,
       [id_pengguna]
     );
 
-    if (!userResult.rows[0]) {
+    const user = userResult.rows[0];
+
+    if (!user) {
       const error = new Error(
         'Akun tidak ditemukan atau tidak aktif.'
       );
@@ -283,12 +316,14 @@ const createBooking = async (data) => {
 
     // -----------------------------------------------------
     // 6. SIMPAN BOOKING
+    // Nama pengguna diambil langsung dari tabel pengguna
     // -----------------------------------------------------
     const insertResult = await client.query(
       `
       INSERT INTO peminjaman_ruang (
         id_ruang,
         id_pengguna,
+        nama_pengguna,
         tanggal_peminjaman,
         jam_mulai,
         jam_selesai,
@@ -297,12 +332,13 @@ const createBooking = async (data) => {
         catatan
       )
       VALUES (
-        $1, $2, $3::DATE, $4, $5, $6, 'menunggu', $7
+        $1, $2, $3, $4::DATE, $5, $6, $7, 'menunggu', $8
       )
       RETURNING
         id_peminjaman_ruang,
         id_ruang,
         id_pengguna,
+        nama_pengguna,
         TO_CHAR(tanggal_peminjaman, 'YYYY-MM-DD')
           AS tanggal_peminjaman,
         jam_mulai,
@@ -314,6 +350,7 @@ const createBooking = async (data) => {
       [
         id_ruang,
         id_pengguna,
+        user.nama,
         tanggal_peminjaman,
         jam_mulai,
         jam_selesai,
@@ -334,13 +371,9 @@ const createBooking = async (data) => {
   }
 };
 
-
 // =========================================================
 // UPDATE STATUS OLEH ADMIN
 // menunggu -> disetujui / ditolak
-// =========================================================
-// =========================================================
-// UPDATE STATUS OLEH ADMIN
 // =========================================================
 const updateBookingStatus = async (id, status) => {
   const result = await db.query(
@@ -366,7 +399,6 @@ const updateBookingStatus = async (id, status) => {
 
   return result.rows[0] || null;
 };
-
 
 // =========================================================
 // CANCEL BOOKING OLEH ANGGOTA
@@ -397,9 +429,9 @@ const cancelBooking = async (id, id_pengguna) => {
   return result.rows[0] || null;
 };
 
-
 // =========================================================
 // COMPLETE BOOKING OLEH ADMIN
+// disetujui -> selesai
 // =========================================================
 const completeBooking = async (id) => {
   const result = await db.query(
@@ -426,12 +458,17 @@ const completeBooking = async (id) => {
   return result.rows[0] || null;
 };
 
+// =========================================================
+// EXPORT MODEL
+// =========================================================
 module.exports = {
   getAllBookings,
   getBookingsByMember,
   getActiveMemberByEmail,
+  getActiveMemberById,
   getBookingById,
   createBooking,
   updateBookingStatus,
-  cancelBooking
+  cancelBooking,
+  completeBooking
 };
