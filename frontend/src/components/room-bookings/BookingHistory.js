@@ -12,7 +12,6 @@ function BookingHistory() {
   const [statusFilter, setStatusFilter] = useState("semua");
   const [selectedBooking, setSelectedBooking] = useState(null);
 
-  // Pilihan filter status
   const filterOptions = [
     { value: "semua", label: "Semua" },
     { value: "menunggu", label: "Menunggu" },
@@ -29,10 +28,8 @@ function BookingHistory() {
       setError("");
 
       const response = await roomBookingApi.get("/room-bookings");
-
       const data = response.data?.data || [];
 
-      // Urutkan booking terbaru terlebih dahulu
       const sortedBookings = [...data].sort(
         (a, b) =>
           Number(b.id_peminjaman_ruang) -
@@ -65,14 +62,12 @@ function BookingHistory() {
     if (!confirmed) return;
 
     try {
-      await roomBookingApi.patch(
-        `/room-bookings/${id}/cancel`
-      );
+      await roomBookingApi.patch(`/room-bookings/${id}/cancel`);
 
       alert("Booking berhasil dibatalkan.");
 
       setSelectedBooking(null);
-      fetchBookings();
+      await fetchBookings();
     } catch (err) {
       console.error("Gagal membatalkan booking:", err);
 
@@ -107,18 +102,23 @@ function BookingHistory() {
 
   // Pencarian dan filter status
   const filteredBookings = useMemo(() => {
-    return bookings.filter((booking) => {
-      const keyword = search.toLowerCase().trim();
+    const keyword = search.toLowerCase().trim();
 
+    return bookings.filter((booking) => {
       const id = String(booking.id_peminjaman_ruang || "");
       const kodeBooking = `BKG-${id.padStart(4, "0")}`;
 
-      const namaRuang = String(booking.nama_ruang || "").toLowerCase();
+      const namaRuang = String(
+        booking.nama_ruang || ""
+      ).toLowerCase();
+
       const namaPengguna = String(
         booking.nama_pengguna || ""
       ).toLowerCase();
 
-      const status = String(booking.status || "").toLowerCase();
+      const status = String(
+        booking.status || ""
+      ).toLowerCase();
 
       const cocokSearch =
         !keyword ||
@@ -152,7 +152,6 @@ function BookingHistory() {
   // Format jam
   const formatTime = (time) => {
     if (!time) return "-";
-
     return String(time).slice(0, 5);
   };
 
@@ -166,10 +165,13 @@ function BookingHistory() {
       selesai: "Selesai",
     };
 
-    return labels[String(status || "").toLowerCase()] || status || "-";
+    return (
+      labels[String(status || "").toLowerCase()] ||
+      status ||
+      "-"
+    );
   };
 
-  // Class status badge
   const getStatusClass = (status) => {
     return String(status || "").toLowerCase();
   };
@@ -177,73 +179,88 @@ function BookingHistory() {
   return (
     <div className="booking-history-page">
 
-      {/* HEADER */}
+      
+      {/* HEADER HIJAU */}
       <div className="booking-history-header">
-        <div>
-          <h1>Riwayat Booking Ruangan</h1>
-          <p>
-            Lihat dan kelola riwayat reservasi ruangan yang telah kamu ajukan.
-          </p>
-        </div>
 
-        <button
-          type="button"
-          className="booking-refresh-button"
-          onClick={fetchBookings}
-          disabled={loading}
-        >
-          {loading ? "Memuat..." : "↻ Refresh"}
-        </button>
-      </div>
+        {/* JUDUL DAN REFRESH */}
+        <div className="booking-history-header-top">
+          <div>
+            <span className="booking-history-eyebrow">
+              ANGGOTA
+            </span>
 
-      {/* SEARCH DAN FILTER DALAM SATU KOTAK HIJAU */}
-      <div className="booking-history-tools">
+            <h1>Riwayat Booking Ruangan</h1>
 
-        {/* SEARCH BAR */}
-        <div className="booking-history-search-wrapper">
-          <span className="booking-history-search-icon">
-            ⌕
-          </span>
-
-          <input
-            type="text"
-            placeholder="Cari kode booking atau nama ruangan..."
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-          />
-
-          {search && (
-            <button
-              type="button"
-              className="booking-history-search-clear"
-              onClick={() => setSearch("")}
-              aria-label="Hapus pencarian"
-            >
-              ×
-            </button>
-          )}
-        </div>
-
-        {/* FILTER STATUS */}
-        <div className="booking-history-filter-bar">
-          <div className="booking-history-filter-pills">
-            {filterOptions.map((filter) => (
-              <button
-                key={filter.value}
-                type="button"
-                className={`booking-history-filter-pill ${
-                  statusFilter === filter.value ? "active" : ""
-                }`}
-                onClick={() => setStatusFilter(filter.value)}
-              >
-                {filter.label}
-
-                <span className="booking-history-filter-count">
-                  ({statusCounts[filter.value]})
-                </span>
-              </button>
-            ))}
+            <p>
+              Lihat dan kelola riwayat reservasi ruangan
+              yang telah kamu ajukan.
+            </p>
           </div>
+
+          <button
+            type="button"
+            className="booking-refresh-button"
+            onClick={fetchBookings}
+            disabled={loading}
+          >
+            <span className="booking-refresh-icon">↻</span>
+            {loading ? "Memuat..." : "Refresh"}
+          </button>
+        </div>
+
+        {/* SEARCH DAN FILTER SEJAJAR */}
+        <div className="booking-history-tools">
+
+          {/* SEARCH */}
+          <div className="booking-history-search-wrapper">
+            <span className="booking-history-search-icon">
+              ⌕
+            </span>
+
+            <input
+              type="text"
+              placeholder="Cari kode booking, nama ruangan, atau pemesan..."
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+            />
+
+            {search && (
+              <button
+                type="button"
+                className="booking-history-search-clear"
+                onClick={() => setSearch("")}
+                aria-label="Hapus pencarian"
+              >
+                ×
+              </button>
+            )}
+          </div>
+
+          {/* FILTER STATUS */}
+          <div className="booking-history-filter-bar">
+            <div className="booking-history-filter-pills">
+              {filterOptions.map((filter) => (
+                <button
+                  key={filter.value}
+                  type="button"
+                  className={`booking-history-filter-pill ${
+                    statusFilter === filter.value ? "active" : ""
+                  }`}
+                  onClick={() => setStatusFilter(filter.value)}
+                >
+                  <span className="booking-history-filter-label">
+                    {filter.label}
+                  </span>
+
+                  <span className="booking-history-filter-count">
+                    ({statusCounts[filter.value]})
+                  </span>
+                </button>
+              ))}
+            </div>
+          </div>
+
         </div>
       </div>
 
@@ -254,8 +271,9 @@ function BookingHistory() {
         </div>
       )}
 
-      {/* JUDUL TABEL */}
+      {/* KONTEN TABEL */}
       <div className="booking-history-content">
+
         <div className="booking-history-table-heading">
           <div>
             <h2>Daftar Riwayat Booking</h2>
@@ -297,16 +315,15 @@ function BookingHistory() {
               ) : (
                 filteredBookings.map((booking) => {
                   const id = booking.id_peminjaman_ruang;
-                  const kodeBooking = `BKG-${String(id).padStart(4, "0")}`;
+                  const kodeBooking =
+                    `BKG-${String(id).padStart(4, "0")}`;
 
                   return (
                     <tr key={id}>
-                      {/* KODE BOOKING */}
                       <td className="booking-history-code">
                         {kodeBooking}
                       </td>
 
-                      {/* NAMA RUANGAN */}
                       <td>
                         <div className="booking-history-room-name">
                           <strong>
@@ -315,7 +332,6 @@ function BookingHistory() {
                         </div>
                       </td>
 
-                      {/* TANGGAL DAN SESI */}
                       <td>
                         <div className="booking-history-schedule">
                           <strong>
@@ -329,12 +345,10 @@ function BookingHistory() {
                         </div>
                       </td>
 
-                      {/* JUMLAH ORANG */}
                       <td>
                         {booking.jumlah_orang || "-"} orang
                       </td>
 
-                      {/* STATUS */}
                       <td>
                         <span
                           className={`booking-history-status ${getStatusClass(
@@ -345,7 +359,6 @@ function BookingHistory() {
                         </span>
                       </td>
 
-                      {/* AKSI */}
                       <td>
                         <button
                           type="button"
@@ -365,11 +378,12 @@ function BookingHistory() {
 
         {/* FOOTER TABEL */}
         <div className="booking-history-footer">
-          Menampilkan {filteredBookings.length} dari {bookings.length} booking
+          Menampilkan {filteredBookings.length} dari{" "}
+          {bookings.length} booking
         </div>
       </div>
 
-      {/* MODAL DETAIL BOOKING */}
+      {/* MODAL DETAIL */}
       {selectedBooking && (
         <BookingDetail
           booking={selectedBooking}
@@ -379,6 +393,7 @@ function BookingHistory() {
           isAdmin={false}
         />
       )}
+
     </div>
   );
 }
