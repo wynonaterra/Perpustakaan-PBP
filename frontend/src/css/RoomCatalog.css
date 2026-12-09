@@ -628,32 +628,50 @@
   }
 }
 
-/* HEADER KOTAK HIJAU HALAMAN ANGGOTA */
+
+/* =================================
+   HEADER KOTAK HIJAU HALAMAN ANGGOTA
+================================= */
 
 .catalog-header,
 .booking-history-header {
   padding: 25px 30px;
   margin-bottom: 25px;
   border-radius: 15px;
-  background: linear-gradient(
-    120deg,
-    var(--color-olive-dark),
-    var(--color-olive)
-  );
+
+  /* Samakan dengan warna hijau global */
+  background: var(--color-olive);
+
   box-shadow: 0 5px 15px rgba(82, 97, 65, 0.15);
 }
 
+/* Eyebrow */
 .catalog-eyebrow,
 .booking-history-eyebrow {
-  color: #e4eadc;
+  color: rgba(255, 255, 255, 0.85);
 }
 
+/* Judul */
 .catalog-header h1,
 .booking-history-header h1 {
   color: #ffffff;
 }
 
+/* Deskripsi */
 .catalog-header p,
 .booking-history-header p {
-  color: rgba(255, 255, 255, 0.85);
+  color: rgba(255, 255, 255, 0.88);
+}
+
+
+/* =================================
+   FONT GLOBAL - HALAMAN ADMIN
+   PLUS JAKARTA SANS
+================================= */
+
+.room-booking-page,
+.room-booking-page *,
+.room-management-page,
+.room-management-page * {
+  font-family: 'Plus Jakarta Sans', sans-serif;
 }
