@@ -1,5 +1,50 @@
 const pool = require('../../config/database');
 
+
+const extractDateParts = (rawVal) => {
+  if (!rawVal) return null;
+
+  if (rawVal instanceof Date) {
+    if (Number.isNaN(rawVal.getTime())) return null;
+    return {
+      year: rawVal.getFullYear(),
+      month: rawVal.getMonth() + 1,
+      day: rawVal.getDate(),
+    };
+  }
+
+  const match = String(rawVal).trim().match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if (!match) return null;
+
+  return {
+    year: Number(match[1]),
+    month: Number(match[2]),
+    day: Number(match[3]),
+  };
+};
+
+const formatShortDateLocal = (rawVal) => {
+  const p = extractDateParts(rawVal);
+  if (!p) return '';
+  return new Date(p.year, p.month - 1, p.day).toLocaleDateString('id-ID', {
+    day: '2-digit',
+    month: 'short',
+    timeZone: 'Asia/Jakarta',
+  });
+};
+
+const formatFullDateLocal = (rawVal) => {
+  const p = extractDateParts(rawVal);
+  if (!p) return '-';
+  return new Date(p.year, p.month - 1, p.day).toLocaleDateString('id-ID', {
+    day: '2-digit',
+    month: 'short',
+    year: 'numeric',
+    timeZone: 'Asia/Jakarta',
+  });
+};
+
+
 const getDashboardData = async (req, res) => {
   try {
     // 1. Statistik Utama (4 Kartu)
@@ -25,29 +70,34 @@ const getDashboardData = async (req, res) => {
       SELECT
         p.id_peminjaman,
         p.tanggal_peminjaman,
+        TO_CHAR(p.tanggal_peminjaman, 'YYYY-MM-DD') AS tanggal_peminjaman,
+
         u.nama AS nama_anggota,
+        u.email AS email_anggota,
         COALESCE(
           STRING_AGG(DISTINCT b.judul, ', '),
           'Koleksi Buku'
         ) AS judul_buku,
-        p.tanggal_jatuh_tempo,
+        TO_CHAR(p.tanggal_jatuh_tempo, 'YYYY-MM-DD') AS tanggal_jatuh_tempo,
         p.status
       FROM public.peminjaman p
       JOIN public.pengguna u ON p.id_pengguna = u.id_pengguna
       LEFT JOIN public.detail_peminjaman dp ON p.id_peminjaman = dp.id_peminjaman
       LEFT JOIN public.eksemplar_buku eb ON dp.id_eksemplar = eb.id_eksemplar
       LEFT JOIN public.buku b ON eb.id_buku = b.id_buku
-      GROUP BY p.id_peminjaman, u.nama, p.tanggal_jatuh_tempo, p.status, p.tanggal_peminjaman
+      GROUP BY p.id_peminjaman, u.nama, u.email, p.tanggal_jatuh_tempo, p.status, p.tanggal_peminjaman
       ORDER BY p.tanggal_peminjaman DESC, p.id_peminjaman DESC
     `;
     const recentLoansResult = await pool.query(recentLoansQuery);
 
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
+    const now = new Date();
+    const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
 
     const recentLoans = recentLoansResult.rows.map((row) => {
-      const due = row.tanggal_jatuh_tempo ? new Date(row.tanggal_jatuh_tempo) : null;
-      if (due) due.setHours(0, 0, 0, 0);
+      const dueParts = extractDateParts(row.tanggal_jatuh_tempo);
+      const due = dueParts
+        ? new Date(dueParts.year, dueParts.month - 1, dueParts.day)
+        : null;
 
       let displayStatus = row.status;
       if (row.status === 'dipinjam' && due && due < today) {
@@ -69,14 +119,9 @@ const getDashboardData = async (req, res) => {
         raw_id: row.id_peminjaman,
         tanggal_peminjaman: row.tanggal_peminjaman,
         nama_anggota: row.nama_anggota,
+        email_anggota: row.email_anggota || '',
         judul_buku: row.judul_buku,
-        tgl_kembali: row.tanggal_jatuh_tempo
-          ? new Date(row.tanggal_jatuh_tempo).toLocaleDateString('id-ID', {
-              day: '2-digit',
-              month: 'short',
-              year: 'numeric',
-            })
-          : '-',
+        tgl_kembali: formatFullDateLocal(row.tanggal_jatuh_tempo),
         status: displayStatus,
       };
     });
@@ -86,8 +131,9 @@ const getDashboardData = async (req, res) => {
       SELECT
         pr.id_peminjaman_ruang AS id,
         r.nama_ruang,
-        COALESCE(NULLIF(pr.nama_pengguna, ''), u.nama) AS peminjam,
-        pr.tanggal_peminjaman,
+        COALESCE(NULLIF(u.email, ''), u.nama, pr.nama_pengguna) AS email_peminjam,
+        u.email AS email_akun,
+        TO_CHAR(pr.tanggal_peminjaman, 'YYYY-MM-DD') AS tanggal_peminjaman,
         pr.jam_mulai,
         pr.jam_selesai,
         pr.status
@@ -102,21 +148,25 @@ const getDashboardData = async (req, res) => {
     const roomBookings = roomBookingsResult.rows.map((row) => {
       const jamMulai = String(row.jam_mulai || '').slice(0, 5);
       const jamSelesai = String(row.jam_selesai || '').slice(0, 5);
-      const tgl = row.tanggal_peminjaman
-        ? new Date(row.tanggal_peminjaman).toLocaleDateString('id-ID', {
-            day: '2-digit',
-            month: 'short',
-          })
-        : '';
+      const tgl = formatShortDateLocal(row.tanggal_peminjaman);
+      const waktuText = [tgl, jamMulai && jamSelesai ? `${jamMulai} - ${jamSelesai} WIB` : '']
+        .filter(Boolean)
+        .join(' • ');
 
       return {
         id: row.id,
         nama_ruang: row.nama_ruang,
+
         peminjam: row.peminjam,
         tanggal_peminjaman: row.tanggal_peminjaman,
         jam_mulai: row.jam_mulai,
         jam_selesai: row.jam_selesai,
         waktu: `${tgl} • ${jamMulai} - ${jamSelesai} WIB`,
+        email_peminjam: row.email_akun || row.email_peminjam || '-',
+        tanggal_peminjaman: row.tanggal_peminjaman,
+        jam_mulai: row.jam_mulai,
+        jam_selesai: row.jam_selesai,
+        waktu: waktuText || '-',
         status: 'Menunggu',
       };
     });
