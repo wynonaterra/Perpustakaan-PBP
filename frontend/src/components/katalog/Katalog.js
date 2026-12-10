@@ -183,12 +183,6 @@ export default function Katalog() {
       {/* HERO BANNER SAMBUTAN (Tanpa ringkasan data status anggota) */}
       <section className="katalog-hero">
         <div>
-          <div className="katalog-hero-eyebrow">
-            <span className="material-symbols-outlined" style={{ fontSize: '16px' }}>
-              auto_stories
-            </span>
-            <span>Portal Sirkulasi Mandiri Anggota</span>
-          </div>
           <h1>Selamat Datang Kembali, {storedUser.nama || 'Anggota'}</h1>
           <p className="katalog-hero-quote">
             &ldquo;Membaca adalah jendela dunia dan kunci pembuka cakrawala pemikiran kritis.&rdquo;

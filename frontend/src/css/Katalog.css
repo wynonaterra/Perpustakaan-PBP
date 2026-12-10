@@ -162,7 +162,8 @@
 
 .stock-checkbox-label {
   display: inline-flex;
-  align-items: center;
+  justify-content: center;
+  align-items: right;
   gap: 8px;
   font-size: 13px;
   font-weight: 600;

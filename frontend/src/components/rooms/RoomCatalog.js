@@ -85,12 +85,9 @@ function RoomCatalog() {
 
   return (
     <div className="room-catalog-page">
+      <div className="detail-top-header">
       <div className="catalog-header">
         <div>
-          <span className="catalog-eyebrow">
-            LAYANAN PERPUSTAKAAN
-          </span>
-
           <h1>Booking Ruangan</h1>
 
           <p>
@@ -98,6 +95,7 @@ function RoomCatalog() {
             dan ajukan peminjaman dengan mudah.
           </p>
         </div>
+      </div>
       </div>
 
       <div className="catalog-information">

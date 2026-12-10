@@ -186,10 +186,6 @@ function BookingHistory() {
         {/* JUDUL DAN REFRESH */}
         <div className="booking-history-header-top">
           <div>
-            <span className="booking-history-eyebrow">
-              ANGGOTA
-            </span>
-
             <h1>Riwayat Booking Ruangan</h1>
 
             <p>
@@ -272,14 +268,12 @@ function BookingHistory() {
       )}
 
       {/* KONTEN TABEL */}
+      <div className="booking-history-table-container">
       <div className="booking-history-content">
 
         <div className="booking-history-table-heading">
           <div>
             <h2>Daftar Riwayat Booking</h2>
-            <p>
-              Berikut adalah daftar pengajuan reservasi ruangan kamu.
-            </p>
           </div>
         </div>
 
@@ -381,6 +375,7 @@ function BookingHistory() {
           Menampilkan {filteredBookings.length} dari{" "}
           {bookings.length} booking
         </div>
+      </div>
       </div>
 
       {/* MODAL DETAIL */}
