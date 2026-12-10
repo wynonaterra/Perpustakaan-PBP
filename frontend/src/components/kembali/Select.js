@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { getCurrentUser } from '../../services/auth';
 import kembaliService from '../../services/kembaliService';
@@ -22,6 +22,14 @@ const formatTanggal = (tgl) => {
     });
 };
 
+const KONDISI_FILTERS = [
+    { value: 'all', label: 'Semua' },
+    { value: 'baik', label: 'Baik' },
+    { value: 'rusak_ringan', label: 'Rusak Ringan' },
+    { value: 'rusak_berat', label: 'Rusak Berat' },
+    { value: 'hilang', label: 'Hilang' },
+];
+
 const Select = () => {
     const navigate = useNavigate();
     const location = useLocation();
@@ -35,6 +43,10 @@ const Select = () => {
         type: location.state?.successMessage ? 'success' : '',
         text: location.state?.successMessage || '',
     });
+
+    // State pencarian & filter kondisi buku
+    const [searchQuery, setSearchQuery] = useState('');
+    const [kondisiFilter, setKondisiFilter] = useState('all');
 
     const fetchListData = async () => {
         setLoading(true);
@@ -81,9 +93,64 @@ const Select = () => {
         fetchListData();
     }, [isAdmin]);
 
+    // Filter Buku Aktif Dipinjam (berdasarkan kata kunci)
+    const filteredPinjamanAktif = useMemo(() => {
+        if (!searchQuery.trim()) return pinjamanAktif;
+        const q = searchQuery.toLowerCase();
+
+        return pinjamanAktif.filter((item) => {
+            const kodeTrx = `trx-pin-${String(item.id_peminjaman).padStart(4, '0')}`;
+            const nama = String(item.nama_anggota || '').toLowerCase();
+            const nim = String(item.nomor_anggota || '').toLowerCase();
+            const judul = String(item.judul || '').toLowerCase();
+            const eks = String(item.id_eksemplar || '').toLowerCase();
+
+            return (
+                kodeTrx.includes(q) ||
+                nama.includes(q) ||
+                nim.includes(q) ||
+                judul.includes(q) ||
+                eks.includes(q)
+            );
+        });
+    }, [pinjamanAktif, searchQuery]);
+
+    // Filter Riwayat Pengembalian (berdasarkan kata kunci + kondisi buku)
+    const filteredRiwayatKembali = useMemo(() => {
+        return riwayatKembali.filter((row) => {
+            const kondisi = String(row.kondisi_buku || 'baik').toLowerCase();
+            if (kondisiFilter !== 'all' && kondisi !== kondisiFilter) {
+                return false;
+            }
+
+            if (searchQuery.trim()) {
+                const q = searchQuery.toLowerCase();
+                const idKmb = `#${row.id_pengembalian}`;
+                const kodeKmb = `trx-kmb-${String(row.id_pengembalian).padStart(4, '0')}`;
+                const nama = String(row.nama_anggota || '').toLowerCase();
+                const nim = String(row.nomor_anggota || '').toLowerCase();
+                const judul = String(row.judul || '').toLowerCase();
+                const eks = String(row.id_eksemplar || '').toLowerCase();
+
+                if (
+                    !idKmb.includes(q) &&
+                    !kodeKmb.includes(q) &&
+                    !nama.includes(q) &&
+                    !nim.includes(q) &&
+                    !judul.includes(q) &&
+                    !eks.includes(q)
+                ) {
+                    return false;
+                }
+            }
+
+            return true;
+        });
+    }, [riwayatKembali, kondisiFilter, searchQuery]);
+
     return (
         <div className="kembali-page">
-            {/* BANNER HIJAU HALAMAN PENGEMBALIAN */}
+            {/* BANNER HIJAU + SEARCH & FILTER KONDISI SEJAJAR */}
             <div className="kembali-banner">
                 <div className="kembali-banner-main">
                     <div className="kembali-banner-kicker">
@@ -98,11 +165,47 @@ const Select = () => {
                             : 'Pantau riwayat pengembalian buku dan status kondisi koleksi yang pernah Anda pinjam.'}
                     </p>
                 </div>
+
+                {/* BARIS SEARCH DI KIRI + PILL FILTER KONDISI DI KANAN */}
+                <div className="kembali-banner-controls">
+                    <div className="kembali-search-box">
+                        <span className="material-symbols-outlined">search</span>
+                        <input
+                            type="text"
+                            className="kembali-search-input"
+                            value={searchQuery}
+                            onChange={(e) => setSearchQuery(e.target.value)}
+                            placeholder="Cari kode transaksi, anggota, judul buku, atau eksemplar..."
+                        />
+                    </div>
+
+                    <div className="kembali-pill-group">
+                        {KONDISI_FILTERS.map((opt) => (
+                            <button
+                                key={opt.value}
+                                type="button"
+                                className={`kembali-pill-btn ${
+                                    kondisiFilter === opt.value ? 'active' : ''
+                                }`}
+                                onClick={() => setKondisiFilter(opt.value)}
+                            >
+                                {opt.label}
+                            </button>
+                        ))}
+                    </div>
+                </div>
             </div>
 
             {message.text && (
                 <div className={`kembali-alert ${message.type === 'error' ? 'error' : 'success'}`}>
-                    {message.text}
+                    <span>{message.text}</span>
+                    <button
+                        type="button"
+                        className="kembali-alert-close"
+                        onClick={() => setMessage({ type: '', text: '' })}
+                    >
+                        ✕
+                    </button>
                 </div>
             )}
 
@@ -111,9 +214,9 @@ const Select = () => {
                 <div className="kembali-card">
                     <div className="kembali-card-header">
                         <h3 className="kembali-card-title">
-              <span className="kembali-card-icon">
-                <span className="material-symbols-outlined">assignment_return</span>
-              </span>
+                            <span className="kembali-card-icon">
+                                <span className="material-symbols-outlined">assignment_return</span>
+                            </span>
                             Buku Aktif Dipinjam (Siap Dikembalikan)
                         </h3>
                     </div>
@@ -134,19 +237,21 @@ const Select = () => {
                                 <tr>
                                     <td colSpan="5">Memuat data peminjaman aktif...</td>
                                 </tr>
-                            ) : pinjamanAktif.length === 0 ? (
+                            ) : filteredPinjamanAktif.length === 0 ? (
                                 <tr>
                                     <td colSpan="5" style={{ color: 'var(--color-walnut-muted)' }}>
-                                        Tidak ada buku berstatus dipinjam yang menunggu pengembalian.
+                                        {searchQuery.trim()
+                                            ? 'Tidak ada buku aktif dipinjam yang sesuai dengan pencarian.'
+                                            : 'Tidak ada buku berstatus dipinjam yang menunggu pengembalian.'}
                                     </td>
                                 </tr>
                             ) : (
-                                pinjamanAktif.map((item) => (
+                                filteredPinjamanAktif.map((item) => (
                                     <tr key={item.id_detail_peminjaman}>
                                         <td>
-                        <span className="kembali-trx-id">
-                          TRX-PIN-{String(item.id_peminjaman).padStart(4, '0')}
-                        </span>
+                                            <span className="kembali-trx-id">
+                                                TRX-PIN-{String(item.id_peminjaman).padStart(4, '0')}
+                                            </span>
                                         </td>
                                         <td>
                                             <div>{item.nama_anggota}</div>
@@ -181,9 +286,9 @@ const Select = () => {
             <div className="kembali-card">
                 <div className="kembali-card-header">
                     <h3 className="kembali-card-title">
-            <span className="kembali-card-icon">
-              <span className="material-symbols-outlined">history</span>
-            </span>
+                        <span className="kembali-card-icon">
+                            <span className="material-symbols-outlined">history</span>
+                        </span>
                         {isAdmin ? 'Riwayat Pengembalian Buku' : 'Riwayat Pengembalian Saya'}
                     </h3>
                 </div>
@@ -206,14 +311,16 @@ const Select = () => {
                             <tr>
                                 <td colSpan={isAdmin ? 7 : 6}>Memuat riwayat pengembalian...</td>
                             </tr>
-                        ) : riwayatKembali.length === 0 ? (
+                        ) : filteredRiwayatKembali.length === 0 ? (
                             <tr>
                                 <td colSpan={isAdmin ? 7 : 6} style={{ color: 'var(--color-walnut-muted)' }}>
-                                    Belum ada riwayat pengembalian buku.
+                                    {searchQuery.trim() || kondisiFilter !== 'all'
+                                        ? 'Tidak ada riwayat pengembalian yang sesuai dengan filter saat ini.'
+                                        : 'Belum ada riwayat pengembalian buku.'}
                                 </td>
                             </tr>
                         ) : (
-                            riwayatKembali.map((row) => (
+                            filteredRiwayatKembali.map((row) => (
                                 <tr key={row.id_pengembalian}>
                                     <td>
                                         <span className="kembali-trx-id">#{row.id_pengembalian}</span>
@@ -230,17 +337,17 @@ const Select = () => {
                                     </td>
                                     <td>{formatTanggal(row.tanggal_pengembalian)}</td>
                                     <td>
-                      <span
-                          className={`badge ${
-                              row.kondisi_buku === 'baik'
-                                  ? 'badge-success'
-                                  : row.kondisi_buku === 'rusak_ringan'
-                                      ? 'badge-warning'
-                                      : 'badge-danger'
-                          }`}
-                      >
-                        {LABEL_KONDISI[row.kondisi_buku] || row.kondisi_buku}
-                      </span>
+                                        <span
+                                            className={`badge ${
+                                                row.kondisi_buku === 'baik'
+                                                    ? 'badge-success'
+                                                    : row.kondisi_buku === 'rusak_ringan'
+                                                        ? 'badge-warning'
+                                                        : 'badge-danger'
+                                            }`}
+                                        >
+                                            {LABEL_KONDISI[row.kondisi_buku] || row.kondisi_buku}
+                                        </span>
                                     </td>
                                     <td>
                                         <strong>{formatRupiah(row.jumlah_denda)}</strong>

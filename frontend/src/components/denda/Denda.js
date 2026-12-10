@@ -48,7 +48,6 @@ export default function Denda() {
     // State filter & pencarian
     const [searchQuery, setSearchQuery] = useState('');
     const [metodeFilter, setMetodeFilter] = useState('all'); // 'all' | 'tunai_kasir' | 'qris'
-    const [showFilterDropdown, setShowFilterDropdown] = useState(false);
 
     // State paginasi
     const [pageSize, setPageSize] = useState(10);
@@ -211,15 +210,50 @@ export default function Denda() {
 
     return (
         <div className="denda-container">
-            {/* HEADER BANNER HIJAU */}
+            {/* HEADER BANNER HIJAU + SEARCH & FILTER SEJAJAR */}
             <div className="denda-header">
-                <div>
-                    <h1>
-                        {isAdmin ? 'Data Denda Perpustakaan' : 'Tagihan & Riwayat Denda Saya'}
-                    </h1>
-                    <p>
-                        Rekapitulasi denda keterlambatan dan kondisi fisik koleksi buku perpustakaan.
-                    </p>
+                <div className="denda-header-top">
+                    <div>
+                        <h1>
+                            {isAdmin ? 'Data Denda Perpustakaan' : 'Tagihan & Riwayat Denda Saya'}
+                        </h1>
+                        <p>
+                            Rekapitulasi denda keterlambatan dan kondisi fisik koleksi buku perpustakaan.
+                        </p>
+                    </div>
+                </div>
+
+                {/* BARIS SEARCH DI KIRI + PILL FILTER DI KANAN */}
+                <div className="denda-banner-controls">
+                    <div className="denda-search-box">
+                        <span className="material-symbols-outlined">search</span>
+                        <input
+                            type="text"
+                            className="denda-search-input"
+                            value={searchQuery}
+                            onChange={(e) => setSearchQuery(e.target.value)}
+                            placeholder="Cari ID transaksi, nama anggota, atau judul..."
+                        />
+                    </div>
+
+                    <div className="denda-pill-group">
+                        {[
+                            { value: 'all', label: 'Semua' },
+                            { value: 'tunai_kasir', label: 'Tunai Kasir' },
+                            { value: 'qris', label: 'QRIS' },
+                        ].map((opt) => (
+                            <button
+                                key={opt.value}
+                                type="button"
+                                className={`denda-pill-btn ${
+                                    metodeFilter === opt.value ? 'active' : ''
+                                }`}
+                                onClick={() => setMetodeFilter(opt.value)}
+                            >
+                                {opt.label}
+                            </button>
+                        ))}
+                    </div>
                 </div>
             </div>
 
@@ -269,62 +303,6 @@ export default function Denda() {
                     </div>
                     <div className="denda-stat-sub">
                         {stats.kasusTerlambat} keterlambatan • {stats.kasusFisik} kondisi fisik
-                    </div>
-                </div>
-            </div>
-
-            {/* BAR FILTER & PENCARIAN */}
-            <div className="card denda-filter-bar">
-                <div className="denda-filter-controls">
-                    <div className="denda-search-box">
-                        <span className="material-symbols-outlined">search</span>
-                        <input
-                            type="text"
-                            className="form-control denda-search-input"
-                            value={searchQuery}
-                            onChange={(e) => setSearchQuery(e.target.value)}
-                            placeholder="Cari ID transaksi, nama anggota, atau judul..."
-                        />
-                    </div>
-
-                    <div className="denda-metode-wrapper">
-                        <button
-                            type="button"
-                            className={`btn btn-outline denda-filter-icon-btn ${
-                                metodeFilter !== 'all' ? 'filtered' : ''
-                            }`}
-                            title="Filter Metode Pembayaran"
-                            onClick={() => setShowFilterDropdown((prev) => !prev)}
-                        >
-              <span className="material-symbols-outlined" style={{ fontSize: '20px' }}>
-                tune
-              </span>
-                        </button>
-
-                        {showFilterDropdown && (
-                            <div className="denda-dropdown-menu">
-                                <div className="denda-dropdown-title">Metode Pembayaran</div>
-                                {[
-                                    { value: 'all', label: 'Semua Metode' },
-                                    { value: 'tunai_kasir', label: 'Tunai Kasir' },
-                                    { value: 'qris', label: 'QRIS' },
-                                ].map((opt) => (
-                                    <button
-                                        key={opt.value}
-                                        type="button"
-                                        className={`denda-dropdown-item ${
-                                            metodeFilter === opt.value ? 'active' : ''
-                                        }`}
-                                        onClick={() => {
-                                            setMetodeFilter(opt.value);
-                                            setShowFilterDropdown(false);
-                                        }}
-                                    >
-                                        {opt.label}
-                                    </button>
-                                ))}
-                            </div>
-                        )}
                     </div>
                 </div>
             </div>
