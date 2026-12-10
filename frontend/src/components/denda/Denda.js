@@ -77,7 +77,7 @@ export default function Denda() {
         fetchDenda();
     }, [isAdmin, currentUserId]);
 
-    // Statistik 3 kartu atas
+    // Statistik kartu atas
     const stats = useMemo(() => {
         let totalTerkumpul = 0;
         let totalTertunda = 0;
@@ -108,6 +108,15 @@ export default function Denda() {
             totalKasus: dendaList.length,
             kasusTerlambat,
             kasusFisik,
+        };
+    }, [dendaList]);
+
+    // Hitung jumlah data untuk setiap pill filter metode pembayaran
+    const metodeCounts = useMemo(() => {
+        return {
+            all: dendaList.length,
+            tunai_kasir: dendaList.filter((item) => item.metode_pembayaran === 'tunai_kasir').length,
+            qris: dendaList.filter((item) => item.metode_pembayaran === 'qris').length,
         };
     }, [dendaList]);
 
@@ -210,7 +219,7 @@ export default function Denda() {
 
     return (
         <div className="denda-container">
-            {/* HEADER BANNER HIJAU + SEARCH & FILTER SEJAJAR */}
+            {/* HEADER BANNER HIJAU + SEARCH & FILTER */}
             <div className="denda-header">
                 <div className="denda-header-top">
                     <div>
@@ -223,7 +232,6 @@ export default function Denda() {
                     </div>
                 </div>
 
-                {/* BARIS SEARCH DI KIRI + PILL FILTER DI KANAN */}
                 <div className="denda-banner-controls">
                     <div className="denda-search-box">
                         <span className="material-symbols-outlined">search</span>
@@ -238,9 +246,9 @@ export default function Denda() {
 
                     <div className="denda-pill-group">
                         {[
-                            { value: 'all', label: 'Semua' },
-                            { value: 'tunai_kasir', label: 'Tunai Kasir' },
-                            { value: 'qris', label: 'QRIS' },
+                            { value: 'all', label: `Semua (${metodeCounts.all})` },
+                            { value: 'tunai_kasir', label: `Tunai Kasir (${metodeCounts.tunai_kasir})` },
+                            { value: 'qris', label: `QRIS (${metodeCounts.qris})` },
                         ].map((opt) => (
                             <button
                                 key={opt.value}
@@ -271,7 +279,7 @@ export default function Denda() {
                 </div>
             )}
 
-            {/* 3 KARTU STATISTIK */}
+            {/* KARTU STATISTIK */}
             <div className="denda-stats-grid">
                 <div className="denda-stat-card">
                     <div className="denda-stat-top">

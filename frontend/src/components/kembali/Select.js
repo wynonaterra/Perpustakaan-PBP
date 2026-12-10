@@ -22,14 +22,6 @@ const formatTanggal = (tgl) => {
     });
 };
 
-const KONDISI_FILTERS = [
-    { value: 'all', label: 'Semua' },
-    { value: 'baik', label: 'Baik' },
-    { value: 'rusak_ringan', label: 'Rusak Ringan' },
-    { value: 'rusak_berat', label: 'Rusak Berat' },
-    { value: 'hilang', label: 'Hilang' },
-];
-
 const Select = () => {
     const navigate = useNavigate();
     const location = useLocation();
@@ -93,6 +85,26 @@ const Select = () => {
         fetchListData();
     }, [isAdmin]);
 
+    // Hitung jumlah riwayat pengembalian berdasarkan kondisi buku
+    const kondisiCounts = useMemo(() => {
+        const counts = {
+            all: riwayatKembali.length,
+            baik: 0,
+            rusak_ringan: 0,
+            rusak_berat: 0,
+            hilang: 0,
+        };
+
+        riwayatKembali.forEach((row) => {
+            const k = String(row.kondisi_buku || 'baik').toLowerCase();
+            if (Object.prototype.hasOwnProperty.call(counts, k)) {
+                counts[k] += 1;
+            }
+        });
+
+        return counts;
+    }, [riwayatKembali]);
+
     // Filter Buku Aktif Dipinjam (berdasarkan kata kunci)
     const filteredPinjamanAktif = useMemo(() => {
         if (!searchQuery.trim()) return pinjamanAktif;
@@ -150,7 +162,7 @@ const Select = () => {
 
     return (
         <div className="kembali-page">
-            {/* BANNER HIJAU + SEARCH & FILTER KONDISI SEJAJAR */}
+            {/* BANNER HIJAU + SEARCH & FILTER KONDISI */}
             <div className="kembali-banner">
                 <div className="kembali-banner-main">
                     <div className="kembali-banner-kicker">
@@ -166,7 +178,7 @@ const Select = () => {
                     </p>
                 </div>
 
-                {/* BARIS SEARCH DI KIRI + PILL FILTER KONDISI DI KANAN */}
+                {/* SEARCH BAR DI ATAS + PILL FILTER KONDISI DI BAWAHNYA */}
                 <div className="kembali-banner-controls">
                     <div className="kembali-search-box">
                         <span className="material-symbols-outlined">search</span>
@@ -180,7 +192,13 @@ const Select = () => {
                     </div>
 
                     <div className="kembali-pill-group">
-                        {KONDISI_FILTERS.map((opt) => (
+                        {[
+                            { value: 'all', label: `Semua (${kondisiCounts.all})` },
+                            { value: 'baik', label: `Baik (${kondisiCounts.baik})` },
+                            { value: 'rusak_ringan', label: `Rusak Ringan (${kondisiCounts.rusak_ringan})` },
+                            { value: 'rusak_berat', label: `Rusak Berat (${kondisiCounts.rusak_berat})` },
+                            { value: 'hilang', label: `Hilang (${kondisiCounts.hilang})` },
+                        ].map((opt) => (
                             <button
                                 key={opt.value}
                                 type="button"

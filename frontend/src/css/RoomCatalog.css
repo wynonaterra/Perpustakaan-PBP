@@ -114,15 +114,17 @@
   margin: 5px 0 0;
 }
 
-/* SEARCH AND FILTER DI DALAM HEADER HIJAU */
+/* SEARCH AND FILTER SEJAJAR DALAM SATU BARIS */
 
 .catalog-toolbar {
   width: 100%;
   padding: 0;
   display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 12px;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
   background-color: transparent;
   border-radius: 0;
   box-shadow: none;
@@ -133,11 +135,12 @@
   position: relative;
   display: flex;
   align-items: center;
-  width: 100%;
+  flex: 1 1 320px;
+  min-width: 240px;
   height: 44px;
   gap: 10px;
   padding: 0 16px;
-  background: #FFFFFF;
+  background: #F6F3ED;
   border: none;
   border-radius: var(--radius-md);
   box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08);
@@ -173,6 +176,7 @@
   padding: 4px;
   border-radius: var(--radius-md);
   box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08);
+  flex-shrink: 0;
   flex-wrap: wrap;
 }
 
@@ -756,7 +760,7 @@
 
 .booking-history-schedule {
   display: flex;
-  flex-direction: column;
+  flex-direction: row;
   gap: 4px;
 }
 

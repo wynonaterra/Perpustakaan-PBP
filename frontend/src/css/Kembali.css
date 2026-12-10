@@ -72,18 +72,19 @@
     color: #FFFFFF;
 }
 
-/* BARIS SEARCH DI ATAS + FILTER KONDISI DI BAWAHNYA */
+/* BARIS SEARCH + FILTER KONDISI SEJAJAR DI BANNER */
 .kembali-banner-controls {
     width: 100%;
     display: flex;
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 12px;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    flex-wrap: wrap;
 }
 
 .kembali-search-box {
     position: relative;
-    width: 100%;
+    flex: 1 1 320px;
     display: flex;
     align-items: center;
 }
@@ -102,7 +103,7 @@
     padding: 0 16px 0 42px;
     border-radius: var(--radius-md);
     border: none;
-    background-color: #FFFFFF;
+    background-color: #F6F3ED;
     color: var(--color-walnut);
     font-family: var(--font-sans);
     font-size: 13.5px;
