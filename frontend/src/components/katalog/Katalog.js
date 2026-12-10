@@ -166,17 +166,47 @@ export default function Katalog() {
 
   return (
     <div className="katalog-container">
-      {/* NOTIFIKASI STATUS PEMINJAMAN */}
+           {/* POP-UP 3: MODAL NOTIFIKASI SUKSES / ERROR PEMINJAMAN */}
       {notifMsg.text && (
-        <div className={`katalog-alert ${notifMsg.type === 'success' ? 'success' : 'error'}`}>
-          <span>{notifMsg.text}</span>
-          <button
-            type="button"
-            className="katalog-alert-close"
-            onClick={() => setNotifMsg({ type: '', text: '' })}
+        <div
+          className="modal-backdrop nested"
+          onClick={() => setNotifMsg({ type: '', text: '' })}
+        >
+          <div
+            className="modal-box confirm-box"
+            onClick={(e) => e.stopPropagation()}
+            style={{ maxWidth: '420px', textAlign: 'center', padding: '24px' }}
           >
-            &times;
-          </button>
+            <div
+              className="modal-header-icon"
+              style={{
+                margin: '0 auto 12px',
+                backgroundColor: notifMsg.type === 'success' ? '#e8f5e9' : '#fdecea',
+                color: notifMsg.type === 'success' ? '#2e7d32' : '#c62828',
+              }}
+            >
+              <span className="material-symbols-outlined">
+                {notifMsg.type === 'success' ? 'check_circle' : 'error'}
+              </span>
+            </div>
+
+            <h3 className="modal-title" style={{ fontSize: '18px', marginBottom: '8px' }}>
+              {notifMsg.type === 'success' ? 'Berhasil' : 'Peminjaman Tidak Dapat Diproses'}
+            </h3>
+
+            <p style={{ fontSize: '14px', color: '#4b5563', lineHeight: 1.5, marginBottom: '20px' }}>
+              {notifMsg.text}
+            </p>
+
+            <button
+              type="button"
+              className="btn btn-primary"
+              style={{ width: '100%' }}
+              onClick={() => setNotifMsg({ type: '', text: '' })}
+            >
+              Tutup
+            </button>
+          </div>
         </div>
       )}
 
