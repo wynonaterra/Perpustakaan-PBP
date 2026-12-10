@@ -1,3 +1,4 @@
+
 const pinjamModel = require("./pinjam.model");
 
 // AMBIL ID USER DARI TOKEN
@@ -20,11 +21,15 @@ const getAll = async (req, res, next) => {
 
         if (req.user.peran === "admin") {
             data = await pinjamModel.getAllPeminjaman();
-        } else {
+        } else if (req.user.peran === "anggota") {
             data = await pinjamModel.getPeminjamanByUser(userId);
+        } else {
+            return res.status(403).json({
+                message: "Role pengguna tidak valid.",
+            });
         }
 
-        res.status(200).json({
+        return res.status(200).json({
             message: "Data peminjaman berhasil diambil.",
             data,
         });
@@ -38,7 +43,7 @@ const getById = async (req, res, next) => {
     try {
         const idPeminjaman = Number(req.params.id);
 
-        if (!Number.isInteger(idPeminjaman)) {
+        if (!Number.isInteger(idPeminjaman) || idPeminjaman <= 0) {
             return res.status(400).json({
                 message: "ID peminjaman tidak valid.",
             });
@@ -59,13 +64,19 @@ const getById = async (req, res, next) => {
             });
         }
 
+        if (req.user.peran !== "anggota") {
+            return res.status(403).json({
+                message: "Role pengguna tidak valid.",
+            });
+        }
+
         if (Number(data.id_pengguna) !== Number(getUserId(req))) {
             return res.status(403).json({
                 message: "Anda tidak memiliki akses ke peminjaman ini.",
             });
         }
 
-        res.status(200).json({
+        return res.status(200).json({
             message: "Data peminjaman berhasil diambil.",
             data,
         });
@@ -74,11 +85,13 @@ const getById = async (req, res, next) => {
     }
 };
 
-// CREATE PEMINJAMAN (Anggota sendiri atau Admin via email_anggota)
-const create = async (req, res) => {
+// CREATE PEMINJAMAN
+// Anggota membuat peminjaman sendiri.
+// Admin dapat membuat peminjaman melalui email anggota.
+const create = async (req, res, next) => {
     try {
         const userId = getUserId(req);
-        const peran = req.user.peran;
+        const peran = req.user?.peran;
         const { daftar_buku, catatan, email_anggota } = req.body;
 
         if (!["anggota", "admin"].includes(peran)) {
@@ -90,26 +103,40 @@ const create = async (req, res) => {
 
         let targetUserId = userId;
 
-        // Jika Admin yang input, cari id_pengguna berdasarkan email anggota
+        // ADMIN MEMBUAT PEMINJAMAN UNTUK ANGGOTA
         if (peran === "admin") {
-            if (!email_anggota || !email_anggota.trim()) {
+            if (
+                typeof email_anggota !== "string" ||
+                !email_anggota.trim()
+            ) {
                 return res.status(400).json({
                     success: false,
                     message: "Email anggota wajib diisi oleh admin.",
                 });
             }
 
-            const anggota = await pinjamModel.getAnggotaByEmail(email_anggota.trim());
+            const anggota = await pinjamModel.getAnggotaByEmail(
+                email_anggota.trim()
+            );
+
             if (!anggota) {
                 return res.status(404).json({
                     success: false,
-                    message: `Anggota dengan email "${email_anggota}" tidak ditemukan atau bukan akun anggota.`,
+                    message: "Anggota dengan email tersebut tidak ditemukan.",
                 });
             }
 
             targetUserId = anggota.id_pengguna;
         }
 
+        if (!targetUserId) {
+            return res.status(401).json({
+                success: false,
+                message: "Data pengguna pada token tidak ditemukan.",
+            });
+        }
+
+        // VALIDASI DAFTAR BUKU
         if (!Array.isArray(daftar_buku) || daftar_buku.length === 0) {
             return res.status(400).json({
                 success: false,
@@ -117,15 +144,18 @@ const create = async (req, res) => {
             });
         }
 
-        // Validasi 1 buku (1 eksemplar) per transaksi
-        if (daftar_buku.length > 1 || Number(daftar_buku[0].jumlah) !== 1) {
+        // SATU TRANSAKSI HANYA UNTUK SATU EKSEMPLAR BUKU
+        if (
+            daftar_buku.length > 1 ||
+            Number(daftar_buku[0]?.jumlah) !== 1
+        ) {
             return res.status(400).json({
                 success: false,
-                message: "Setiap transaksi hanya diperbolehkan meminjam 1 buku (1 eksemplar).",
+                message:
+                    "Setiap transaksi hanya diperbolehkan meminjam 1 buku (1 eksemplar).",
             });
         }
 
-        // Kirim sebagai objek sesuai parameter createPeminjaman di pinjam.model.js
         const hasil = await pinjamModel.createPeminjaman({
             idPengguna: targetUserId,
             daftarBuku: daftar_buku,
@@ -159,64 +189,71 @@ const update = async (req, res, next) => {
     try {
         const idPeminjaman = Number(req.params.id);
 
-        if (!Number.isInteger(idPeminjaman)) {
+        if (!Number.isInteger(idPeminjaman) || idPeminjaman <= 0) {
             return res.status(400).json({
                 message: "ID peminjaman tidak valid.",
             });
         }
 
-        const { status, catatan, batas_pengambilan } = req.body;
+        const { status, catatan } = req.body;
+        const peran = req.user?.peran;
 
-        if (!status) {
+        if (!status || typeof status !== "string") {
             return res.status(400).json({
                 message: "Status peminjaman wajib diisi.",
             });
         }
 
-        // ANGGOTA
-        if (req.user.peran === "anggota") {
+        if (!["admin", "anggota"].includes(peran)) {
+            return res.status(403).json({
+                message: "Role pengguna tidak valid.",
+            });
+        }
+
+        // CEK DATA PEMINJAMAN
+        const peminjaman = await pinjamModel.getPeminjamanById(idPeminjaman);
+
+        if (!peminjaman) {
+            return res.status(404).json({
+                message: "Data peminjaman tidak ditemukan.",
+            });
+        }
+
+        // HAK AKSES ANGGOTA
+        if (peran === "anggota") {
+            // Anggota hanya boleh membatalkan peminjaman.
             if (status !== "dibatalkan") {
                 return res.status(403).json({
                     message: "Anggota hanya dapat membatalkan peminjaman.",
                 });
             }
 
-            const peminjaman = await pinjamModel.getPeminjamanById(idPeminjaman);
-
-            if (!peminjaman) {
-                return res.status(404).json({
-                    message: "Data peminjaman tidak ditemukan.",
-                });
-            }
-
+            // Anggota hanya boleh membatalkan peminjaman miliknya.
             if (Number(peminjaman.id_pengguna) !== Number(getUserId(req))) {
                 return res.status(403).json({
                     message: "Anda tidak memiliki akses ke peminjaman ini.",
                 });
             }
 
-            if (!["menunggu", "disetujui", "siap_diambil"].includes(peminjaman.status)) {
+            // Pembatalan hanya diperbolehkan sebelum buku dipinjam.
+            if (
+                !["menunggu", "disetujui", "siap_diambil"].includes(
+                    peminjaman.status
+                )
+            ) {
                 return res.status(400).json({
                     message: `Peminjaman dengan status "${peminjaman.status}" tidak dapat dibatalkan.`,
                 });
             }
         }
 
-        // ROLE TIDAK DIKENAL
-        if (req.user.peran !== "admin" && req.user.peran !== "anggota") {
-            return res.status(403).json({
-                message: "Role pengguna tidak valid.",
-            });
-        }
-
-        // ADMIN
-        if (req.user.peran === "admin") {
+        // VALIDASI STATUS UNTUK ADMIN
+        if (peran === "admin") {
             const allowedStatuses = [
                 "disetujui",
                 "ditolak",
                 "siap_diambil",
                 "dipinjam",
-                "kedaluwarsa",
                 "selesai",
                 "dibatalkan",
             ];
@@ -228,13 +265,14 @@ const update = async (req, res, next) => {
             }
         }
 
+        // UPDATE STATUS
+        // Validasi perpindahan status tetap dilakukan oleh model.
         const data = await pinjamModel.updatePeminjaman(idPeminjaman, {
             status,
             catatan,
-            batasPengambilan: batas_pengambilan,
         });
 
-        res.status(200).json({
+        return res.status(200).json({
             message: "Status peminjaman berhasil diperbarui.",
             data,
         });

@@ -1,15 +1,16 @@
+
 const pool = require("../../config/database");
 
 const BATAS_HARI_PINJAM = 7;
 const MAKS_PINJAM_AKTIF = 3;
 
 const STATUS_TRANSISI = {
-    menunggu: ["siap_diambil", "ditolak", "dibatalkan"],
-    siap_diambil: ["dipinjam", "kedaluwarsa", "dibatalkan"],
+    menunggu: ["disetujui", "ditolak", "dibatalkan"],
+    disetujui: ["siap_diambil", "dibatalkan"],
+    siap_diambil: ["dipinjam", "dibatalkan"],
     dipinjam: ["selesai"],
     ditolak: [],
     dibatalkan: [],
-    kedaluwarsa: [],
     selesai: [],
 };
 
@@ -23,7 +24,6 @@ const getAllPeminjaman = async () => {
             u.nama AS nama_anggota,
             p.tanggal_peminjaman,
             p.waktu_pengambilan,
-            p.batas_pengambilan,
             p.tanggal_jatuh_tempo,
             p.status,
             p.catatan,
@@ -66,7 +66,6 @@ const getAllPeminjaman = async () => {
             u.nama,
             p.tanggal_peminjaman,
             p.waktu_pengambilan,
-            p.batas_pengambilan,
             p.tanggal_jatuh_tempo,
             p.status,
             p.catatan
@@ -89,7 +88,6 @@ const getPeminjamanById = async (idPeminjaman) => {
             u.email,
             p.tanggal_peminjaman,
             p.waktu_pengambilan,
-            p.batas_pengambilan,
             p.tanggal_jatuh_tempo,
             p.status,
             p.catatan,
@@ -136,7 +134,6 @@ const getPeminjamanById = async (idPeminjaman) => {
             u.email,
             p.tanggal_peminjaman,
             p.waktu_pengambilan,
-            p.batas_pengambilan,
             p.tanggal_jatuh_tempo,
             p.status,
             p.catatan
@@ -158,7 +155,6 @@ const getPeminjamanByUser = async (idPengguna) => {
             u.nama AS nama_anggota,
             p.tanggal_peminjaman,
             p.waktu_pengambilan,
-            p.batas_pengambilan,
             p.tanggal_jatuh_tempo,
             p.status,
             p.catatan,
@@ -203,7 +199,6 @@ const getPeminjamanByUser = async (idPengguna) => {
             u.nama,
             p.tanggal_peminjaman,
             p.waktu_pengambilan,
-            p.batas_pengambilan,
             p.tanggal_jatuh_tempo,
             p.status,
             p.catatan
@@ -260,7 +255,7 @@ const createPeminjaman = async ({
             SELECT COUNT(*)::int AS total_aktif
             FROM peminjaman
             WHERE id_pengguna = $1
-              AND status IN ('menunggu', 'siap_diambil', 'dipinjam')
+              AND status IN ('menunggu', 'disetujui', 'siap_diambil', 'dipinjam')
             `,
             [idPengguna]
         );
@@ -319,6 +314,7 @@ const createPeminjaman = async ({
         }
 
         const bukuMap = new Map();
+
         bukuResult.rows.forEach((buku) => {
             bukuMap.set(buku.id_buku, buku);
         });
@@ -361,7 +357,6 @@ const createPeminjaman = async ({
                     id_pengguna,
                     tanggal_peminjaman,
                     waktu_pengambilan,
-                    batas_pengambilan,
                     tanggal_jatuh_tempo,
                     status,
                     catatan
@@ -370,7 +365,6 @@ const createPeminjaman = async ({
                     $1,
                     CURRENT_TIMESTAMP,
                     CURRENT_TIMESTAMP,
-                    NULL,
                     (CURRENT_DATE + ($3 || ' days')::interval)::date,
                     'dipinjam',
                     $2::TEXT
@@ -386,7 +380,6 @@ const createPeminjaman = async ({
                     id_pengguna,
                     tanggal_peminjaman,
                     waktu_pengambilan,
-                    batas_pengambilan,
                     tanggal_jatuh_tempo,
                     status,
                     catatan
@@ -394,7 +387,6 @@ const createPeminjaman = async ({
                 VALUES (
                     $1,
                     CURRENT_TIMESTAMP,
-                    NULL,
                     NULL,
                     NULL,
                     'menunggu',
@@ -524,13 +516,18 @@ const releaseExemplars = async (client, idPeminjaman) => {
     }
 };
 
+// GET ANGGOTA BERDASARKAN EMAIL
 const getAnggotaByEmail = async (email) => {
     const result = await pool.query(
-        `SELECT id_pengguna, nama, email, peran
-         FROM pengguna
-         WHERE LOWER(email) = LOWER($1) AND peran = 'anggota'`,
+        `
+        SELECT id_pengguna, nama, email, peran
+        FROM pengguna
+        WHERE LOWER(email) = LOWER($1)
+          AND peran = 'anggota'
+        `,
         [email]
     );
+
     return result.rows[0];
 };
 
@@ -540,7 +537,6 @@ const updatePeminjaman = async (
     {
         status,
         catatan,
-        batasPengambilan,
     }
 ) => {
     const client = await pool.connect();
@@ -578,6 +574,7 @@ const updatePeminjaman = async (
             );
         }
 
+        // UBAH STATUS EKSEMPLAR SAAT PEMINJAMAN SIAP DIAMBIL
         if (status === "siap_diambil") {
             const detailResult = await client.query(
                 `
@@ -621,10 +618,11 @@ const updatePeminjaman = async (
         let tambahanQuery = "";
         const tambahanParams = [];
 
+        // TENTUKAN TANGGAL PENGAMBILAN DAN JATUH TEMPO
         if (status === "dipinjam") {
             tambahanQuery += `,
                 waktu_pengambilan = CURRENT_TIMESTAMP,
-                tanggal_jatuh_tempo = (CURRENT_DATE + ($4 || ' days')::interval)::date
+                tanggal_jatuh_tempo = (CURRENT_DATE + ($3 || ' days')::interval)::date
             `;
 
             tambahanParams.push(BATAS_HARI_PINJAM);
@@ -655,14 +653,14 @@ const updatePeminjaman = async (
             }
         }
 
-        if (["ditolak", "dibatalkan", "kedaluwarsa"].includes(status)) {
+        // KEMBALIKAN EKSEMPLAR JIKA DITOLAK ATAU DIBATALKAN
+        if (["ditolak", "dibatalkan"].includes(status)) {
             await releaseExemplars(client, idPeminjaman);
         }
 
         const updateParams = [
             status,
             catatan !== undefined ? catatan : current.catatan,
-            batasPengambilan !== undefined ? batasPengambilan : current.batas_pengambilan,
             ...tambahanParams,
             idPeminjaman,
         ];
@@ -672,8 +670,7 @@ const updatePeminjaman = async (
             UPDATE peminjaman
             SET
                 status = $1,
-                catatan = $2,
-                batas_pengambilan = $3
+                catatan = $2
                 ${tambahanQuery}
             WHERE id_peminjaman = $${updateParams.length}
             RETURNING id_peminjaman
