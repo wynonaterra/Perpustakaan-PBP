@@ -1,3 +1,4 @@
+
 const validateBooking = (req, res, next) => {
   const {
     email,
@@ -9,42 +10,56 @@ const validateBooking = (req, res, next) => {
     catatan
   } = req.body;
 
-  // =========================================================
-  // VALIDASI ID RUANGAN
-  // =========================================================
-  if (
-    typeof email !== 'string' ||
-    !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())
-  ) {
-    return res.status(400).json({
-      message: 'Email anggota wajib diisi dengan format yang valid.'
+  const peran = req.user?.peran;
+
+  // Validasi peran pengguna
+  if (!["admin", "anggota"].includes(peran)) {
+    return res.status(403).json({
+      message: "Peran pengguna tidak valid."
     });
   }
 
+  // Email hanya wajib dikirim oleh admin
+  if (peran === "admin") {
+    if (
+      typeof email !== "string" ||
+      !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())
+    ) {
+      return res.status(400).json({
+        message: "Email anggota wajib diisi dengan format yang valid."
+      });
+    }
+  }
+
+  // Anggota harus memiliki ID pengguna dari token login
+  if (peran === "anggota" && !req.user?.id_pengguna) {
+    return res.status(403).json({
+      message: "Identitas akun anggota tidak ditemukan. Silakan login kembali."
+    });
+  }
+
+  // Validasi ID ruangan
   if (
     !Number.isInteger(Number(id_ruang)) ||
     Number(id_ruang) <= 0
   ) {
     return res.status(400).json({
-      message: 'ID ruangan harus berupa angka positif.'
+      message: "ID ruangan harus berupa angka positif."
     });
   }
 
-  // =========================================================
-  // VALIDASI TANGGAL
-  // Format YYYY-MM-DD dan harus merupakan tanggal valid
-  // =========================================================
+  // Validasi tanggal
   if (
-    typeof tanggal_peminjaman !== 'string' ||
+    typeof tanggal_peminjaman !== "string" ||
     !/^\d{4}-\d{2}-\d{2}$/.test(tanggal_peminjaman)
   ) {
     return res.status(400).json({
-      message: 'Tanggal peminjaman harus menggunakan format YYYY-MM-DD.'
+      message: "Tanggal peminjaman harus menggunakan format YYYY-MM-DD."
     });
   }
 
   const [tahun, bulan, hari] = tanggal_peminjaman
-    .split('-')
+    .split("-")
     .map(Number);
 
   const date = new Date(Date.UTC(tahun, bulan - 1, hari));
@@ -55,29 +70,27 @@ const validateBooking = (req, res, next) => {
     date.getUTCDate() !== hari
   ) {
     return res.status(400).json({
-      message: 'Tanggal peminjaman tidak valid.'
+      message: "Tanggal peminjaman tidak valid."
     });
   }
 
-  // =========================================================
-  // VALIDASI FORMAT JAM
-  // =========================================================
+  // Validasi format jam
   const timeRegex = /^([01]\d|2[0-3]):[0-5]\d(:[0-5]\d)?$/;
 
   if (
-    typeof jam_mulai !== 'string' ||
-    typeof jam_selesai !== 'string' ||
+    typeof jam_mulai !== "string" ||
+    typeof jam_selesai !== "string" ||
     !timeRegex.test(jam_mulai) ||
     !timeRegex.test(jam_selesai)
   ) {
     return res.status(400).json({
-      message: 'Jam harus menggunakan format HH:MM atau HH:MM:SS.'
+      message: "Jam harus menggunakan format HH:MM atau HH:MM:SS."
     });
   }
 
   const toSeconds = (time) => {
     const [hours, minutes, seconds = 0] = time
-      .split(':')
+      .split(":")
       .map(Number);
 
     return hours * 3600 + minutes * 60 + seconds;
@@ -86,80 +99,70 @@ const validateBooking = (req, res, next) => {
   const mulai = toSeconds(jam_mulai);
   const selesai = toSeconds(jam_selesai);
 
-  // =========================================================
-  // VALIDASI JAM OPERASIONAL: 07:00 - 19:00
-  // =========================================================
+  // Jam operasional 07:00–19:00
   const JAM_BUKA = 7 * 3600;
   const JAM_TUTUP = 19 * 3600;
 
   if (mulai < JAM_BUKA) {
     return res.status(400).json({
-      message: 'Peminjaman hanya dapat dimulai pukul 07:00.'
+      message: "Peminjaman hanya dapat dimulai pukul 07:00."
     });
   }
 
   if (selesai > JAM_TUTUP) {
     return res.status(400).json({
-      message: 'Peminjaman hanya dapat dilakukan sampai pukul 19:00.'
+      message: "Peminjaman hanya dapat dilakukan sampai pukul 19:00."
     });
   }
 
   if (selesai <= mulai) {
     return res.status(400).json({
-      message: 'Jam selesai harus lebih besar dari jam mulai.'
+      message: "Jam selesai harus lebih besar dari jam mulai."
     });
   }
 
-  // =========================================================
-  // VALIDASI JUMLAH ORANG
-  // =========================================================
+  // Validasi jumlah orang
   if (
     !Number.isInteger(Number(jumlah_orang)) ||
     Number(jumlah_orang) <= 0
   ) {
     return res.status(400).json({
-      message: 'Jumlah orang harus berupa bilangan bulat lebih dari 0.'
+      message: "Jumlah orang harus berupa bilangan bulat lebih dari 0."
     });
   }
 
-  // =========================================================
-  // VALIDASI CATATAN
-  // =========================================================
+  // Validasi catatan
   if (
     catatan !== undefined &&
     catatan !== null &&
-    typeof catatan !== 'string'
+    typeof catatan !== "string"
   ) {
     return res.status(400).json({
-      message: 'Catatan harus berupa teks.'
+      message: "Catatan harus berupa teks."
     });
   }
 
-  if (typeof catatan === 'string' && catatan.length > 500) {
+  if (typeof catatan === "string" && catatan.length > 500) {
     return res.status(400).json({
-      message: 'Catatan maksimal 500 karakter.'
+      message: "Catatan maksimal 500 karakter."
     });
   }
 
   next();
 };
 
-
-// =========================================================
-// VALIDASI STATUS BOOKING OLEH ADMIN
-// =========================================================
+// Validasi status booking oleh admin
 const validateBookingStatus = (req, res, next) => {
   const { status } = req.body;
 
-  if (!['disetujui', 'ditolak'].includes(status)) {
+  if (!["disetujui", "ditolak"].includes(status)) {
     return res.status(400).json({
-      message: 'Status hanya boleh disetujui atau ditolak.'
+      message: "Status hanya boleh disetujui atau ditolak."
     });
   }
 
   next();
 };
-
 
 module.exports = {
   validateBooking,

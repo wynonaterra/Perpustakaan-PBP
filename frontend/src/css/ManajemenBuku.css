@@ -39,7 +39,7 @@
   font-size: 11px;
   font-weight: 700;
   letter-spacing: 0.06em;
-  color: var(--color-olive-soft);
+  color: var(--color-olive-bold);
   margin-bottom: 4px;
 }
 
@@ -49,7 +49,7 @@
 }
 
 .mb-subtitle {
-  color: var(--color-olive-soft);
+  color: whitesmoke;
   font-size: 13.5px;
   margin-top: 2px;
 }

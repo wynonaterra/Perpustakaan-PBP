@@ -1,601 +1,815 @@
-
 /* =================================
-   ROOM BOOKING
+   ROOM BOOKING - BANNER & TOOLBAR
 ================================= */
 
-.room-booking-page {
+.rb-page {
   width: 100%;
-  animation: rbFadeIn 0.35s ease;
-}
-
-@keyframes rbFadeIn {
-  from {
-    opacity: 0;
-    transform: translateY(8px);
-  }
-
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-/* =================================
-   HEADER - OLIVE GREEN BOX
-================================= */
-
-
-.room-booking-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 20px;
-  margin-bottom: 28px;
-  padding: 30px 32px;
-
-  background: #7D8D6A;
-  border-radius: var(--radius-lg);
-  box-shadow: 0 6px 18px rgba(82, 97, 65, 0.16);
-
-  position: relative;
-}
-
-/* Judul */
-.room-booking-header h1 {
-  font-family: var(--font-serif);
-  font-size: 27px;
-  font-weight: 700;
-  letter-spacing: -0.4px;
-  color: #FFFFFF;
-  margin: 0 0 9px;
-}
-
-/* Deskripsi */
-.room-booking-header p {
-  color: rgba(255, 255, 255, 0.88);
-  font-size: 14px;
-  line-height: 1.6;
-  margin: 0;
-}
-
-@media (max-width: 768px) {
-  .room-booking-header {
-    padding: 24px;
-  }
-
-  .room-booking-header h1 {
-    font-size: 23px;
-  }
-}
-
-@media (max-width: 480px) {
-  .room-booking-header {
-    padding: 20px;
-    flex-direction: column;
-    align-items: flex-start;
-  }
-}
-
-/* =================================
-   TOMBOL TAMBAH RESERVASI
-================================= */
-
-.room-booking-header .btn-primary {
-  position: relative;
-  z-index: 2;
-  background: #ffffff;
-  color: var(--color-olive-dark);
-  border: none;
-  padding: 12px 19px;
-  border-radius: 9px;
-  cursor: pointer;
-  font-weight: 700;
-  box-shadow: 0 3px 9px rgba(0, 0, 0, 0.10);
-  transition: all 0.25s ease;
-}
-
-.room-booking-header .btn-primary:hover {
-  background: var(--color-white-stone);
-  transform: translateY(-2px);
-  box-shadow: 0 5px 13px rgba(0, 0, 0, 0.14);
-}
-
-/* =================================
-   STATISTIK RESERVASI
-================================= */
-
-.rb-stat-grid {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 18px;
-  margin-bottom: 26px;
-}
-
-.rb-stat-grid .card {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 12px;
-  position: relative;
-  overflow: hidden;
-  background: var(--bg-surface);
-  border: 1px solid var(--border-light);
-  border-radius: var(--radius-lg);
-  padding: 20px 22px;
-  box-shadow: var(--shadow-sm);
-  transition: transform 0.2s ease, box-shadow 0.2s ease;
-}
-
-.rb-stat-grid .card:hover {
-  transform: translateY(-3px);
-  box-shadow: 0 8px 20px rgba(91, 64, 52, 0.08);
-}
-
-.rb-stat-content {
   min-width: 0;
-}
-
-.rb-stat-grid .card span {
-  display: block;
-  color: var(--color-walnut-muted);
-  font-size: 13px;
-  font-weight: 600;
-  margin-bottom: 8px;
-}
-
-.rb-stat-grid .card h2 {
-  font-family: var(--font-serif);
-  font-size: 27px;
   color: var(--color-walnut);
-  margin: 0;
-  font-weight: 700;
+  font-family: var(--font-sans);
 }
 
-/* ICON STATISTIK */
-.rb-stat-icon {
-  width: 46px;
-  height: 46px;
-  min-width: 46px;
-  border-radius: 13px;
+.rb-header {
+  width: 100%;
+  padding: 28px 32px;
+  margin-bottom: 24px;
+  border-radius: 16px;
+  border: 1px solid var(--border-light);
+  background: linear-gradient(135deg, var(--color-olive) 0%, var(--color-olive-dark) 100%);
+  color: var(--bg-surface);
+  box-shadow: var(--shadow-sm);
+  box-sizing: border-box;
+}
+
+.rb-header-top {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  justify-content: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.rb-header-top > div:first-child {
+  flex: 1 1 320px;
+}
+
+.rb-header-top h1 {
+  margin: 0 0 8px 0;
+  color: var(--bg-surface);
+  font-family: var(--font-sans);
+  font-size: 25px;
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+.rb-header-top p {
   margin: 0;
-}
-
-.rb-stat-icon svg {
-  display: block;
-  width: 23px;
-  height: 23px;
-  stroke: currentColor;
-  fill: none;
-  stroke-width: 2;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-
-.rb-stat-icon.total {
-  background: #e9eddf;
-  color: #68794d;
-}
-
-.rb-stat-icon.menunggu {
-  background: #fff2d9;
-  color: #bd872b;
-}
-
-.rb-stat-icon.disetujui {
-  background: #e5f2e7;
-  color: #478052;
-}
-
-.rb-stat-icon.ditolak {
-  background: #fbe8e6;
-  color: #bd5b52;
-}
-
-.rb-stat-icon.selesai {
-  background: #e8edf5;
-  color: #60799f;
-}
-
-@media (max-width: 1024px) {
-  .rb-stat-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-
-@media (max-width: 450px) {
-  .rb-stat-grid {
-    grid-template-columns: 1fr;
-  }
-}
-
-/* =================================
-   ERROR
-================================= */
-
-.rb-time-error {
-  color: #BA1A1A;
-  font-size: 13px;
-  font-weight: 600;
-  margin: 12px 0;
+  color: rgba(255, 255, 255, 0.85);
+  font-family: var(--font-sans);
+  font-size: 13.5px;
+  font-weight: 400;
   line-height: 1.5;
 }
 
-.rb-time-error .btn {
-  margin-left: 10px;
+.rb-header-top > div:last-child,
+.rb-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-left: auto;
+  flex-shrink: 0;
 }
 
+/* TOMBOL DI HEADER */
+.rb-add-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 11px 20px;
+  border: none;
+  border-radius: 12px;
+  background-color: #F5EFE4;
+  color: #3D2E27;
+  font-family: var(--font-sans);
+  font-size: 13.5px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+  transition: all 0.18s ease;
+}
+
+.rb-add-button:hover {
+  background-color: #FFFFFF;
+  transform: translateY(-1px);
+}
+
+.rb-refresh-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 20px;
+  border: 1px solid rgba(255, 255, 255, 0.55);
+  border-radius: 12px;
+  background-color: transparent;
+  color: #FFFFFF;
+  font-family: var(--font-sans);
+  font-size: 13.5px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: all 0.18s ease;
+}
+
+.rb-refresh-button:hover:not(:disabled) {
+  background-color: rgba(255, 255, 255, 0.16);
+  border-color: #FFFFFF;
+  transform: translateY(-1px);
+}
+
+.rb-refresh-button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+/* SEARCH & FILTER BAR */
+.rb-header-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  margin-top: 22px;
+  width: 100%;
+  min-width: 0;
+}
+
+.rb-search-wrapper {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: 1 1 280px;
+  min-width: 240px;
+  height: 42px;
+  padding: 0 14px;
+  border: 1px solid var(--border-light);
+  border-radius: 10px;
+  background: #FAF8F5;
+  box-sizing: border-box;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.rb-search-wrapper:focus-within {
+  background: #FFFFFF;
+  border-color: #697A55;
+}
+
+.rb-search-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+  color: var(--color-walnut-muted);
+}
+
+.rb-search-input {
+  flex: 1;
+  width: 100%;
+  min-width: 0;
+  height: 100%;
+  padding: 0;
+  margin: 0;
+  border: none;
+  outline: none;
+  background: transparent;
+  color: var(--color-walnut);
+  font-family: var(--font-sans);
+  font-size: 13px;
+  box-shadow: none;
+}
+
+.rb-search-input:focus {
+  outline: none;
+  border: none;
+  box-shadow: none;
+}
+
+.rb-search-input::placeholder {
+  color: var(--color-walnut-muted);
+  opacity: 0.85;
+}
+
+.rb-search-clear {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: none;
+  border-radius: 999px;
+  background: var(--color-sand-soft);
+  color: var(--color-walnut);
+  font-size: 15px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.rb-search-clear:hover {
+  background: var(--color-sand);
+}
+
+.rb-filter-bar {
+  display: inline-flex;
+  align-items: center;
+  max-width: 100%;
+  padding: 5px;
+  border-radius: 10px;
+  background: #F6F3ED;
+  box-sizing: border-box;
+  overflow-x: auto;
+}
+
+.rb-filter-pills {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.rb-filter-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 13px;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--color-walnut-muted);
+  font-family: var(--font-sans);
+  font-size: 12px;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.rb-filter-pill:hover {
+  color: var(--color-walnut);
+  background: rgba(255, 255, 255, 0.55);
+}
+
+.rb-filter-pill.active {
+  background: var(--color-olive-dark);
+  color: #FFFFFF;
+  font-weight: 700;
+  box-shadow: 0 2px 6px rgba(91, 64, 52, 0.08);
+}
+
+.rb-filter-count {
+  font-size: 11.5px;
+  font-weight: 700;
+  color: inherit;
+}
 
 /* =================================
-   TABEL DAFTAR RESERVASI
+   CARD & TABEL BOOKING
 ================================= */
 
-.rb-booking-table-section {
+.rb-content,
+.rb-table-section {
   width: 100%;
-  margin-top: 28px;
-  padding: 25px;
-  box-sizing: border-box;
-  background: var(--bg-surface);
+  padding: 24px 28px;
+  border-radius: 16px;
   border: 1px solid var(--border-light);
-  border-radius: var(--radius-lg);
+  background: var(--bg-surface);
   box-shadow: var(--shadow-sm);
+  box-sizing: border-box;
 }
 
-.rb-table-header {
-  margin-bottom: 21px;
+.rb-table-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  margin-bottom: 16px;
 }
 
-.rb-table-header h2 {
-  font-size: 20px;
-  margin: 0 0 6px;
+.rb-table-heading h2,
+.rb-table-heading h3 {
+  margin: 0;
   color: var(--color-walnut);
+  font-family: var(--font-serif);
+  font-size: 20px;
   font-weight: 700;
 }
 
-.rb-table-header p {
+.rb-table-heading p {
+  margin: 5px 0 0;
   color: var(--color-walnut-muted);
   font-size: 13px;
-  margin: 0;
 }
 
-.rb-table-wrapper {
+.rb-table-container {
   width: 100%;
   overflow-x: auto;
-  border-radius: 10px;
-  border: 1px solid var(--border-light);
+  margin-top: 8px;
 }
 
-.rb-booking-table {
+.rb-table {
   width: 100%;
-  min-width: 850px;
-  border-collapse: separate;
-  border-spacing: 0;
-}
-
-.rb-booking-table th,
-.rb-booking-table td {
-  padding: 16px 13px;
+  min-width: 820px;
+  border-collapse: collapse;
+  font-family: var(--font-sans);
   text-align: left;
+}
+
+.rb-table thead th {
+  padding: 15px 16px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--color-walnut-muted);
   border-bottom: 1px solid var(--border-light);
-  font-size: 13px;
-}
-
-.rb-booking-table th {
-  /* Disamakan dengan warna header Booking Ruangan */
-  background: var(--color-olive);
-  color: #ffffff;
-  font-weight: 600;
   white-space: nowrap;
-  letter-spacing: 0.2px;
 }
 
-.rb-booking-table th:first-child {
-  border-top-left-radius: 8px;
+.rb-table tbody tr {
+  border-bottom: 1px solid var(--border-light);
+  transition: background-color 0.15s ease;
 }
 
-.rb-booking-table th:last-child {
-  border-top-right-radius: 8px;
-}
-
-.rb-booking-table td {
-  color: var(--color-walnut);
-  vertical-align: middle;
-  background: #ffffff;
-}
-
-.rb-booking-table tbody tr {
-  transition: background 0.2s ease;
-}
-
-.rb-booking-table tbody tr:nth-child(even) td {
-  background: #f6f8f3;
-}
-
-.rb-booking-table tbody tr:hover td {
-  background: #eaf0e5;
-}
-
-.rb-booking-table tbody tr:last-child td {
+.rb-table tbody tr:last-child {
   border-bottom: none;
 }
 
-.rb-booking-table td small {
-  display: block;
-  margin-top: 5px;
-  color: var(--color-walnut-muted);
-  font-size: 12px;
+.rb-table tbody tr:hover {
+  background-color: #FAF7F2;
 }
 
-/* =================================
-   EMPTY STATE
-================================= */
-
-.rb-empty-state {
-  text-align: center;
-  padding: 30px;
-  color: var(--color-walnut-muted);
+.rb-table tbody td {
+  padding: 18px 16px;
+  vertical-align: middle;
   font-size: 13px;
-  background: #f8f9f6;
+  color: var(--color-walnut);
 }
 
-/* =================================
-   STATUS RESERVASI
-================================= */
-
-.rb-status {
-  display: inline-block;
-  padding: 6px 12px;
-  border-radius: 20px;
-  font-size: 11px;
+.rb-code-cell {
   font-weight: 700;
+  color: var(--color-walnut);
+  white-space: nowrap;
+}
+
+.rb-name-cell,
+.rb-schedule-cell {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.rb-name-cell strong,
+.rb-schedule-cell strong {
+  color: var(--color-walnut);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.rb-name-cell span,
+.rb-schedule-cell span {
+  color: var(--color-walnut-muted);
+  font-size: 11.5px;
+}
+
+.rb-table-message,
+.rb-empty {
+  padding: 36px 16px;
+  color: var(--color-walnut-muted);
+  text-align: center;
+  font-size: 13px;
+}
+
+/* STATUS PILL BADGE */
+.rb-status-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 6px 14px;
+  border-radius: var(--radius-full);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.2;
   white-space: nowrap;
 }
 
 .rb-status-menunggu {
-  background: #fff3d6;
-  color: #9a6b13;
+  background-color: var(--color-danger-soft);
+  color: var(--color-danger);
+}
+
+.rb-status-dibatalkan {
+  background-color: var(--color-sand-soft);
+  color: var(--color-walnut);
 }
 
 .rb-status-disetujui {
-  background: #e4f3e7;
-  color: #347344;
+  background-color: var(--color-ocean-soft);
+  color: #3F6077;
 }
 
-.rb-status-ditolak,
-.rb-status-dibatalkan {
-  background: #fde8e7;
-  color: #b3423c;
+.rb-status-ditolak {
+  background-color: #EEEEEE;
+  color: #666666;
 }
 
 .rb-status-selesai {
-  background: #e8edf5;
-  color: #526b91;
+  background-color: var(--color-olive-soft);
+  color: var(--color-olive-dark);
 }
 
-/* =================================
-   TOMBOL KELOLA
-================================= */
+/* TOMBOL AKSI TABEL */
+.rb-action-buttons {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
 
-.rb-manage-button {
-  border: none;
-  background: var(--color-olive);
-  color: #ffffff;
-  padding: 9px 15px;
+.rb-action-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 6px 13px;
   border-radius: 8px;
-  cursor: pointer;
+  border: 1px solid transparent;
+  font-family: var(--font-sans);
   font-size: 12px;
   font-weight: 600;
-  transition: all 0.2s ease;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: all 0.15s ease;
 }
 
-.rb-manage-button:hover {
-  background: var(--color-olive-dark);
-  transform: translateY(-1px);
+.rb-detail-btn {
+  padding: 6px 15px;
+  border: 1px solid #DFD5C5;
+  background-color: #FAF8F5;
+  color: var(--color-walnut);
+}
+
+.rb-detail-btn:hover {
+  background-color: #EFE4D2;
+  border-color: #CBBBA4;
+}
+
+.rb-approve-btn {
+  border-color: #CBE6D3;
+  background-color: #EBF5EE;
+  color: #2F6F44;
+}
+
+.rb-approve-btn:hover {
+  background-color: #2F6F44;
+  color: #FFFFFF;
+}
+
+.rb-reject-btn,
+.rb-cancel-btn {
+  border-color: #F5C2C0;
+  background-color: #FDECEC;
+  color: #B42318;
+}
+
+.rb-reject-btn:hover,
+.rb-cancel-btn:hover {
+  background-color: #B42318;
+  color: #FFFFFF;
+}
+
+.rb-complete-btn {
+  border-color: #C4DAEE;
+  background-color: #EDF4FA;
+  color: #3B6E9C;
+}
+
+.rb-complete-btn:hover {
+  background-color: #3B6E9C;
+  color: #FFFFFF;
 }
 
 /* =================================
-   MODAL
+   MODAL POPUP & FORM
 ================================= */
 
 .rb-modal-overlay {
   position: fixed;
   inset: 0;
-  z-index: 1000;
-  background: rgba(40, 35, 30, 0.48);
-  backdrop-filter: blur(4px);
+  z-index: 9999;
   display: flex;
-  justify-content: center;
   align-items: center;
+  justify-content: center;
   padding: 20px;
+  background: rgba(40, 35, 30, 0.45);
+  font-family: var(--font-sans);
+  box-sizing: border-box;
+  overflow-y: auto;
 }
 
 .rb-modal {
-  background: var(--bg-surface);
+  position: relative;
   width: 100%;
-  max-width: 520px;
+  max-width: 560px;
   max-height: 90vh;
+  padding: 24px;
+  border-radius: var(--radius-lg);
+  background: var(--bg-surface);
+  border: 1px solid var(--border-light);
+  box-shadow: var(--shadow-sm);
+  box-sizing: border-box;
   overflow-y: auto;
-  border-radius: 16px;
-  padding: 26px;
-  box-shadow: 0 18px 50px rgba(40, 35, 30, 0.20);
-  animation: rbModalIn 0.25s ease;
-}
-
-@keyframes rbModalIn {
-  from {
-    opacity: 0;
-    transform: translateY(12px) scale(0.98);
-  }
-
-  to {
-    opacity: 1;
-    transform: translateY(0) scale(1);
-  }
 }
 
 .rb-modal-header {
   display: flex;
-  justify-content: space-between;
   align-items: flex-start;
-  margin-bottom: 22px;
+  justify-content: space-between;
+  gap: 14px;
+  padding-bottom: 16px;
+  margin-bottom: 18px;
+  border-bottom: 1px solid var(--border-light);
 }
 
 .rb-modal-header h2 {
+  margin: 0 0 5px 0;
   color: var(--color-walnut);
   font-size: 21px;
-  margin: 0 0 5px;
+  font-weight: 700;
 }
 
 .rb-modal-header p {
+  margin: 0;
   color: var(--color-walnut-muted);
   font-size: 13px;
-  margin: 0;
 }
 
 .rb-close {
   border: none;
   background: transparent;
-  font-size: 25px;
-  cursor: pointer;
   color: var(--color-walnut-muted);
-  transition: color 0.2s ease;
+  font-size: 25px;
+  line-height: 1;
+  cursor: pointer;
+  padding: 0;
 }
 
 .rb-close:hover {
-  color: var(--color-olive-dark);
-}
-
-/* =================================
-   FORM INPUT JAM RESERVASI
-================================= */
-
-.rb-time-inputs {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 12px;
-}
-
-.rb-time-inputs > div {
-  min-width: 0;
-}
-
-.rb-time-label {
-  display: block;
-  font-size: 13px;
-  color: var(--color-walnut-muted);
-  margin-bottom: 7px;
-}
-
-.rb-time-inputs input {
-  width: 100%;
-}
-
-.rb-time-info {
-  font-size: 12px;
-  color: var(--color-walnut-muted);
-  margin-top: 8px;
-  line-height: 1.5;
-}
-
-/* =================================
-   FORM DAN DETAIL
-================================= */
-
-.rb-form-actions,
-.rb-detail-actions {
-  display: flex;
-  justify-content: flex-end;
-  gap: 10px;
-  margin-top: 20px;
-  flex-wrap: wrap;
+  color: var(--color-walnut);
 }
 
 .rb-detail-list {
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  padding: 6px 0 20px;
 }
 
-.rb-detail-list div {
+.rb-detail-list > div {
   display: flex;
-  justify-content: space-between;
-  gap: 15px;
-  padding-bottom: 12px;
-  border-bottom: 1px solid var(--border-light);
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
 }
 
 .rb-detail-list span {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
   color: var(--color-walnut-muted);
 }
 
 .rb-detail-list strong {
-  text-align: right;
+  font-size: 13.5px;
+  font-weight: 600;
   color: var(--color-walnut);
+  overflow-wrap: anywhere;
+}
+
+.rb-detail-actions {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding-top: 16px;
+  border-top: 1px solid var(--border-light);
+}
+
+.rb-detail-actions .btn {
+  padding: 9px 16px;
+  border-radius: 10px;
+  border: 1px solid transparent;
+  font-family: var(--font-sans);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.rb-detail-actions .btn-primary {
+  background: var(--color-olive-dark);
+  color: #FFFFFF;
+}
+
+.rb-detail-actions .btn-primary:hover {
+  background: var(--color-olive);
+}
+
+.rb-detail-actions .btn-secondary {
+  background: #FDECEC;
+  border-color: #F5C2C0;
+  color: #B42318;
+}
+
+.rb-detail-actions .btn-secondary:hover {
+  background: #B42318;
+  color: #FFFFFF;
+}
+
+.rb-detail-actions .btn-outline {
+  background: #FAF8F5;
+  border-color: #DFD5C5;
+  color: var(--color-walnut);
+}
+
+.rb-detail-actions .btn-outline:hover {
+  background: #EFE4D2;
+}
+
+/* FORM RESERVASI */
+.rb-modal .form-group {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  margin-bottom: 16px;
+}
+
+.rb-modal .form-label {
+  margin: 0;
+  color: var(--color-walnut);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.rb-modal .form-control {
+  width: 100%;
+  padding: 10px 14px;
+  border: 1px solid var(--border-light);
+  border-radius: 10px;
+  background-color: #FAF8F5;
+  color: var(--color-walnut);
+  font-family: var(--font-sans);
+  font-size: 13.5px;
+  box-sizing: border-box;
+  outline: none;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.rb-modal .form-control:focus {
+  background-color: var(--bg-surface);
+  border-color: var(--color-olive-dark);
+}
+
+.rb-modal textarea.form-control {
+  min-height: 84px;
+  resize: vertical;
+  line-height: 1.5;
+}
+
+.rb-time-inputs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.rb-time-inputs > div {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.rb-time-label {
+  color: var(--color-walnut-muted);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.rb-time-info {
+  margin: 6px 0 0;
+  padding: 9px 12px;
+  border-radius: 9px;
+  border: 1px solid #C4DAEE;
+  background-color: #EDF4FA;
+  color: #3B6E9C;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.rb-time-error {
+  margin: 6px 0 0;
+  color: #B42318;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.45;
+}
+
+.rb-form-actions {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 10px;
+  margin-top: 20px;
+  padding-top: 16px;
+  border-top: 1px solid var(--border-light);
+}
+
+.rb-form-actions .btn {
+  padding: 10px 18px;
+  border-radius: 10px;
+  border: 1px solid transparent;
+  font-family: var(--font-sans);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.rb-form-actions .btn-primary {
+  background: var(--color-olive-dark);
+  color: #FFFFFF;
+}
+
+.rb-form-actions .btn-primary:hover {
+  background: var(--color-olive);
+}
+
+.rb-form-actions .btn-secondary {
+  background: #FAF8F5;
+  border-color: #DFD5C5;
+  color: var(--color-walnut);
+}
+
+.rb-form-actions .btn-secondary:hover {
+  background: #EFE4D2;
+}
+
+.rb-form-actions .btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+/* FOOTER & ERROR */
+.rb-table-footer {
+  padding-top: 16px;
+  margin-top: 12px;
+  color: var(--color-walnut-muted);
+  font-size: 12.5px;
+}
+
+.rb-error-message {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin-bottom: 16px;
+  padding: 12px 14px;
+  border-radius: 10px;
+  border: 1px solid #F5C2C0;
+  background-color: #FDECEC;
+  color: #B42318;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.45;
 }
 
 /* =================================
    RESPONSIVE
 ================================= */
 
-@media (max-width: 1024px) {
-  .rb-stat-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-
 @media (max-width: 768px) {
-  .room-booking-header {
-    align-items: flex-start;
-    flex-direction: column;
-    padding: 25px 22px;
-  }
-
-  .room-booking-header h1 {
-    font-size: 24px;
-  }
-
-  .room-booking-header .btn-primary {
-    width: 100%;
-  }
-
-  .rb-booking-table-section {
+  .rb-header,
+  .rb-content,
+  .rb-table-section {
     padding: 18px;
   }
 
-  .rb-table-wrapper {
-    overflow-x: auto;
+  .rb-header-top > div:last-child,
+  .rb-header-actions {
+    width: 100%;
+    flex-wrap: wrap;
   }
 }
 
-@media (max-width: 450px) {
-  .rb-stat-grid {
-    grid-template-columns: 1fr;
-  }
-
+@media (max-width: 480px) {
   .rb-modal {
     padding: 18px;
   }
 
-  .rb-time-inputs {
+  .rb-time-inputs,
+  .rb-detail-list {
     grid-template-columns: 1fr;
   }
 
-  .room-booking-header h1 {
-    font-size: 22px;
+  .rb-form-actions {
+    flex-direction: column-reverse;
   }
-}
 
-
-/* =================================
-   FONT GLOBAL - HALAMAN ADMIN
-   PLUS JAKARTA SANS
-================================= */
-
-.room-booking-page,
-.room-booking-page *,
-.room-management-page,
-.room-management-page * {
-  font-family: 'Plus Jakarta Sans', sans-serif;
+  .rb-form-actions .btn {
+    width: 100%;
+  }
 }

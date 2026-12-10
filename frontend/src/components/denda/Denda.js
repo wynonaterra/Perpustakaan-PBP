@@ -214,9 +214,6 @@ export default function Denda() {
             {/* HEADER BANNER HIJAU */}
             <div className="denda-header">
                 <div>
-                    <div className="denda-header-kicker">
-                        ADMINISTRASI SIRKULASI • REKAPITULASI DENDA
-                    </div>
                     <h1>
                         {isAdmin ? 'Data Denda Perpustakaan' : 'Tagihan & Riwayat Denda Saya'}
                     </h1>

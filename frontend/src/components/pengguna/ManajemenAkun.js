@@ -216,7 +216,7 @@ export default function ManajemenAkun() {
             <h1>Manajemen Data Pengguna</h1>
             <p>
               Kelola data akun pengguna perpustakaan (anggota sivitas &amp; staf administrator)
-              sesuai database Digilib.
+              sesuai database DigiLib.
             </p>
           </div>
 
@@ -501,9 +501,8 @@ export default function ManajemenAkun() {
                         {/* 4. STATUS AKUN */}
                         <td>
                           <span
-                            className={`akun-status-pill ${
-                              isAktif ? 'aktif' : 'nonaktif'
-                            }`}
+                            className={`akun-status-pill ${isAktif ? 'aktif' : 'nonaktif'
+                              }`}
                           >
                             <span className="akun-status-dot" />
                             {isAktif ? 'Aktif' : 'Nonaktif'}

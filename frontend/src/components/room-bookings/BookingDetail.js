@@ -6,10 +6,12 @@ function BookingDetail({
   onClose,
   onUpdateStatus,
   onCancel,
-  onDelete,
+  onComplete,
   isAdmin,
 }) {
-  const status = String(booking.status || "").toLowerCase();
+  const status = String(
+    booking.status || ""
+  ).toLowerCase();
 
   const statusLabels = {
     menunggu: "Menunggu",
@@ -37,20 +39,22 @@ function BookingDetail({
     return time ? String(time).slice(0, 5) : "-";
   };
 
-  // MENGHAPUS RIWAYAT BOOKING
-  const handleDelete = () => {
+  // MENYELESAIKAN RESERVASI
+  const handleComplete = () => {
     const confirmed = window.confirm(
-      "Apakah Anda yakin ingin menghapus riwayat booking ini? Data yang dihapus tidak dapat dikembalikan."
+      "Apakah reservasi ini sudah selesai?"
     );
 
-    if (confirmed && onDelete) {
-      onDelete(bookingId);
+    if (confirmed && onComplete) {
+      onComplete(bookingId);
     }
   };
 
   return (
     <div className="rb-modal-overlay">
       <div className="rb-modal">
+
+        {/* HEADER */}
         <div className="rb-modal-header">
           <div>
             <h2>Detail Reservasi</h2>
@@ -66,7 +70,9 @@ function BookingDetail({
           </button>
         </div>
 
+        {/* DETAIL RESERVASI */}
         <div className="rb-detail-list">
+
           <div>
             <span>Kode Reservasi</span>
             <strong>
@@ -89,13 +95,17 @@ function BookingDetail({
           <div>
             <span>Ruangan</span>
             <strong>
-              {booking.nama_ruang || booking.ruangan || "-"}
+              {booking.nama_ruang ||
+                booking.ruangan ||
+                "-"}
             </strong>
           </div>
 
           <div>
             <span>Jumlah Orang</span>
-            <strong>{booking.jumlah_orang || 0} orang</strong>
+            <strong>
+              {booking.jumlah_orang || 0} orang
+            </strong>
           </div>
 
           <div>
@@ -120,20 +130,27 @@ function BookingDetail({
           <div>
             <span>Keperluan</span>
             <strong>
-              {booking.keperluan || booking.catatan || "-"}
+              {booking.keperluan ||
+                booking.catatan ||
+                "-"}
             </strong>
           </div>
 
           <div>
             <span>Status</span>
             <strong>
-              {statusLabels[status] || booking.status || "-"}
+              {statusLabels[status] ||
+                booking.status ||
+                "-"}
             </strong>
           </div>
+
         </div>
 
+        {/* TOMBOL AKSI */}
         <div className="rb-detail-actions">
-          {/* TOMBOL KELOLA STATUS ADMIN */}
+
+          {/* TOMBOL ADMIN: SETUJUI DAN TOLAK */}
           {isAdmin && status === "menunggu" && (
             <>
               <button
@@ -158,6 +175,17 @@ function BookingDetail({
             </>
           )}
 
+          {/* TOMBOL ADMIN: SELESAI */}
+          {isAdmin && status === "disetujui" && (
+            <button
+              type="button"
+              className="btn btn-primary"
+              onClick={handleComplete}
+            >
+              Selesai
+            </button>
+          )}
+
           {/* TOMBOL BATAL ANGGOTA */}
           {!isAdmin && status === "menunggu" && onCancel && (
             <button
@@ -169,17 +197,7 @@ function BookingDetail({
             </button>
           )}
 
-          {/* TOMBOL HAPUS KHUSUS ADMIN */}
-          {isAdmin && (
-            <button
-              type="button"
-              className="btn btn-secondary"
-              onClick={handleDelete}
-            >
-              Hapus
-            </button>
-          )}
-
+          {/* TOMBOL TUTUP */}
           <button
             type="button"
             className="btn btn-outline"
@@ -187,6 +205,7 @@ function BookingDetail({
           >
             Tutup
           </button>
+
         </div>
       </div>
     </div>

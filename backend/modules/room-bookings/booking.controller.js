@@ -80,20 +80,37 @@ const getBookingById = async (req, res, next) => {
 // =========================================================
 // CREATE BOOKING
 // =========================================================
+
 const createBooking = async (req, res) => {
   try {
-    const { email } = req.body;
+    let anggota;
 
-    const anggota = await bookingModel.getActiveMemberByEmail(email);
+    if (req.user.peran === 'admin') {
+      // Admin mencari anggota berdasarkan email
+      const email = req.body.email?.trim();
 
-    console.log('Hasil pencarian anggota:', anggota);
+      anggota = await bookingModel.getActiveMemberByEmail(email);
+    } else {
+      // Anggota menggunakan identitas dari token login
+      if (!req.user.id_pengguna) {
+        return res.status(403).json({
+          message: 'ID pengguna tidak ditemukan pada token.'
+        });
+      }
 
+      anggota = await bookingModel.getActiveMemberById(
+        req.user.id_pengguna
+      );
+    }
+
+    // Pastikan anggota ditemukan dan masih aktif
     if (!anggota) {
-      return res.status(404).json({
+      return res.status(403).json({
         message: 'Anggota tidak ditemukan atau akun tidak aktif.'
       });
     }
 
+    // Simpan booking menggunakan ID anggota yang valid
     const booking = await bookingModel.createBooking({
       ...req.body,
       id_pengguna: anggota.id_pengguna
@@ -107,6 +124,7 @@ const createBooking = async (req, res) => {
         email_pengguna: anggota.email
       }
     });
+
   } catch (error) {
     console.error('CREATE BOOKING ERROR:', error);
 
@@ -115,7 +133,6 @@ const createBooking = async (req, res) => {
     });
   }
 };
-
 
 // =========================================================
 // UPDATE STATUS OLEH ADMIN

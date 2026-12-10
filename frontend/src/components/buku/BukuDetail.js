@@ -152,7 +152,7 @@ export default function BukuDetail({
                 eksList.map((eks) => (
                   <tr key={eks.id_eksemplar}>
                     <td><strong>#{String(eks.nomor_urut).padStart(2, '0')}</strong></td>
-                    <td><code>{eks.id_eksemplar}</code></td>
+                    <td>{eks.id_eksemplar}</td>
                     <td>
                       {eks.lokasi_lantai || eks.kode_rak ? (
                         <span>

@@ -29,7 +29,7 @@ function RoomCatalog() {
 
       setError(
         err.response?.data?.message ||
-        "Gagal mengambil data ruangan. Silakan coba lagi."
+          "Gagal mengambil data ruangan. Silakan coba lagi."
       );
     } finally {
       setLoading(false);
@@ -73,7 +73,6 @@ function RoomCatalog() {
       setSuccessMessage("Pengajuan peminjaman berhasil dikirim.");
 
       await fetchRooms();
-
     } catch (error) {
       console.error(
         "Gagal mengajukan peminjaman:",
@@ -86,12 +85,9 @@ function RoomCatalog() {
 
   return (
     <div className="room-catalog-page">
+      <div className="detail-top-header">
       <div className="catalog-header">
         <div>
-          <span className="catalog-eyebrow">
-            LAYANAN PERPUSTAKAAN
-          </span>
-
           <h1>Booking Ruangan</h1>
 
           <p>
@@ -99,6 +95,7 @@ function RoomCatalog() {
             dan ajukan peminjaman dengan mudah.
           </p>
         </div>
+      </div>
       </div>
 
       <div className="catalog-information">
@@ -142,9 +139,7 @@ function RoomCatalog() {
         <div>
           <h2>Daftar Ruangan</h2>
 
-          <p>
-            {filteredRooms.length} ruangan ditemukan
-          </p>
+          <p>{filteredRooms.length} ruangan ditemukan</p>
         </div>
       </div>
 
@@ -165,10 +160,7 @@ function RoomCatalog() {
         <div className="catalog-error">
           {error}
 
-          <button
-            type="button"
-            onClick={fetchRooms}
-          >
+          <button type="button" onClick={fetchRooms}>
             Coba Lagi
           </button>
         </div>
